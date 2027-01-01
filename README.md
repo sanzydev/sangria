@@ -36,13 +36,25 @@ Package {
         Dep { name: "sql", source: .Blood, caps: [.Clock] }
         Dep { name: "sql.sqlite", source: .Blood, caps: [.Clock, .Fs, .Random, .Stdio] }
     ]
-    grants: [
-        Grant { via: ["sangria", "proto"], source: .Blood }
-    ]
 }
 ```
 
-For a local checkout inside a workspace, replace `.Git { ... }` with `.Path { path: "../sangria" }`. Blood does not use explicit `import` statements for dependencies: once `sangria` is listed in `package.blood`, namespaces like `sangria.client`, `sangria.transport.noise`, `sangria.codec.binary`, `sangria.codec.proto`, `sangria.signal`, `sangria.appstate`, `sangria.store`, `sangria.types`, and `sangria.util` are available directly across your files.
+For a local checkout inside a workspace, replace `.Git { ... }` with `.Path { path: "../sangria" }`. Blood does not use `import` statements for dependencies: once `sangria` is listed in `package.blood`, its namespaces (`sangria.client`, `sangria.transport.noise`, `sangria.codec.binary`, `sangria.codec.proto`, `sangria.signal`, `sangria.appstate`, `sangria.store`, `sangria.types`, `sangria.util`) work directly across your files:
+
+```rust
+namespace my_app
+
+pub fn main() -> u8 {
+    let j = sangria.types.Jid.new("6280000000000", sangria.types.DEFAULT_USER_SERVER)
+    let dev = sangria.types.DeviceRecord { jid: j }
+    let _ = sangria.client.SessionRuntime.new(dev)
+    0u8
+}
+```
+
+No extra `grants` are needed for `sangria` itself because `proto` and the library core use no host capabilities.
+
+This minimal consumer setup is verified end-to-end with `blood pkg add github:sanzydev/sangria@v0.1.0-alpha` and `blood check`.
 
 ## Requirements
 
