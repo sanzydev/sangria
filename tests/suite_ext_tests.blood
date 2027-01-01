@@ -333,6 +333,95 @@ test "property malformed history buttons and action decoders never trap" {
         let _ = try { let _ = sangria.codec.proto.HistorySyncNotification.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.appstate.SyncActionValue.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.signal.SenderKeyState.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.appstate.SyncdSnapshotRecovery.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.codec.proto.RoutingInfo.decode(raw.view_of())?; true } catch { _ => true }
         true
+    }
+}
+
+test "binary xml formatter redacts secrets and handles binary content" {
+    let mc = sangria.codec.binary.Node {
+        tag: "media_conn",
+        attrs: [
+            sangria.codec.binary.Attr { key: "auth", value: .Text("secret-token") },
+            sangria.codec.binary.Attr { key: "ttl", value: .Uint(300u64) },
+        ],
+    }
+    let mc_xml = sangria.codec.binary.format_node_xml(mc, false)
+    assert mc_xml == "<media_conn auth=\"[redacted]\" ttl=\"300\"/>"
+
+    let relay = sangria.codec.binary.Node {
+        tag: "relay",
+        content: .Children([
+            sangria.codec.binary.Node { tag: "token", content: .Bytes([1u8, 2u8, 3u8]) },
+            sangria.codec.binary.Node { tag: "host", content: .Bytes(std.bytes.of_str("edge")) },
+        ]),
+    }
+    let relay_xml = sangria.codec.binary.format_node_xml(relay, true)
+    assert relay_xml.contains("<token>[redacted]</token>")
+    assert relay_xml.contains("<host>edge</host>")
+
+    let big = sangria.codec.binary.Node { tag: "blob", content: .Bytes([0xffu8; 140].to_vec()) }
+    assert sangria.codec.binary.format_node_xml(big, false) == "<blob><!-- 140 bytes --></blob>"
+}
+
+test "appstate recovery routing info store records and logger" {
+    let rec = sangria.appstate.SyncdSnapshotRecovery {
+        version: .Some(4u64),
+        collection_name: .Some("regular_low"),
+        mutation_records: [
+            sangria.appstate.SyncdPlainTextRecord {
+                value: .Some(sangria.appstate.SyncActionData { version: .Some(5i32) }),
+                key_id: .Some([1u8, 2u8]),
+                mac: .Some([3u8; 32].to_vec()),
+            },
+        ],
+        collection_lthash: .Some([9u8; 128].to_vec()),
+    }
+    let parsed = sangria.appstate.parse_snapshot_recovery(rec.encode().view_of(), false)?
+    assert parsed.version == .Some(4u64)
+    assert parsed.collection_name == .Some("regular_low")
+    assert parsed.mutation_records.len() == 1u64
+
+    let bad_gz = try {
+        let _ = sangria.appstate.parse_snapshot_recovery([0u8, 1u8, 2u8][0u64..3u64], true)?
+        false
+    } catch {
+        _ => true,
+    }
+    assert bad_gz
+
+    let ri = sangria.codec.proto.RoutingInfo {
+        region_id: [1i32, 2i32],
+        cluster_id: [7i32],
+        task_id: .Some(9i32),
+        debug: .Some(false),
+        tcp_bbr: .Some(true),
+        tcp_keepalive: .Some(true),
+    }
+    let ri_dec = sangria.codec.proto.RoutingInfo.decode(ri.encode().view_of())?
+    assert ri_dec.region_id.len() == 2u64 && ri_dec.tcp_bbr == .Some(true)
+
+    let ms = sangria.store.MemoryStore.new()
+    ms.put_lid_mapping("100000000000001@lid", "6281234567890@s.whatsapp.net")
+    assert ms.get_pn_for_lid("100000000000001@lid") == .Some("6281234567890@s.whatsapp.net")
+    assert ms.get_lid_for_pn("6281234567890@s.whatsapp.net") == .Some("100000000000001@lid")
+    ms.put_contact(sangria.store.ContactRecord { jid: "6281234567890@s.whatsapp.net", push_name: "Alice" })
+    let .Some(ct) = ms.get_contact("6281234567890@s.whatsapp.net") else { assert false; return }
+    assert ct.push_name == "Alice"
+    ms.put_chat_settings(sangria.store.ChatSettingsRecord { chat_jid: "6281234567890@s.whatsapp.net", pinned: true })
+    let .Some(cs) = ms.get_chat_settings("6281234567890@s.whatsapp.net") else { assert false; return }
+    assert cs.pinned
+    ms.put_app_state_key(sangria.store.AppStateSyncKeyRecord { key_id: [1u8, 2u8], key_data: [9u8; 32].to_vec(), timestamp: 100i64 })
+    assert ms.get_app_state_key([1u8, 2u8][0u64..2u64]) is .Some(_)
+    ms.put_app_state_version(sangria.store.AppStateVersionRecord { name: "regular", version: 3u64, hash: [0u8; 128].to_vec() })
+    assert ms.get_app_state_version("regular") is .Some(_)
+    ms.put_privacy_token(sangria.store.PrivacyTokenRecord { their_jid: "100000000000001@lid", token: [7u8, 8u8], timestamp: 200i64 })
+    assert ms.get_privacy_token("100000000000001@lid") is .Some(_)
+
+    assert sangria.util.format_log_line(.Info, "ws", "ready", false) == "[ws INFO] ready"
+    assert sangria.util.redact_secret("abc") == "[redacted:3]"
+    provide { sangria.util.NoopLogger } {
+        sangria.util.Logger.log(.Debug, "test", "quiet")
     }
 }

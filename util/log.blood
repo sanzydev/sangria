@@ -1,0 +1,54 @@
+namespace sangria.util
+
+@derive(Eq, Show, Copy)
+pub enum LogLevel {
+    Debug,
+    Info,
+    Warn,
+    Error,
+}
+
+pub fn LogLevel.rank(l: LogLevel) -> u8 {
+    match l {
+        .Debug => 0u8,
+        .Info => 1u8,
+        .Warn => 2u8,
+        .Error => 3u8,
+    }
+}
+
+pub fn LogLevel.label(l: LogLevel) -> str {
+    match l {
+        .Debug => "DEBUG",
+        .Info => "INFO",
+        .Warn => "WARN",
+        .Error => "ERROR",
+    }
+}
+
+pub fn format_log_line(level: LogLevel, module: str, msg: str, color: bool) -> str {
+    if !color {
+        return "[${module} ${level.label()}] ${msg}"
+    }
+    let code = match level {
+        .Debug => "90",
+        .Info => "36",
+        .Warn => "33",
+        .Error => "31",
+    }
+    "\x1b[${code}m[${module} ${level.label()}]\x1b[0m ${msg}"
+}
+
+pub fn redact_secret(raw: str) -> str {
+    if raw.len() == 0u64 { return "" }
+    "[redacted:${raw.len()}]"
+}
+
+pub service Logger {
+    fn log(level: LogLevel, module: str, msg: str)
+}
+
+pub layer NoopLogger: Logger {
+    fn log(level: LogLevel, module: str, msg: str) {
+    }
+}

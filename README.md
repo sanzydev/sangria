@@ -1,7 +1,7 @@
 # sangria
 
 ![Blood 0.0.30](https://img.shields.io/badge/Blood-0.0.30-b91c1c?style=flat-square)
-![Tests 39 passing](https://img.shields.io/badge/tests-39%20passing-15803d?style=flat-square)
+![Tests 41 passing](https://img.shields.io/badge/tests-41%20passing-15803d?style=flat-square)
 ![Platform linux/amd64](https://img.shields.io/badge/platform-linux%2Famd64-1d4ed8?style=flat-square)
 ![Status experimental](https://img.shields.io/badge/status-experimental-9a3412?style=flat-square)
 
@@ -11,6 +11,38 @@ WhatsApp Web Multi-Device client library written in [Blood](https://blood-lang.o
 
 > [!CAUTION]
 > Third-party WhatsApp clients violate WhatsApp terms and may get accounts restricted. Test only with sandbox numbers and low message rates.
+
+## Install
+
+Blood has no central registry; add `sangria` directly from Git in your project:
+
+```sh
+blood new my_app
+cd my_app
+blood pkg add github:sanzydev/sangria@v0.1.0-alpha
+```
+
+Or declare it in `package.blood` (along with the network/TLS/SQLite packages you need for a live WhatsApp WebSocket):
+
+```rust
+Package {
+    name: "my_app"
+    entry: "my_app.main"
+    deps: [
+        Dep { name: "sangria", source: .Git { url: "https://github.com/sanzydev/sangria.git", tag: "v0.1.0-alpha" } }
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "tls", source: .Blood, caps: [.Fs] }
+        Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
+        Dep { name: "sql", source: .Blood, caps: [.Clock] }
+        Dep { name: "sql.sqlite", source: .Blood, caps: [.Clock, .Fs, .Random, .Stdio] }
+    ]
+    grants: [
+        Grant { via: ["sangria", "proto"], source: .Blood }
+    ]
+}
+```
+
+For a local checkout inside a workspace, replace `.Git { ... }` with `.Path { path: "../sangria" }`. Blood does not use explicit `import` statements for dependencies: once `sangria` is listed in `package.blood`, namespaces like `sangria.client`, `sangria.transport.noise`, `sangria.codec.binary`, `sangria.codec.proto`, `sangria.signal`, `sangria.appstate`, `sangria.store`, `sangria.types`, and `sangria.util` are available directly across your files.
 
 ## Requirements
 
@@ -23,7 +55,7 @@ blood test
 ```
 
 > [!NOTE]
-> Blood is pre-alpha (tested at commit `b051dfc2569e742e5c394e4d4cb4f176774282b7`). `blood test` runs 39 offline tests covering binary/proto/crypto/Noise/Signal/`usync`/retry/envelope/media/group/presence/privacy/blocklist/app-state/history/newsletter/call/runtime vectors, 6 `verify.property` fuzz tests, and 2 `verify.Model` state-machine checks. Report bugs in GitHub Issues.
+> Blood is pre-alpha (tested at commit `b051dfc2569e742e5c394e4d4cb4f176774282b7`). `blood test` runs 41 offline tests covering binary/XML/proto/routing/crypto/Noise/Signal/`usync`/retry/envelope/media/group/presence/privacy/blocklist/app-state/recovery/history/newsletter/call/store/log/runtime vectors, 6 `verify.property` fuzz tests, and 2 `verify.Model` state-machine checks. Report bugs in GitHub Issues.
 
 Code snippets below are Blood syntax, tagged `rust` so GitHub highlights keywords and literals until Linguist supports Blood.
 
@@ -410,9 +442,11 @@ let biz = sangria.client.build_button_biz_node(list_or_buttons_msg)
 let hs = sangria.codec.proto.HistorySync.decode(inflated_bytes)?
 ```
 
-## Store
+## Store and logging
 
-Use `sangria.store.MemoryStore` for tests or initialize SQLite with `sangria.store.SQL_SCHEMA_V1` (tables for device record, prekeys, sessions, identities, sender keys, LID map, and retry buffer).
+Use `sangria.store.MemoryStore` for tests (device, prekeys, sessions, identities, sender keys, LID map, contacts, chat settings, app-state keys/versions, privacy tokens), or initialize SQLite with `sangria.store.SQL_SCHEMA_V1` (16 tables).
+
+For redacted debug output, use `sangria.codec.binary.format_node_xml(node, true)` and the `sangria.util.Logger` effect (`sangria.util.NoopLogger`, `format_log_line`, `redact_secret`).
 
 ## Feature status
 
@@ -425,9 +459,10 @@ Use `sangria.store.MemoryStore` for tests or initialize SQLite with `sangria.sto
 | Groups (`w:g2`), outbound `skmsg` plan, Sender Key skipped keys & serialization | Offline only | `client/groups.blood`, `signal/` |
 | `SessionRuntime` stanza router & outbox | Offline only | `client/runtime.blood` |
 | Presence, privacy, blocklist, profile pic, `is_on_whatsapp` | Offline only | `client/presence.blood` |
-| App-state keys, MACs, `LtHash`, patch/snapshot codecs, action builders, `server_sync` | Offline only | `appstate/` |
+| App-state keys, MACs, `LtHash`, patch/snapshot/recovery codecs, action builders, `server_sync` | Offline only | `appstate/` |
+| Binary XML formatter (secret redaction), `RoutingInfo`, `Logger` effect, 16-table SQL schema | Offline only | `codec/binary/xml.blood`, `codec/proto/wa_routing_proto.blood`, `util/log.blood`, `store/` |
 | Newsletters (`w:mex`), call parse/reject, buttons/lists, `HistorySync` codecs | Offline only | `client/newsletter.blood`, `client/call.blood`, `codec/proto/wa_history_proto.blood` |
-| VoIP media streams, passkey pairing, live full sync orchestration | Not implemented | - |
+| VoIP media streams, passkey pairing, live full sync orchestration, Argo binary GraphQL, non-WA-Web generated protos | Not implemented | - |
 
 > [!WARNING]
 > Modules marked `Offline only` pass unit, vector, and property tests locally, though they have not been exercised end-to-end against live WhatsApp servers from the library yet.
@@ -442,15 +477,16 @@ sangria/
 ├── types/                 # JID, AD-JID, LID, DeviceRecord, Event, errors
 ├── crypto/                # std.crypto adapters, AES-256-CBC/CTR, XEdDSA
 ├── codec/
-│   ├── binary/            # Binary node codec, v3 token dictionary, zlib
-│   └── proto/             # Handshake, ADV, DeviceProps, media, and message codecs
+│   ├── binary/            # Binary node codec, v3 token dictionary, zlib, redacted XML formatter
+│   └── proto/             # Handshake, ADV, DeviceProps, media, history, routing, and message codecs
 ├── transport/
 │   ├── noise/             # Noise XX handshake, 3-byte framing, cert check
 │   └── ws/                # Connection FSM, backoff, FrameTransport effect
 ├── signal/                # X3DH, Double Ratchet, Sender Keys, wire formats
-├── store/                 # MemoryStore and SQL_SCHEMA_V1
-├── appstate/              # LtHash, app-state keys/MACs, patch/snapshot codecs, action builders
+├── store/                 # MemoryStore and 16-table SQL_SCHEMA_V1
+├── appstate/              # LtHash, app-state keys/MACs, patch/snapshot/recovery codecs, action builders
 ├── client/                # Runtime, pairing, directory, envelope, dispatch, media, groups, presence, newsletter, call
+├── util/                  # Logger effect, formatting, and secret redaction
 ├── tests/                 # Golden vectors, verify.property, verify.Model checks
 └── docs/                  # Feasibility audit and protocol notes
 ```

@@ -1,0 +1,119 @@
+namespace sangria.codec.binary
+
+pub const XML_REDACTED: str = "[redacted]"
+pub const XML_MAX_HEX_BYTES: u64 = 128u64
+
+priv fn xml_is_redacted_attr(tag: str, key: str) -> bool {
+    tag == "media_conn" && (key == "auth" || key == "ip_token")
+}
+
+priv fn xml_is_redacted_child(parent_tag: str, child_tag: str) -> bool {
+    parent_tag == "relay" && (child_tag == "token" || child_tag == "auth_token" || child_tag == "key" || child_tag == "hbh_key")
+}
+
+priv fn xml_hex_char(n: u8) -> u8 {
+    if n < 10u8 { 48u8 + n } else { 87u8 + n }
+}
+
+priv fn xml_bytes_hex(data: [u8]) -> str {
+    let out: Vec<u8> = Vec.with_capacity<u8>(data.len * 2u64)
+    for b in data {
+        out.push(xml_hex_char((b >> 4u8) & 0x0fu8))
+        out.push(xml_hex_char(b & 0x0fu8))
+    }
+    try { std.bytes.Bytes.from_vec(move out).to_str()? } catch { _ => "" }
+}
+
+priv fn xml_printable_text(data: [u8]) -> Option<str> {
+    if data.len == 0u64 { return .None }
+    for b in data {
+        if b < 32u8 || b == 127u8 {
+            return .None
+        }
+    }
+    try { Option.Some(std.bytes.Bytes.from_vec(data.to_vec()).to_str()?) } catch { _ => Option.None }
+}
+
+priv fn xml_attr_value_str(v: AttrValue) -> str {
+    match v {
+        .Text(s) => s.clone(),
+        .Jid(j) => j.to_string(),
+        .Uint(u) => "${u}",
+        .Int(i) => "${i}",
+        .Bool(b) => if b { "true" } else { "false" },
+        .Bytes(b) => xml_bytes_hex(b.view_of()),
+    }
+}
+
+priv fn xml_format_attrs(node: Node) -> str {
+    if node.attrs.len() == 0u64 { return "" }
+    let out = ""
+    for a in node.attrs {
+        let val = if xml_is_redacted_attr(node.tag, a.key) {
+            XML_REDACTED.clone()
+        } else {
+            xml_attr_value_str(a.value)
+        }
+        out = "${out} ${a.key}=\"${val}\""
+    }
+    out
+}
+
+priv fn xml_indent_pad(depth: u64) -> str {
+    let out = ""
+    for _ in 0u64..depth {
+        out = "${out}  "
+    }
+    out
+}
+
+priv fn format_node_xml_inner(node: Node, indent: bool, depth: u64) -> str {
+    let attrs = xml_format_attrs(node.clone())
+    let pad = if indent { xml_indent_pad(depth) } else { "" }
+    match node.content {
+        .Empty => "${pad}<${node.tag}${attrs}/>",
+        .Text(s) => "${pad}<${node.tag}${attrs}>${s}</${node.tag}>",
+        .Bytes(b) => {
+            let body = match xml_printable_text(b.view_of()) {
+                .Some(s) => s,
+                .None => if b.len() > XML_MAX_HEX_BYTES {
+                    "<!-- ${b.len()} bytes -->"
+                } else {
+                    xml_bytes_hex(b.view_of())
+                },
+            }
+            "${pad}<${node.tag}${attrs}>${body}</${node.tag}>"
+        },
+        .Children(children) => {
+            if children.len() == 0u64 {
+                return "${pad}<${node.tag}${attrs}/>"
+            }
+            if !indent {
+                let inner = ""
+                for child in children {
+                    let rendered = if xml_is_redacted_child(node.tag, child.tag) {
+                        "<${child.tag}${xml_format_attrs(child)}>${XML_REDACTED}</${child.tag}>"
+                    } else {
+                        format_node_xml_inner(child, false, 0u64)
+                    }
+                    inner = "${inner}${rendered}"
+                }
+                return "<${node.tag}${attrs}>${inner}</${node.tag}>"
+            }
+            let inner = ""
+            for child in children {
+                let rendered = if xml_is_redacted_child(node.tag, child.tag) {
+                    "${xml_indent_pad(depth + 1u64)}<${child.tag}${xml_format_attrs(child)}>${XML_REDACTED}</${child.tag}>"
+                } else {
+                    format_node_xml_inner(child, true, depth + 1u64)
+                }
+                inner = "${inner}\n${rendered}"
+            }
+            "${pad}<${node.tag}${attrs}>${inner}\n${pad}</${node.tag}>"
+        },
+    }
+}
+
+pub fn format_node_xml(node: Node, indent: bool) -> str {
+    format_node_xml_inner(node, indent, 0u64)
+}
