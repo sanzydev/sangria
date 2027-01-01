@@ -1,0 +1,486 @@
+namespace sangria.codec.proto
+
+@derive(Eq, Show)
+pub struct ContextInfo {
+    pub stanza_id: Option<str> = .None
+    pub participant: Option<str> = .None
+    pub quoted_message_bytes: Option<Vec<u8>> = .None
+    pub remote_jid: Option<str> = .None
+    pub mentioned_jid: Vec<str> = []
+    pub forwarding_score: Option<u32> = .None
+    pub is_forwarded: Option<bool> = .None
+    pub expiration: Option<u32> = .None
+    pub ephemeral_setting_timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ContextInfo.encode(m: ContextInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.stanza_id is .Some(s) { w.present_string(1u32, s) }
+    if m.participant is .Some(s) { w.present_string(2u32, s) }
+    if m.quoted_message_bytes is .Some(b) { w.message(3u32, b.view_of()) }
+    if m.remote_jid is .Some(s) { w.present_string(4u32, s) }
+    for j in m.mentioned_jid {
+        w.present_string(15u32, j)
+    }
+    if m.forwarding_score is .Some(v) { w.present_uint32(21u32, v) }
+    if m.is_forwarded is .Some(v) { w.present_bool(22u32, v) }
+    if m.expiration is .Some(v) { w.present_uint32(25u32, v) }
+    if m.ephemeral_setting_timestamp is .Some(v) { w.present_int64(26u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ContextInfo.decode(data: [u8]) -> ContextInfo fails { proto.Error } {
+    let out = ContextInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.stanza_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.participant = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.quoted_message_bytes = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.remote_jid = .Some(r.string(data, f)?),
+            15u32 if f.wire() is .LengthDelimited => out.mentioned_jid.push(r.string(data, f)?),
+            21u32 if f.wire() is .Varint => out.forwarding_score = .Some(r.uint32(data, f)?),
+            22u32 if f.wire() is .Varint => out.is_forwarded = .Some(r.bool(data, f)?),
+            25u32 if f.wire() is .Varint => out.expiration = .Some(r.uint32(data, f)?),
+            26u32 if f.wire() is .Varint => out.ephemeral_setting_timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VideoMessage {
+    pub url: Option<str> = .None
+    pub mimetype: Option<str> = .None
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_length: Option<u64> = .None
+    pub seconds: Option<u32> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub caption: Option<str> = .None
+    pub gif_playback: Option<bool> = .None
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub jpeg_thumbnail: Option<Vec<u8>> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub view_once: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VideoMessage.encode(m: VideoMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(s) { w.present_string(1u32, s) }
+    if m.mimetype is .Some(s) { w.present_string(2u32, s) }
+    if m.file_sha256 is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    if m.file_length is .Some(v) { w.present_uint64(4u32, v) }
+    if m.seconds is .Some(v) { w.present_uint32(5u32, v) }
+    if m.media_key is .Some(b) { w.present_bytes(6u32, b.view_of()) }
+    if m.caption is .Some(s) { w.present_string(7u32, s) }
+    if m.gif_playback is .Some(v) { w.present_bool(8u32, v) }
+    if m.height is .Some(v) { w.present_uint32(9u32, v) }
+    if m.width is .Some(v) { w.present_uint32(10u32, v) }
+    if m.file_enc_sha256 is .Some(b) { w.present_bytes(11u32, b.view_of()) }
+    if m.direct_path is .Some(s) { w.present_string(13u32, s) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(14u32, v) }
+    if m.jpeg_thumbnail is .Some(b) { w.present_bytes(16u32, b.view_of()) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
+    if m.view_once is .Some(v) { w.present_bool(20u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VideoMessage.decode(data: [u8]) -> VideoMessage fails { proto.Error } {
+    let out = VideoMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.seconds = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.caption = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .Varint => out.gif_playback = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            10u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.jpeg_thumbnail = .Some(r.bytes(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            20u32 if f.wire() is .Varint => out.view_once = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AudioMessage {
+    pub url: Option<str> = .None
+    pub mimetype: Option<str> = .None
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_length: Option<u64> = .None
+    pub seconds: Option<u32> = .None
+    pub ptt: Option<bool> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub waveform: Option<Vec<u8>> = .None
+    pub view_once: Option<bool> = .None
+    pub caption: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AudioMessage.encode(m: AudioMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(s) { w.present_string(1u32, s) }
+    if m.mimetype is .Some(s) { w.present_string(2u32, s) }
+    if m.file_sha256 is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    if m.file_length is .Some(v) { w.present_uint64(4u32, v) }
+    if m.seconds is .Some(v) { w.present_uint32(5u32, v) }
+    if m.ptt is .Some(v) { w.present_bool(6u32, v) }
+    if m.media_key is .Some(b) { w.present_bytes(7u32, b.view_of()) }
+    if m.file_enc_sha256 is .Some(b) { w.present_bytes(8u32, b.view_of()) }
+    if m.direct_path is .Some(s) { w.present_string(9u32, s) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(10u32, v) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
+    if m.waveform is .Some(b) { w.present_bytes(19u32, b.view_of()) }
+    if m.view_once is .Some(v) { w.present_bool(21u32, v) }
+    if m.caption is .Some(s) { w.present_string(24u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AudioMessage.decode(data: [u8]) -> AudioMessage fails { proto.Error } {
+    let out = AudioMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.seconds = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .Varint => out.ptt = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            10u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            19u32 if f.wire() is .LengthDelimited => out.waveform = .Some(r.bytes(data, f)?),
+            21u32 if f.wire() is .Varint => out.view_once = .Some(r.bool(data, f)?),
+            24u32 if f.wire() is .LengthDelimited => out.caption = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DocumentMessage {
+    pub url: Option<str> = .None
+    pub mimetype: Option<str> = .None
+    pub title: Option<str> = .None
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_length: Option<u64> = .None
+    pub page_count: Option<u32> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub file_name: Option<str> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub jpeg_thumbnail: Option<Vec<u8>> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub caption: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DocumentMessage.encode(m: DocumentMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(s) { w.present_string(1u32, s) }
+    if m.mimetype is .Some(s) { w.present_string(2u32, s) }
+    if m.title is .Some(s) { w.present_string(3u32, s) }
+    if m.file_sha256 is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    if m.file_length is .Some(v) { w.present_uint64(5u32, v) }
+    if m.page_count is .Some(v) { w.present_uint32(6u32, v) }
+    if m.media_key is .Some(b) { w.present_bytes(7u32, b.view_of()) }
+    if m.file_name is .Some(s) { w.present_string(8u32, s) }
+    if m.file_enc_sha256 is .Some(b) { w.present_bytes(9u32, b.view_of()) }
+    if m.direct_path is .Some(s) { w.present_string(10u32, s) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(11u32, v) }
+    if m.jpeg_thumbnail is .Some(b) { w.present_bytes(16u32, b.view_of()) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
+    if m.caption is .Some(s) { w.present_string(20u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DocumentMessage.decode(data: [u8]) -> DocumentMessage fails { proto.Error } {
+    let out = DocumentMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .Varint => out.page_count = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.file_name = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            11u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.jpeg_thumbnail = .Some(r.bytes(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            20u32 if f.wire() is .LengthDelimited => out.caption = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StickerMessage {
+    pub url: Option<str> = .None
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub mimetype: Option<str> = .None
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub direct_path: Option<str> = .None
+    pub file_length: Option<u64> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub is_animated: Option<bool> = .None
+    pub png_thumbnail: Option<Vec<u8>> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub is_lottie: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StickerMessage.encode(m: StickerMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(s) { w.present_string(1u32, s) }
+    if m.file_sha256 is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.file_enc_sha256 is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    if m.media_key is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    if m.mimetype is .Some(s) { w.present_string(5u32, s) }
+    if m.height is .Some(v) { w.present_uint32(6u32, v) }
+    if m.width is .Some(v) { w.present_uint32(7u32, v) }
+    if m.direct_path is .Some(s) { w.present_string(8u32, s) }
+    if m.file_length is .Some(v) { w.present_uint64(9u32, v) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(10u32, v) }
+    if m.is_animated is .Some(v) { w.present_bool(13u32, v) }
+    if m.png_thumbnail is .Some(b) { w.present_bytes(16u32, b.view_of()) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
+    if m.is_lottie is .Some(v) { w.present_bool(21u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StickerMessage.decode(data: [u8]) -> StickerMessage fails { proto.Error } {
+    let out = StickerMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            10u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            13u32 if f.wire() is .Varint => out.is_animated = .Some(r.bool(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.png_thumbnail = .Some(r.bytes(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            21u32 if f.wire() is .Varint => out.is_lottie = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ContactMessage {
+    pub display_name: Option<str> = .None
+    pub vcard: Option<str> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub is_self_contact: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ContactMessage.encode(m: ContactMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.display_name is .Some(s) { w.present_string(1u32, s) }
+    if m.vcard is .Some(s) { w.present_string(16u32, s) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
+    if m.is_self_contact is .Some(v) { w.present_bool(18u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ContactMessage.decode(data: [u8]) -> ContactMessage fails { proto.Error } {
+    let out = ContactMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.display_name = .Some(r.string(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.vcard = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            18u32 if f.wire() is .Varint => out.is_self_contact = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct LocationMessage {
+    pub latitude_bits: Option<u64> = .None
+    pub longitude_bits: Option<u64> = .None
+    pub name: Option<str> = .None
+    pub address: Option<str> = .None
+    pub url: Option<str> = .None
+    pub is_live: Option<bool> = .None
+    pub accuracy_meters: Option<u32> = .None
+    pub comment: Option<str> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn LocationMessage.encode(m: LocationMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.latitude_bits is .Some(v) { w.present_fixed64(1u32, v) }
+    if m.longitude_bits is .Some(v) { w.present_fixed64(2u32, v) }
+    if m.name is .Some(s) { w.present_string(3u32, s) }
+    if m.address is .Some(s) { w.present_string(4u32, s) }
+    if m.url is .Some(s) { w.present_string(5u32, s) }
+    if m.is_live is .Some(v) { w.present_bool(6u32, v) }
+    if m.accuracy_meters is .Some(v) { w.present_uint32(7u32, v) }
+    if m.comment is .Some(s) { w.present_string(11u32, s) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn LocationMessage.decode(data: [u8]) -> LocationMessage fails { proto.Error } {
+    let out = LocationMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Fixed64 => out.latitude_bits = .Some(r.fixed64(data, f)?),
+            2u32 if f.wire() is .Fixed64 => out.longitude_bits = .Some(r.fixed64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.address = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.is_live = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .Varint => out.accuracy_meters = .Some(r.uint32(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.comment = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PollOption {
+    pub option_name: Option<str> = .None
+    pub option_hash: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PollOption.encode(m: PollOption) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.option_name is .Some(s) { w.present_string(1u32, s) }
+    if m.option_hash is .Some(s) { w.present_string(2u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PollOption.decode(data: [u8]) -> PollOption fails { proto.Error } {
+    let out = PollOption {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.option_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.option_hash = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PollCreationMessage {
+    pub enc_key: Option<Vec<u8>> = .None
+    pub name: Option<str> = .None
+    pub options: Vec<PollOption> = []
+    pub selectable_options_count: Option<u32> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PollCreationMessage.encode(m: PollCreationMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.enc_key is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.name is .Some(s) { w.present_string(2u32, s) }
+    for opt in m.options {
+        let ob = opt.encode()
+        w.message(3u32, ob.view_of())
+    }
+    if m.selectable_options_count is .Some(v) { w.present_uint32(4u32, v) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(5u32, cb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PollCreationMessage.decode(data: [u8]) -> PollCreationMessage fails { proto.Error } {
+    let out = PollCreationMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.enc_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.options.push(PollOption.decode(f.payload(data))?),
+            4u32 if f.wire() is .Varint => out.selectable_options_count = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

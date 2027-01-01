@@ -4,6 +4,48 @@ pub const MEDIA_IMAGE_INFO: str = "WhatsApp Image Keys"
 pub const MEDIA_VIDEO_INFO: str = "WhatsApp Video Keys"
 pub const MEDIA_AUDIO_INFO: str = "WhatsApp Audio Keys"
 pub const MEDIA_DOCUMENT_INFO: str = "WhatsApp Document Keys"
+pub const MEDIA_STICKER_PACK_INFO: str = "WhatsApp Sticker Pack Keys"
+pub const MEDIA_HISTORY_INFO: str = "WhatsApp History Keys"
+pub const MEDIA_APP_STATE_INFO: str = "WhatsApp App State Keys"
+pub const MEDIA_LINK_THUMBNAIL_INFO: str = "WhatsApp Link Thumbnail Keys"
+
+@derive(Eq, Show, Copy)
+pub enum MediaKind {
+    Image,
+    Video,
+    Audio,
+    Ptt,
+    Document,
+    Sticker,
+    History,
+    AppState,
+}
+
+pub fn MediaKind.hkdf_info(k: MediaKind) -> str {
+    match k {
+        .Image => MEDIA_IMAGE_INFO.clone(),
+        .Sticker => MEDIA_IMAGE_INFO.clone(),
+        .Video => MEDIA_VIDEO_INFO.clone(),
+        .Audio => MEDIA_AUDIO_INFO.clone(),
+        .Ptt => MEDIA_AUDIO_INFO.clone(),
+        .Document => MEDIA_DOCUMENT_INFO.clone(),
+        .History => MEDIA_HISTORY_INFO.clone(),
+        .AppState => MEDIA_APP_STATE_INFO.clone(),
+    }
+}
+
+pub fn MediaKind.mms_type(k: MediaKind) -> str {
+    match k {
+        .Image => "image",
+        .Sticker => "image",
+        .Video => "video",
+        .Audio => "audio",
+        .Ptt => "audio",
+        .Document => "document",
+        .History => "md-msg-hist",
+        .AppState => "md-app-state",
+    }
+}
 
 pub struct MediaConn {
     pub auth: str
@@ -114,6 +156,57 @@ pub fn build_media_upload_url(
     "https://${host}/mms/${mms_type}/${token_enc}?auth=${auth_enc}&token=${token_enc}"
 }
 
+pub fn build_media_download_url(
+    host: str,
+    direct_path: str,
+    file_enc_sha256: [u8; 32],
+    mms_type: str,
+) -> str {
+    if direct_path.len() == 0u64 || direct_path.byte(0u64) != 47u8 {
+        return ""
+    }
+    let hash_raw = std.enc.base64_str(file_enc_sha256[0u64..32u64], std.enc.Base64.Url)
+    "https://${host}${direct_path}&hash=${hash_raw}&mms-type=${mms_type}&__wa-mms="
+}
+
+pub fn decrypt_and_verify_media(
+    payload: [u8],
+    media_key: [u8; 32],
+    media_info: str,
+    expected_enc_sha256: [u8; 32],
+    expected_plain_sha256: [u8; 32],
+) -> Vec<u8> fails { MediaError } {
+    let got_enc = sangria.crypto.sha256(payload)
+    let enc_diff: u8 = 0u8
+    for i in 0u64..32u64 { enc_diff = enc_diff | (got_enc[i] ^ expected_enc_sha256[i]) }
+    if enc_diff != 0u8 {
+        fail MediaError.InvalidMac
+    }
+    let plain = decrypt_media(media_key, media_info, payload)?
+    let got_plain = sangria.crypto.sha256(plain.view_of())
+    let plain_diff: u8 = 0u8
+    for i in 0u64..32u64 { plain_diff = plain_diff | (got_plain[i] ^ expected_plain_sha256[i]) }
+    if plain_diff != 0u8 {
+        fail MediaError.InvalidMac
+    }
+    plain
+}
+
+pub fn detect_mimetype(path: str) -> str {
+    let n = path.len()
+    if n >= 4u64 && path[(n - 4u64)..n] == ".png" { return "image/png" }
+    if n >= 4u64 && (path[(n - 4u64)..n] == ".jpg" || (n >= 5u64 && path[(n - 5u64)..n] == ".jpeg")) { return "image/jpeg" }
+    if n >= 5u64 && path[(n - 5u64)..n] == ".webp" { return "image/webp" }
+    if n >= 4u64 && path[(n - 4u64)..n] == ".gif" { return "image/gif" }
+    if n >= 4u64 && path[(n - 4u64)..n] == ".mp4" { return "video/mp4" }
+    if n >= 4u64 && path[(n - 4u64)..n] == ".ogg" { return "audio/ogg; codecs=opus" }
+    if n >= 4u64 && path[(n - 4u64)..n] == ".mp3" { return "audio/mpeg" }
+    if n >= 4u64 && path[(n - 4u64)..n] == ".pdf" { return "application/pdf" }
+    if n >= 3u64 && path[(n - 3u64)..n] == ".md" { return "text/markdown" }
+    if n >= 4u64 && path[(n - 4u64)..n] == ".txt" { return "text/plain" }
+    "application/octet-stream"
+}
+
 priv fn med_find_json_string(body: str, key: str) -> Option<str> {
     let needle = "\"${key}\""
     let nlen = needle.len()
@@ -210,5 +303,180 @@ pub fn build_image_message(
     sangria.codec.proto.WaMessage {
         image_message: .Some(img),
         has_image: true,
+    }
+}
+
+pub fn build_video_message(
+    prepared: PreparedMedia,
+    uploaded: UploadedMedia,
+    mimetype: str,
+    caption: str,
+    seconds: u32,
+    width: u32,
+    height: u32,
+    gif_playback: bool,
+    timestamp_sec: i64,
+) -> sangria.codec.proto.WaMessage {
+    let vid = sangria.codec.proto.VideoMessage {
+        url: .Some(uploaded.url.clone()),
+        mimetype: .Some(mimetype.clone()),
+        file_sha256: .Some(prepared.file_sha256[0u64..32u64].to_vec()),
+        file_length: .Some(prepared.file_length),
+        seconds: if seconds > 0u32 { .Some(seconds) } else { .None },
+        media_key: .Some(prepared.media_key[0u64..32u64].to_vec()),
+        caption: if caption.len() > 0u64 { .Some(caption.clone()) } else { .None },
+        gif_playback: if gif_playback { .Some(true) } else { .None },
+        height: if height > 0u32 { .Some(height) } else { .None },
+        width: if width > 0u32 { .Some(width) } else { .None },
+        file_enc_sha256: .Some(prepared.file_enc_sha256[0u64..32u64].to_vec()),
+        direct_path: .Some(uploaded.direct_path.clone()),
+        media_key_timestamp: .Some(timestamp_sec),
+    }
+    sangria.codec.proto.WaMessage { video_message: .Some(vid), has_video: true }
+}
+
+pub fn build_audio_message(
+    prepared: PreparedMedia,
+    uploaded: UploadedMedia,
+    mimetype: str,
+    seconds: u32,
+    ptt: bool,
+    timestamp_sec: i64,
+) -> sangria.codec.proto.WaMessage {
+    let aud = sangria.codec.proto.AudioMessage {
+        url: .Some(uploaded.url.clone()),
+        mimetype: .Some(mimetype.clone()),
+        file_sha256: .Some(prepared.file_sha256[0u64..32u64].to_vec()),
+        file_length: .Some(prepared.file_length),
+        seconds: if seconds > 0u32 { .Some(seconds) } else { .None },
+        ptt: .Some(ptt),
+        media_key: .Some(prepared.media_key[0u64..32u64].to_vec()),
+        file_enc_sha256: .Some(prepared.file_enc_sha256[0u64..32u64].to_vec()),
+        direct_path: .Some(uploaded.direct_path.clone()),
+        media_key_timestamp: .Some(timestamp_sec),
+    }
+    sangria.codec.proto.WaMessage { audio_message: .Some(aud), has_audio: true }
+}
+
+pub fn build_document_message(
+    prepared: PreparedMedia,
+    uploaded: UploadedMedia,
+    mimetype: str,
+    file_name: str,
+    title: str,
+    caption: str,
+    page_count: u32,
+    timestamp_sec: i64,
+) -> sangria.codec.proto.WaMessage {
+    let doc = sangria.codec.proto.DocumentMessage {
+        url: .Some(uploaded.url.clone()),
+        mimetype: .Some(mimetype.clone()),
+        title: if title.len() > 0u64 { .Some(title.clone()) } else { .None },
+        file_sha256: .Some(prepared.file_sha256[0u64..32u64].to_vec()),
+        file_length: .Some(prepared.file_length),
+        page_count: if page_count > 0u32 { .Some(page_count) } else { .None },
+        media_key: .Some(prepared.media_key[0u64..32u64].to_vec()),
+        file_name: if file_name.len() > 0u64 { .Some(file_name.clone()) } else { .None },
+        file_enc_sha256: .Some(prepared.file_enc_sha256[0u64..32u64].to_vec()),
+        direct_path: .Some(uploaded.direct_path.clone()),
+        media_key_timestamp: .Some(timestamp_sec),
+        caption: if caption.len() > 0u64 { .Some(caption.clone()) } else { .None },
+    }
+    sangria.codec.proto.WaMessage { document_message: .Some(doc), has_document: true }
+}
+
+pub fn build_sticker_message(
+    prepared: PreparedMedia,
+    uploaded: UploadedMedia,
+    width: u32,
+    height: u32,
+    is_animated: bool,
+    timestamp_sec: i64,
+) -> sangria.codec.proto.WaMessage {
+    let stk = sangria.codec.proto.StickerMessage {
+        url: .Some(uploaded.url.clone()),
+        file_sha256: .Some(prepared.file_sha256[0u64..32u64].to_vec()),
+        file_enc_sha256: .Some(prepared.file_enc_sha256[0u64..32u64].to_vec()),
+        media_key: .Some(prepared.media_key[0u64..32u64].to_vec()),
+        mimetype: .Some("image/webp"),
+        height: if height > 0u32 { .Some(height) } else { .None },
+        width: if width > 0u32 { .Some(width) } else { .None },
+        direct_path: .Some(uploaded.direct_path.clone()),
+        file_length: .Some(prepared.file_length),
+        media_key_timestamp: .Some(timestamp_sec),
+        is_animated: .Some(is_animated),
+    }
+    sangria.codec.proto.WaMessage { sticker_message: .Some(stk), has_sticker: true }
+}
+
+pub fn build_contact_message(display_name: str, vcard: str) -> sangria.codec.proto.WaMessage {
+    sangria.codec.proto.WaMessage {
+        contact_message: .Some(sangria.codec.proto.ContactMessage {
+            display_name: .Some(display_name.clone()),
+            vcard: .Some(vcard.clone()),
+        }),
+    }
+}
+
+pub fn build_location_message(
+    lat_bits: u64,
+    lon_bits: u64,
+    name: str,
+    address: str,
+) -> sangria.codec.proto.WaMessage {
+    sangria.codec.proto.WaMessage {
+        location_message: .Some(sangria.codec.proto.LocationMessage {
+            latitude_bits: .Some(lat_bits),
+            longitude_bits: .Some(lon_bits),
+            name: if name.len() > 0u64 { .Some(name.clone()) } else { .None },
+            address: if address.len() > 0u64 { .Some(address.clone()) } else { .None },
+        }),
+    }
+}
+
+pub fn build_quoted_reply_message(
+    text: str,
+    quoted_id: str,
+    quoted_participant: sangria.types.Jid,
+    quoted_msg: sangria.codec.proto.WaMessage,
+    mentions: [str],
+) -> sangria.codec.proto.WaMessage {
+    let mentioned_jid: Vec<str> = []
+    for m in mentions {
+        mentioned_jid.push(m.clone())
+    }
+    sangria.codec.proto.WaMessage {
+        extended_text_message: .Some(sangria.codec.proto.ExtendedTextMessage {
+            text: .Some(text.clone()),
+            context_info: .Some(sangria.codec.proto.ContextInfo {
+                stanza_id: .Some(quoted_id.clone()),
+                participant: .Some(quoted_participant.to_non_ad().to_string()),
+                quoted_message_bytes: .Some(quoted_msg.encode()),
+                mentioned_jid,
+            }),
+        }),
+    }
+}
+
+pub fn build_poll_creation_message(
+    question: str,
+    option_names: [str],
+    selectable_count: u32,
+    message_secret: [u8; 32],
+) -> sangria.codec.proto.WaMessage {
+    let count = if selectable_count.to_u64() > option_names.len { 0u32 } else { selectable_count }
+    let options: Vec<sangria.codec.proto.PollOption> = []
+    for name in option_names {
+        options.push(sangria.codec.proto.PollOption { option_name: .Some(name.clone()) })
+    }
+    sangria.codec.proto.WaMessage {
+        poll_creation_message: .Some(sangria.codec.proto.PollCreationMessage {
+            name: .Some(question.clone()),
+            options,
+            selectable_options_count: .Some(count),
+        }),
+        message_context_info: .Some(sangria.codec.proto.MessageContextInfo {
+            message_secret: .Some(message_secret[0u64..32u64].to_vec()),
+        }),
     }
 }

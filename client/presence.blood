@@ -1,0 +1,407 @@
+namespace sangria.client
+
+@derive(Eq, Show)
+pub struct PresenceEvent {
+    pub from: sangria.types.Jid
+    pub unavailable: bool
+    pub last_seen: u64
+}
+
+@derive(Eq, Show)
+pub struct ChatStateEvent {
+    pub from: sangria.types.Jid
+    pub state: str
+    pub media: str
+}
+
+@derive(Eq, Show)
+pub struct PrivacySettingItem {
+    pub name: str
+    pub value: str
+}
+
+@derive(Eq, Show)
+pub struct BlocklistEntry {
+    pub lid: sangria.types.Jid
+    pub pn: sangria.types.Jid
+    pub active: bool
+}
+
+@derive(Eq, Show)
+pub struct ProfilePictureInfo {
+    pub id: str
+    pub url: str
+    pub pic_type: str
+    pub direct_path: str
+}
+
+@derive(Eq, Show)
+pub struct WhatsAppUserCheck {
+    pub jid: sangria.types.Jid
+    pub pn: sangria.types.Jid
+    pub is_in: bool
+    pub query: str
+}
+
+pub fn build_presence_node(available: bool, push_name: str) -> sangria.codec.binary.Node {
+    let state = if available { "available" } else { "unavailable" }
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "type", value: .Text(state.clone()) },
+    ]
+    if push_name.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "name", value: .Text(push_name.clone()) })
+    }
+    sangria.codec.binary.Node { tag: "presence", attrs }
+}
+
+pub fn build_subscribe_presence_node(
+    to: sangria.types.Jid,
+    tc_token: Option<Vec<u8>>,
+) -> sangria.codec.binary.Node {
+    let content: sangria.codec.binary.NodeContent = if tc_token is .Some(tok) {
+        if tok.len() > 0u64 {
+            .Children([sangria.codec.binary.Node { tag: "tctoken", content: .Bytes(tok.clone()) }])
+        } else {
+            .Empty
+        }
+    } else {
+        .Empty
+    }
+    sangria.codec.binary.Node {
+        tag: "presence",
+        attrs: [
+            sangria.codec.binary.Attr { key: "type", value: .Text("subscribe") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+        ],
+        content,
+    }
+}
+
+pub fn build_chat_state_node(
+    to: sangria.types.Jid,
+    composing: bool,
+    media_tag: str,
+) -> sangria.codec.binary.Node {
+    let child_tag = if composing { "composing" } else { "paused" }
+    let child_attrs: Vec<sangria.codec.binary.Attr> = []
+    if composing && media_tag.len() > 0u64 {
+        child_attrs.push(sangria.codec.binary.Attr { key: "media", value: .Text(media_tag.clone()) })
+    }
+    sangria.codec.binary.Node {
+        tag: "chatstate",
+        attrs: [sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) }],
+        content: .Children([sangria.codec.binary.Node { tag: child_tag.clone(), attrs: child_attrs }]),
+    }
+}
+
+pub fn parse_presence_node(node: sangria.codec.binary.Node) -> Option<PresenceEvent> {
+    let .Some(from) = node.attr_jid("from") else { return .None }
+    let unavailable = (node.attr_text("type") ?? "") == "unavailable"
+    let last_raw = node.attr_text("last") ?? ""
+    let last_seen = if last_raw.len() > 0u64 && last_raw != "deny" {
+        node.attr_u64("last") ?? 0u64
+    } else {
+        0u64
+    }
+    .Some(PresenceEvent { from, unavailable, last_seen })
+}
+
+pub fn parse_chat_state_node(node: sangria.codec.binary.Node) -> Option<ChatStateEvent> {
+    let .Some(from) = node.attr_jid("from") else { return .None }
+    if node.content is .Children(children) && children.len() > 0u64 {
+        let state = children[0].tag.clone()
+        let media = children[0].attr_text("media") ?? ""
+        return .Some(ChatStateEvent { from, state, media })
+    }
+    .None
+}
+
+pub fn build_mark_read_node(
+    chat: sangria.types.Jid,
+    sender: sangria.types.Jid,
+    msg_ids: [str],
+    receipt_type: str,
+    timestamp_sec: u64,
+) -> Option<sangria.codec.binary.Node> {
+    if msg_ids.len == 0u64 { return .None }
+    let rt = if receipt_type.len() > 0u64 { receipt_type.clone() } else { "read" }
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(msg_ids[0].clone()) },
+        sangria.codec.binary.Attr { key: "type", value: .Text(rt) },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(chat.clone()) },
+        sangria.codec.binary.Attr { key: "t", value: .Text("${timestamp_sec}") },
+    ]
+    if !sender.is_empty()
+        && chat.server != sangria.types.DEFAULT_USER_SERVER
+        && chat.server != sangria.types.HIDDEN_USER_SERVER
+        && chat.server != sangria.types.MESSENGER_SERVER
+    {
+        attrs.push(sangria.codec.binary.Attr { key: "participant", value: .Jid(sender.to_non_ad()) })
+    }
+    let content: sangria.codec.binary.NodeContent = if msg_ids.len > 1u64 {
+        let items: Vec<sangria.codec.binary.Node> = []
+        for i in 1u64..msg_ids.len {
+            items.push(sangria.codec.binary.Node {
+                tag: "item",
+                attrs: [sangria.codec.binary.Attr { key: "id", value: .Text(msg_ids[i].clone()) }],
+            })
+        }
+        .Children([sangria.codec.binary.Node { tag: "list", content: .Children(items) }])
+    } else {
+        .Empty
+    }
+    .Some(sangria.codec.binary.Node { tag: "receipt", attrs, content })
+}
+
+pub fn build_privacy_get_iq(req_id: str) -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("privacy") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([sangria.codec.binary.Node { tag: "privacy" }]),
+    }
+}
+
+pub fn build_privacy_set_iq(req_id: str, name: str, value: str) -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("privacy") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "privacy",
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "category",
+                        attrs: [
+                            sangria.codec.binary.Attr { key: "name", value: .Text(name.clone()) },
+                            sangria.codec.binary.Attr { key: "value", value: .Text(value.clone()) },
+                        ],
+                    },
+                ]),
+            },
+        ]),
+    }
+}
+
+pub fn parse_privacy_settings_resp(node: sangria.codec.binary.Node) -> Vec<PrivacySettingItem> {
+    let out: Vec<PrivacySettingItem> = []
+    let .Some(priv_node) = node.child_by_tag("privacy") else { return out }
+    for cat in priv_node.children_by_tag("category") {
+        let .Some(name) = cat.attr_text("name") else { continue }
+        let .Some(value) = cat.attr_text("value") else { continue }
+        out.push(PrivacySettingItem { name, value })
+    }
+    out
+}
+
+pub fn build_default_disappearing_iq(req_id: str, seconds: u32) -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("disappearing_mode") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "disappearing_mode",
+                attrs: [sangria.codec.binary.Attr { key: "duration", value: .Text("${seconds}") }],
+            },
+        ]),
+    }
+}
+
+pub fn build_blocklist_get_iq(req_id: str, dhash: str) -> sangria.codec.binary.Node {
+    let content: sangria.codec.binary.NodeContent = if dhash.len() > 0u64 {
+        .Children([
+            sangria.codec.binary.Node {
+                tag: "item",
+                attrs: [sangria.codec.binary.Attr { key: "dhash", value: .Text(dhash.clone()) }],
+            },
+        ])
+    } else {
+        .Empty
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("blocklist") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content,
+    }
+}
+
+pub fn build_blocklist_update_iq(
+    req_id: str,
+    lid: sangria.types.Jid,
+    pn: sangria.types.Jid,
+    block: bool,
+) -> sangria.codec.binary.Node {
+    let action = if block { "block" } else { "unblock" }
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "jid", value: .Jid(lid.clone()) },
+        sangria.codec.binary.Attr { key: "action", value: .Text(action.clone()) },
+    ]
+    if block && !pn.is_empty() {
+        attrs.push(sangria.codec.binary.Attr { key: "pn_jid", value: .Jid(pn.clone()) })
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("blocklist") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([sangria.codec.binary.Node { tag: "item", attrs }]),
+    }
+}
+
+pub fn parse_blocklist_resp(node: sangria.codec.binary.Node) -> Vec<BlocklistEntry> {
+    let out: Vec<BlocklistEntry> = []
+    let .Some(list) = node.child_by_tag("list") else { return out }
+    for item in list.children_by_tag("item") {
+        let .Some(lid) = item.attr_jid("jid") else { continue }
+        let pn = item.attr_jid("pn_jid") ?? sangria.types.Jid.empty()
+        let active = item.attr_bool("active")
+        out.push(BlocklistEntry { lid, pn, active })
+    }
+    out
+}
+
+pub fn build_profile_picture_iq(
+    req_id: str,
+    target: sangria.types.Jid,
+    preview: bool,
+    existing_id: str,
+) -> sangria.codec.binary.Node {
+    let pic_type = if preview { "preview" } else { "image" }
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "query", value: .Text("url") },
+        sangria.codec.binary.Attr { key: "type", value: .Text(pic_type.clone()) },
+    ]
+    if existing_id.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "id", value: .Text(existing_id.clone()) })
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:profile:picture") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+            sangria.codec.binary.Attr { key: "target", value: .Jid(target.clone()) },
+        ],
+        content: .Children([sangria.codec.binary.Node { tag: "picture", attrs }]),
+    }
+}
+
+pub fn parse_profile_picture_resp(node: sangria.codec.binary.Node) -> Option<ProfilePictureInfo> {
+    let .Some(pic) = node.child_by_tag("picture") else { return .None }
+    let .Some(url) = pic.attr_text("url") else { return .None }
+    .Some(ProfilePictureInfo {
+        id: pic.attr_text("id") ?? "",
+        url,
+        pic_type: pic.attr_text("type") ?? "",
+        direct_path: pic.attr_text("direct_path") ?? "",
+    })
+}
+
+pub fn build_is_on_whatsapp_iq(
+    req_id: str,
+    sid: str,
+    phones: [str],
+) -> sangria.codec.binary.Node {
+    let users: Vec<sangria.codec.binary.Node> = []
+    for p in phones {
+        let jid = sangria.types.Jid.new(p.clone(), sangria.types.LEGACY_USER_SERVER)
+        users.push(sangria.codec.binary.Node {
+            tag: "user",
+            content: .Children([
+                sangria.codec.binary.Node { tag: "contact", content: .Bytes(std.bytes.of_str(jid.to_string())) },
+            ]),
+        })
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("usync") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "usync",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "sid", value: .Text(sid.clone()) },
+                    sangria.codec.binary.Attr { key: "mode", value: .Text("query") },
+                    sangria.codec.binary.Attr { key: "last", value: .Text("true") },
+                    sangria.codec.binary.Attr { key: "index", value: .Text("0") },
+                    sangria.codec.binary.Attr { key: "context", value: .Text("interactive") },
+                ],
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "query",
+                        content: .Children([
+                            sangria.codec.binary.Node {
+                                tag: "contact",
+                                attrs: [sangria.codec.binary.Attr { key: "addressing_mode", value: .Text("lid") }],
+                            },
+                            sangria.codec.binary.Node {
+                                tag: "business",
+                                content: .Children([sangria.codec.binary.Node { tag: "verified_name" }]),
+                            },
+                            sangria.codec.binary.Node { tag: "disappearing_mode" },
+                            sangria.codec.binary.Node { tag: "username" },
+                        ]),
+                    },
+                    sangria.codec.binary.Node { tag: "list", content: .Children(users) },
+                ]),
+            },
+        ]),
+    }
+}
+
+pub fn parse_is_on_whatsapp_resp(node: sangria.codec.binary.Node) -> Vec<WhatsAppUserCheck> {
+    let out: Vec<WhatsAppUserCheck> = []
+    let .Some(usync) = node.child_by_tag("usync") else { return out }
+    let .Some(list) = usync.child_by_tag("list") else { return out }
+    for user in list.children_by_tag("user") {
+        let jid = user.attr_jid("jid") ?? sangria.types.Jid.empty()
+        let pn = user.attr_jid("pn_jid") ?? sangria.types.Jid.empty()
+        if jid.is_empty() && pn.is_empty() {
+            continue
+        }
+        let chosen = if jid.is_empty() { pn.clone() } else { jid }
+        let is_in = false
+        let query = ""
+        if user.child_by_tag("contact") is .Some(cn) {
+            is_in = (cn.attr_text("type") ?? "") == "in"
+            if cn.content_bytes() is .Some(qb) {
+                let raw_q = try { std.bytes.Bytes.from_vec(move qb).to_str()? } catch { _ => "" }
+                let suf = "@c.us"
+                if raw_q.len() > suf.len() && raw_q[(raw_q.len() - suf.len())..raw_q.len()] == suf {
+                    query = raw_q[0u64..(raw_q.len() - suf.len())].clone()
+                } else {
+                    query = raw_q
+                }
+            }
+        }
+        out.push(WhatsAppUserCheck { jid: chosen, pn, is_in, query })
+    }
+    out
+}

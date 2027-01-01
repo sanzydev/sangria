@@ -1,0 +1,343 @@
+namespace sangria.client
+
+pub const GROUP_INVITE_PREFIX: str = "https://chat.whatsapp.com/"
+
+@derive(Eq, Show)
+pub struct GroupParticipant {
+    pub jid: sangria.types.Jid
+    pub lid: sangria.types.Jid = sangria.types.Jid.empty()
+    pub phone_number: sangria.types.Jid = sangria.types.Jid.empty()
+    pub is_admin: bool = false
+    pub is_super_admin: bool = false
+    pub display_name: str = ""
+}
+
+@derive(Eq, Show)
+pub struct GroupInfo {
+    pub jid: sangria.types.Jid
+    pub owner_jid: sangria.types.Jid = sangria.types.Jid.empty()
+    pub name: str = ""
+    pub name_set_at: u64 = 0u64
+    pub topic: str = ""
+    pub topic_id: str = ""
+    pub is_announce: bool = false
+    pub is_locked: bool = false
+    pub is_ephemeral: bool = false
+    pub is_join_approval_required: bool = false
+    pub disappearing_timer: u32 = 0u32
+    pub addressing_mode: str = ""
+    pub participant_count: u64 = 0u64
+    pub participants: Vec<GroupParticipant> = []
+}
+
+priv fn grp_iq(
+    req_id: str,
+    iq_type: str,
+    to: sangria.types.Jid,
+    child: sangria.codec.binary.Node,
+) -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:g2") },
+            sangria.codec.binary.Attr { key: "type", value: .Text(iq_type.clone()) },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+        ],
+        content: .Children([child.clone()]),
+    }
+}
+
+priv fn grp_strip_invite(raw: str) -> str {
+    let plen = GROUP_INVITE_PREFIX.len()
+    let s = if raw.len() > plen && raw[0u64..plen] == GROUP_INVITE_PREFIX {
+        raw[plen..raw.len()].clone()
+    } else {
+        raw.clone()
+    }
+    for i in 0u64..s.len() {
+        if s.byte(i) == 63u8 {
+            return s[0u64..i].clone()
+        }
+    }
+    s
+}
+
+pub fn build_group_info_iq(req_id: str, group_jid: sangria.types.Jid) -> sangria.codec.binary.Node {
+    grp_iq(
+        req_id,
+        "get",
+        group_jid,
+        sangria.codec.binary.Node {
+            tag: "query",
+            attrs: [sangria.codec.binary.Attr { key: "request", value: .Text("interactive") }],
+        },
+    )
+}
+
+pub fn build_joined_groups_iq(req_id: str) -> sangria.codec.binary.Node {
+    grp_iq(
+        req_id,
+        "get",
+        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
+        sangria.codec.binary.Node {
+            tag: "participating",
+            content: .Children([
+                sangria.codec.binary.Node { tag: "participants" },
+                sangria.codec.binary.Node { tag: "description" },
+            ]),
+        },
+    )
+}
+
+pub fn build_create_group_iq(
+    req_id: str,
+    subject: str,
+    participants: [sangria.types.Jid],
+    ephemeral_sec: u32,
+    join_approval: bool,
+) -> sangria.codec.binary.Node {
+    let children: Vec<sangria.codec.binary.Node> = []
+    for p in participants {
+        children.push(sangria.codec.binary.Node {
+            tag: "participant",
+            attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(p.to_non_ad()) }],
+        })
+    }
+    children.push(sangria.codec.binary.Node {
+        tag: "member_add_mode",
+        content: .Bytes(std.bytes.of_str("all_member_add")),
+    })
+    children.push(sangria.codec.binary.Node {
+        tag: "ephemeral",
+        attrs: [sangria.codec.binary.Attr { key: "expiration", value: .Text("${ephemeral_sec}") }],
+    })
+    let approval_state = if join_approval { "on" } else { "off" }
+    children.push(sangria.codec.binary.Node {
+        tag: "membership_approval_mode",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "group_join",
+                attrs: [sangria.codec.binary.Attr { key: "state", value: .Text(approval_state.clone()) }],
+            },
+        ]),
+    })
+    let create_attrs: Vec<sangria.codec.binary.Attr> = []
+    if subject.len() > 0u64 {
+        create_attrs.push(sangria.codec.binary.Attr { key: "subject", value: .Text(subject.clone()) })
+    }
+    grp_iq(
+        req_id,
+        "set",
+        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
+        sangria.codec.binary.Node { tag: "create", attrs: create_attrs, content: .Children(children) },
+    )
+}
+
+pub fn build_leave_group_iq(req_id: str, group_jid: sangria.types.Jid) -> sangria.codec.binary.Node {
+    grp_iq(
+        req_id,
+        "set",
+        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
+        sangria.codec.binary.Node {
+            tag: "leave",
+            content: .Children([
+                sangria.codec.binary.Node {
+                    tag: "group",
+                    attrs: [sangria.codec.binary.Attr { key: "id", value: .Jid(group_jid.clone()) }],
+                },
+            ]),
+        },
+    )
+}
+
+pub fn build_update_participants_iq(
+    req_id: str,
+    group_jid: sangria.types.Jid,
+    action: str,
+    participants: [sangria.types.Jid],
+) -> sangria.codec.binary.Node {
+    let items: Vec<sangria.codec.binary.Node> = []
+    for p in participants {
+        items.push(sangria.codec.binary.Node {
+            tag: "participant",
+            attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(p.to_non_ad()) }],
+        })
+    }
+    grp_iq(
+        req_id,
+        "set",
+        group_jid,
+        sangria.codec.binary.Node { tag: action.clone(), content: .Children(items) },
+    )
+}
+
+pub fn build_group_subject_iq(req_id: str, group_jid: sangria.types.Jid, subject: str) -> sangria.codec.binary.Node {
+    grp_iq(
+        req_id,
+        "set",
+        group_jid,
+        sangria.codec.binary.Node { tag: "subject", content: .Bytes(std.bytes.of_str(subject)) },
+    )
+}
+
+pub fn build_group_topic_iq(
+    req_id: str,
+    group_jid: sangria.types.Jid,
+    previous_id: str,
+    new_id: str,
+    topic: str,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(new_id.clone()) },
+    ]
+    if previous_id.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "prev", value: .Text(previous_id.clone()) })
+    }
+    let content: sangria.codec.binary.NodeContent = if topic.len() == 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "delete", value: .Text("true") })
+        .Empty
+    } else {
+        .Children([sangria.codec.binary.Node { tag: "body", content: .Bytes(std.bytes.of_str(topic)) }])
+    }
+    grp_iq(req_id, "set", group_jid, sangria.codec.binary.Node { tag: "description", attrs, content })
+}
+
+pub fn build_group_locked_iq(req_id: str, group_jid: sangria.types.Jid, locked: bool) -> sangria.codec.binary.Node {
+    let tag = if locked { "locked" } else { "unlocked" }
+    grp_iq(req_id, "set", group_jid, sangria.codec.binary.Node { tag: tag.clone() })
+}
+
+pub fn build_group_announce_iq(req_id: str, group_jid: sangria.types.Jid, announce: bool) -> sangria.codec.binary.Node {
+    let tag = if announce { "announcement" } else { "not_announcement" }
+    grp_iq(req_id, "set", group_jid, sangria.codec.binary.Node { tag: tag.clone() })
+}
+
+pub fn build_group_ephemeral_iq(req_id: str, group_jid: sangria.types.Jid, seconds: u32) -> sangria.codec.binary.Node {
+    let child = if seconds == 0u32 {
+        sangria.codec.binary.Node { tag: "not_ephemeral" }
+    } else {
+        sangria.codec.binary.Node {
+            tag: "ephemeral",
+            attrs: [sangria.codec.binary.Attr { key: "expiration", value: .Text("${seconds}") }],
+        }
+    }
+    grp_iq(req_id, "set", group_jid, child)
+}
+
+pub fn build_group_invite_link_iq(req_id: str, group_jid: sangria.types.Jid, reset: bool) -> sangria.codec.binary.Node {
+    let iq_type = if reset { "set" } else { "get" }
+    grp_iq(req_id, iq_type.clone(), group_jid, sangria.codec.binary.Node { tag: "invite" })
+}
+
+pub fn parse_group_invite_link_resp(node: sangria.codec.binary.Node) -> Option<str> {
+    let .Some(inv) = node.child_by_tag("invite") else { return .None }
+    let .Some(code) = inv.attr_text("code") else { return .None }
+    if code.len() == 0u64 { return .None }
+    .Some("${GROUP_INVITE_PREFIX}${code}")
+}
+
+pub fn build_group_info_from_link_iq(req_id: str, link_or_code: str) -> sangria.codec.binary.Node {
+    grp_iq(
+        req_id,
+        "get",
+        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
+        sangria.codec.binary.Node {
+            tag: "invite",
+            attrs: [sangria.codec.binary.Attr { key: "code", value: .Text(grp_strip_invite(link_or_code)) }],
+        },
+    )
+}
+
+pub fn build_join_group_link_iq(req_id: str, link_or_code: str) -> sangria.codec.binary.Node {
+    grp_iq(
+        req_id,
+        "set",
+        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
+        sangria.codec.binary.Node {
+            tag: "invite",
+            attrs: [sangria.codec.binary.Attr { key: "code", value: .Text(grp_strip_invite(link_or_code)) }],
+        },
+    )
+}
+
+priv fn parse_group_participant(node: sangria.codec.binary.Node) -> Option<GroupParticipant> {
+    let .Some(jid) = node.attr_jid("jid") else { return .None }
+    let role = node.attr_text("type") ?? ""
+    let is_super_admin = role == "superadmin"
+    let is_admin = is_super_admin || role == "admin"
+    let lid = if jid.server == sangria.types.HIDDEN_USER_SERVER {
+        jid.clone()
+    } else {
+        node.attr_jid("lid") ?? sangria.types.Jid.empty()
+    }
+    let phone_number = if jid.server == sangria.types.DEFAULT_USER_SERVER {
+        jid.clone()
+    } else {
+        node.attr_jid("phone_number") ?? sangria.types.Jid.empty()
+    }
+    .Some(GroupParticipant {
+        jid,
+        lid,
+        phone_number,
+        is_admin,
+        is_super_admin,
+        display_name: node.attr_text("display_name") ?? "",
+    })
+}
+
+pub fn parse_group_node(node: sangria.codec.binary.Node) -> Option<GroupInfo> {
+    let id = node.attr_text("id") ?? ""
+    let jid = if id.len() > 0u64 {
+        sangria.types.Jid.new(id, sangria.types.GROUP_SERVER)
+    } else {
+        node.attr_jid("jid") ?? return .None
+    }
+    let info = GroupInfo {
+        jid,
+        owner_jid: node.attr_jid("creator") ?? sangria.types.Jid.empty(),
+        name: node.attr_text("subject") ?? "",
+        name_set_at: node.attr_u64("s_t") ?? 0u64,
+        addressing_mode: node.attr_text("addressing_mode") ?? "",
+        participant_count: node.attr_u64("size") ?? 0u64,
+    }
+    if node.content is .Children(children) {
+        for child in children {
+            if child.tag == "participant" {
+                if parse_group_participant(child.clone()) is .Some(p) {
+                    info.participants.push(p)
+                }
+            } else if child.tag == "description" {
+                info.topic_id = child.attr_text("id") ?? ""
+                if child.child_by_tag("body") is .Some(body) {
+                    if body.content_bytes() is .Some(tb) {
+                        info.topic = try { std.bytes.Bytes.from_vec(move tb).to_str()? } catch { _ => "" }
+                    }
+                }
+            } else if child.tag == "announcement" {
+                info.is_announce = true
+            } else if child.tag == "locked" {
+                info.is_locked = true
+            } else if child.tag == "ephemeral" {
+                info.is_ephemeral = true
+                info.disappearing_timer = (child.attr_u64("expiration") ?? 0u64).to_u32()
+            } else if child.tag == "membership_approval_mode" {
+                if child.child_by_tag("group_join") is .Some(gj) {
+                    info.is_join_approval_required = (gj.attr_text("state") ?? "off") != "off"
+                }
+            }
+        }
+    }
+    .Some(info)
+}
+
+pub fn parse_joined_groups_resp(node: sangria.codec.binary.Node) -> Vec<GroupInfo> {
+    let out: Vec<GroupInfo> = []
+    let .Some(groups) = node.child_by_tag("groups") else { return out }
+    for g in groups.children_by_tag("group") {
+        if parse_group_node(g) is .Some(info) {
+            out.push(info)
+        }
+    }
+    out
+}

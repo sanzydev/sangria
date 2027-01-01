@@ -1,0 +1,619 @@
+namespace sangria.tests
+
+priv fn feat_hex_val(c: u8) -> u8 {
+    if c >= 48u8 && c <= 57u8 { return c - 48u8 }
+    if c >= 97u8 && c <= 102u8 { return 10u8 + c - 97u8 }
+    10u8 + c - 65u8
+}
+
+priv fn feat_from_hex(s: str) -> Vec<u8> {
+    let n = s.len() / 2u64
+    let out = Vec.with_capacity<u8>(n)
+    for i in 0u64..n {
+        let hi = feat_hex_val(s.byte(i * 2u64))
+        let lo = feat_hex_val(s.byte(i * 2u64 + 1u64))
+        out.push((hi << 4u8) | lo)
+    }
+    out
+}
+
+priv fn feat_from_hex_32(s: str) -> [u8; 32] {
+    let v = feat_from_hex(s)
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = v[i] }
+    out
+}
+
+test "extended media and interactive proto round trip" {
+    let quoted = sangria.codec.proto.WaMessage { conversation: .Some("hello") }.encode()
+    let ci = sangria.codec.proto.ContextInfo {
+        stanza_id: .Some("MSG123"),
+        participant: .Some("6281234567890@s.whatsapp.net"),
+        quoted_message_bytes: .Some(quoted),
+        remote_jid: .Some("120363000000000001@g.us"),
+        mentioned_jid: ["6281234567890@s.whatsapp.net"],
+        forwarding_score: .Some(2u32),
+        is_forwarded: .Some(true),
+        expiration: .Some(86400u32),
+        ephemeral_setting_timestamp: .Some(1700000000i64),
+    }
+    let dec_ci = sangria.codec.proto.ContextInfo.decode(ci.encode().view_of())?
+    assert dec_ci.stanza_id == .Some("MSG123")
+    assert dec_ci.mentioned_jid.len() == 1u64
+    assert dec_ci.expiration == .Some(86400u32)
+
+    let wm = sangria.codec.proto.WaMessage {
+        extended_text_message: .Some(sangria.codec.proto.ExtendedTextMessage {
+            text: .Some("reply"),
+            context_info: .Some(ci.clone()),
+        }),
+        video_message: .Some(sangria.codec.proto.VideoMessage {
+            url: .Some("https://mmg.whatsapp.net/v"),
+            mimetype: .Some("video/mp4"),
+            file_length: .Some(1234u64),
+            seconds: .Some(12u32),
+            gif_playback: .Some(true),
+            width: .Some(640u32),
+            height: .Some(480u32),
+            context_info: .Some(ci.clone()),
+        }),
+        audio_message: .Some(sangria.codec.proto.AudioMessage {
+            url: .Some("https://mmg.whatsapp.net/a"),
+            mimetype: .Some("audio/ogg; codecs=opus"),
+            ptt: .Some(true),
+            seconds: .Some(5u32),
+            waveform: .Some([1u8, 2u8, 3u8]),
+        }),
+        document_message: .Some(sangria.codec.proto.DocumentMessage {
+            url: .Some("https://mmg.whatsapp.net/d"),
+            mimetype: .Some("application/pdf"),
+            title: .Some("spec"),
+            file_name: .Some("spec.pdf"),
+            page_count: .Some(3u32),
+        }),
+        sticker_message: .Some(sangria.codec.proto.StickerMessage {
+            mimetype: .Some("image/webp"),
+            width: .Some(512u32),
+            height: .Some(512u32),
+            is_animated: .Some(false),
+            is_lottie: .Some(false),
+        }),
+        contact_message: .Some(sangria.codec.proto.ContactMessage {
+            display_name: .Some("Alice"),
+            vcard: .Some("BEGIN:VCARD\nFN:Alice\nEND:VCARD"),
+        }),
+        location_message: .Some(sangria.codec.proto.LocationMessage {
+            latitude_bits: .Some(0xc018b33333333333u64),
+            longitude_bits: .Some(0x405ab54fdf3b645au64),
+            name: .Some("Central"),
+            address: .Some("Main St"),
+            is_live: .Some(false),
+            accuracy_meters: .Some(10u32),
+        }),
+        poll_creation_message: .Some(sangria.codec.proto.PollCreationMessage {
+            enc_key: .Some([7u8; 32].to_vec()),
+            name: .Some("Color?"),
+            options: [
+                sangria.codec.proto.PollOption { option_name: .Some("Red") },
+                sangria.codec.proto.PollOption { option_name: .Some("Blue") },
+            ],
+            selectable_options_count: .Some(1u32),
+            context_info: .Some(ci),
+        }),
+    }
+    let decoded = sangria.codec.proto.WaMessage.decode(wm.encode().view_of())?
+    assert decoded.has_video && decoded.has_audio && decoded.has_document && decoded.has_sticker
+    let .Some(vid) = decoded.video_message else { assert false; return }
+    assert vid.gif_playback == .Some(true)
+    assert vid.width == .Some(640u32)
+    let .Some(aud) = decoded.audio_message else { assert false; return }
+    assert aud.ptt == .Some(true)
+    assert aud.waveform == .Some([1u8, 2u8, 3u8])
+    let .Some(doc) = decoded.document_message else { assert false; return }
+    assert doc.file_name == .Some("spec.pdf")
+    let .Some(stk) = decoded.sticker_message else { assert false; return }
+    assert stk.width == .Some(512u32)
+    let .Some(cnt) = decoded.contact_message else { assert false; return }
+    assert cnt.display_name == .Some("Alice")
+    let .Some(loc) = decoded.location_message else { assert false; return }
+    assert loc.latitude_bits == .Some(0xc018b33333333333u64)
+    assert loc.longitude_bits == .Some(0x405ab54fdf3b645au64)
+    let .Some(poll) = decoded.poll_creation_message else { assert false; return }
+    assert poll.name == .Some("Color?")
+    assert poll.options.len() == 2u64
+}
+
+test "media download url verify tamper detect and builders" {
+    let mk = [3u8; 32]
+    let plain = std.bytes.of_str("sangria media payload")
+    let prep = sangria.client.prepare_media_upload(plain.view_of(), mk, sangria.client.MEDIA_DOCUMENT_INFO)?
+    let dl_url = sangria.client.build_media_download_url(
+        "mmg.whatsapp.net",
+        "/v/t62.123-4/abc?ccb=11-4",
+        prep.file_enc_sha256,
+        sangria.client.MediaKind.Document.mms_type(),
+    )
+    assert dl_url.starts_with("https://mmg.whatsapp.net/v/t62.123-4/abc?ccb=11-4&hash=")
+    assert dl_url.ends_with("&mms-type=document&__wa-mms=")
+    assert sangria.client.build_media_download_url("mmg.whatsapp.net", "no-slash", prep.file_enc_sha256, "document") == ""
+
+    let decrypted = sangria.client.decrypt_and_verify_media(
+        prep.upload_bytes.view_of(),
+        mk,
+        sangria.client.MEDIA_DOCUMENT_INFO,
+        prep.file_enc_sha256,
+        prep.file_sha256,
+    )?
+    assert decrypted == plain
+
+    let bad_hash = [9u8; 32]
+    let rejected_enc = try {
+        let _ = sangria.client.decrypt_and_verify_media(prep.upload_bytes.view_of(), mk, sangria.client.MEDIA_DOCUMENT_INFO, bad_hash, prep.file_sha256)?
+        false
+    } catch {
+        _ => true,
+    }
+    assert rejected_enc
+
+    let rejected_plain = try {
+        let _ = sangria.client.decrypt_and_verify_media(prep.upload_bytes.view_of(), mk, sangria.client.MEDIA_DOCUMENT_INFO, prep.file_enc_sha256, bad_hash)?
+        false
+    } catch {
+        _ => true,
+    }
+    assert rejected_plain
+
+    assert sangria.client.detect_mimetype("a/b.png") == "image/png"
+    assert sangria.client.detect_mimetype("a/b.jpeg") == "image/jpeg"
+    assert sangria.client.detect_mimetype("a/b.webp") == "image/webp"
+    assert sangria.client.detect_mimetype("a/b.mp4") == "video/mp4"
+    assert sangria.client.detect_mimetype("a/b.ogg") == "audio/ogg; codecs=opus"
+    assert sangria.client.detect_mimetype("a/b.pdf") == "application/pdf"
+    assert sangria.client.detect_mimetype("a/b.md") == "text/markdown"
+    assert sangria.client.detect_mimetype("a/b.bin") == "application/octet-stream"
+
+    let uploaded = sangria.client.UploadedMedia { url: "https://mmg.whatsapp.net/x", direct_path: "/v/x" }
+    let gif_msg = sangria.client.build_video_message(prep.clone(), uploaded.clone(), "video/mp4", "loop", 3u32, 320u32, 240u32, true, 1700000000i64)
+    assert sangria.client.classify_message_type(gif_msg.clone()) == "media"
+    assert sangria.client.classify_media_type(gif_msg) == "gif"
+
+    let ptt_msg = sangria.client.build_audio_message(prep.clone(), uploaded.clone(), "audio/ogg; codecs=opus", 4u32, true, 1700000000i64)
+    assert sangria.client.classify_media_type(ptt_msg) == "ptt"
+
+    let doc_msg = sangria.client.build_document_message(prep.clone(), uploaded.clone(), "text/markdown", "README.md", "Docs", "cap", 1u32, 1700000000i64)
+    assert sangria.client.classify_media_type(doc_msg) == "document"
+
+    let stk_msg = sangria.client.build_sticker_message(prep, uploaded, 512u32, 512u32, true, 1700000000i64)
+    assert sangria.client.classify_media_type(stk_msg) == "sticker"
+
+    let cnt_msg = sangria.client.build_contact_message("Bob", "BEGIN:VCARD\nEND:VCARD")
+    assert sangria.client.classify_media_type(cnt_msg) == "vcard"
+
+    let sender = sangria.types.Jid { user: "6281234567890", device: 12u16, server: sangria.types.DEFAULT_USER_SERVER }
+    let quoted = sangria.client.build_quoted_reply_message("hi", "ABC1", sender, sangria.codec.proto.WaMessage { conversation: .Some("orig") }, ["6281234567890@s.whatsapp.net"][0u64..1u64])
+    assert quoted.text_content() == .Some("hi")
+    let .Some(q_etm) = quoted.extended_text_message else { assert false; return }
+    let .Some(q_ci) = q_etm.context_info else { assert false; return }
+    assert q_ci.stanza_id == .Some("ABC1")
+    assert q_ci.participant == .Some("6281234567890@s.whatsapp.net")
+
+    let poll_msg = sangria.client.build_poll_creation_message("Best?", ["A", "B"][0u64..2u64], 1u32, [5u8; 32])
+    assert sangria.client.classify_message_type(poll_msg.clone()) == "poll"
+    let .Some(poll_ctx) = poll_msg.message_context_info else { assert false; return }
+    assert poll_ctx.message_secret == .Some([5u8; 32].to_vec())
+    let poll_clamped = sangria.client.build_poll_creation_message("Best?", ["A", "B"][0u64..2u64], 9u32, [5u8; 32])
+    let .Some(poll_clamped_inner) = poll_clamped.poll_creation_message else { assert false; return }
+    assert poll_clamped_inner.selectable_options_count == .Some(0u32)
+    let dev = sangria.types.DeviceRecord {
+        jid: sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER),
+        lid: sangria.types.Jid.empty(),
+        registration_id: 1u32,
+        noise_priv: [0u8; 32],
+        noise_pub: [0u8; 32],
+        identity_priv: [0u8; 32],
+        identity_pub: [0u8; 32],
+        signed_pre_key_id: 1u32,
+        signed_pre_key_priv: [0u8; 32],
+        signed_pre_key_pub: [0u8; 32],
+        signed_pre_key_sig: [0u8; 64],
+        adv_secret_key: [],
+        adv_details: [],
+        adv_account_sig: [0u8; 64],
+        adv_account_sig_key: [0u8; 32],
+        adv_device_sig: [0u8; 64],
+        platform: "",
+        push_name: "",
+    }
+    let dm_stanza = sangria.client.build_dm_stanza("3EB00001", sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER), poll_msg, [], dev, false, .None, .None)
+    let .Some(meta_node) = dm_stanza.child_by_tag("meta") else { assert false; return }
+    assert meta_node.attr_text("polltype") == .Some("creation")
+
+    let react_enc = sangria.client.build_encrypt_node_with_media("msg", [1u8, 2u8], 0u32, true, "")
+    assert react_enc.attr_text("decrypt-fail") == .Some("hide")
+    let react_msg = sangria.client.build_reaction_message(
+        sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER),
+        sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER),
+        "MSG1",
+        "👍",
+        "6280000000000",
+        "",
+        1700000000000i64,
+    )
+    assert sangria.client.classify_message_type(react_msg.clone()) == "reaction"
+    let dec_react = sangria.codec.proto.WaMessage.decode(react_msg.encode().view_of())?
+    let .Some(rm) = dec_react.reaction_message else { assert false; return }
+    assert rm.text == .Some("👍")
+}
+
+test "groups iq builders and node parsing" {
+    let gjid = sangria.types.Jid.new("120363000000000001", sangria.types.GROUP_SERVER)
+    let p1 = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
+    let p2 = sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER)
+
+    let info_iq = sangria.client.build_group_info_iq("g-1", gjid.clone())
+    assert info_iq.attr_text("xmlns") == .Some("w:g2")
+    assert info_iq.attr_jid("to") == .Some(gjid.clone())
+
+    let create_iq = sangria.client.build_create_group_iq("g-2", "Team", [p1.clone(), p2.clone()][0u64..2u64], 604800u32, true)
+    let .Some(create_node) = create_iq.child_by_tag("create") else { assert false; return }
+    assert create_node.attr_text("subject") == .Some("Team")
+    assert create_node.children_by_tag("participant").len() == 2u64
+
+    let leave_iq = sangria.client.build_leave_group_iq("g-3", gjid.clone())
+    assert leave_iq.child_by_tag("leave") is .Some(_)
+
+    let upd_iq = sangria.client.build_update_participants_iq("g-4", gjid.clone(), "promote", [p1.clone()][0u64..1u64])
+    assert upd_iq.child_by_tag("promote") is .Some(_)
+
+    let subj_iq = sangria.client.build_group_subject_iq("g-5", gjid.clone(), "New Name")
+    assert subj_iq.child_by_tag("subject") is .Some(_)
+
+    let topic_del = sangria.client.build_group_topic_iq("g-6", gjid.clone(), "prev1", "new1", "")
+    let .Some(desc_del) = topic_del.child_by_tag("description") else { assert false; return }
+    assert desc_del.attr_text("delete") == .Some("true")
+
+    let lock_iq = sangria.client.build_group_locked_iq("g-7", gjid.clone(), true)
+    assert lock_iq.child_by_tag("locked") is .Some(_)
+    let ann_iq = sangria.client.build_group_announce_iq("g-8", gjid.clone(), false)
+    assert ann_iq.child_by_tag("not_announcement") is .Some(_)
+    let eph_iq = sangria.client.build_group_ephemeral_iq("g-9", gjid.clone(), 0u32)
+    assert eph_iq.child_by_tag("not_ephemeral") is .Some(_)
+
+    let inv_iq = sangria.client.build_group_invite_link_iq("g-10", gjid.clone(), true)
+    assert inv_iq.attr_text("type") == .Some("set")
+    let inv_resp = sangria.codec.binary.Node {
+        tag: "iq",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "invite",
+                attrs: [sangria.codec.binary.Attr { key: "code", value: .Text("AbCdEf123") }],
+            },
+        ]),
+    }
+    assert sangria.client.parse_group_invite_link_resp(inv_resp) == .Some("https://chat.whatsapp.com/AbCdEf123")
+
+    let join_iq = sangria.client.build_join_group_link_iq("g-11", "https://chat.whatsapp.com/AbCdEf123?mode=qr")
+    let .Some(j_inv) = join_iq.child_by_tag("invite") else { assert false; return }
+    assert j_inv.attr_text("code") == .Some("AbCdEf123")
+
+    let group_node = sangria.codec.binary.Node {
+        tag: "group",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text("120363000000000001") },
+            sangria.codec.binary.Attr { key: "creator", value: .Jid(p1.clone()) },
+            sangria.codec.binary.Attr { key: "subject", value: .Text("Dev Chat") },
+            sangria.codec.binary.Attr { key: "s_t", value: .Uint(1700000000u64) },
+            sangria.codec.binary.Attr { key: "size", value: .Uint(2u64) },
+            sangria.codec.binary.Attr { key: "addressing_mode", value: .Text("lid") },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "participant",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "jid", value: .Jid(p1) },
+                    sangria.codec.binary.Attr { key: "phone_number", value: .Jid(p2.clone()) },
+                    sangria.codec.binary.Attr { key: "type", value: .Text("superadmin") },
+                ],
+            },
+            sangria.codec.binary.Node {
+                tag: "participant",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "jid", value: .Jid(p2) },
+                    sangria.codec.binary.Attr { key: "type", value: .Text("admin") },
+                ],
+            },
+            sangria.codec.binary.Node {
+                tag: "description",
+                attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("d1") }],
+                content: .Children([sangria.codec.binary.Node { tag: "body", content: .Bytes(std.bytes.of_str("Welcome")) }]),
+            },
+            sangria.codec.binary.Node { tag: "announcement" },
+            sangria.codec.binary.Node { tag: "locked" },
+            sangria.codec.binary.Node { tag: "ephemeral", attrs: [sangria.codec.binary.Attr { key: "expiration", value: .Uint(86400u64) }] },
+            sangria.codec.binary.Node {
+                tag: "membership_approval_mode",
+                content: .Children([sangria.codec.binary.Node { tag: "group_join", attrs: [sangria.codec.binary.Attr { key: "state", value: .Text("on") }] }]),
+            },
+        ]),
+    }
+    let resp = sangria.codec.binary.Node {
+        tag: "iq",
+        content: .Children([sangria.codec.binary.Node { tag: "groups", content: .Children([group_node]) }]),
+    }
+    let parsed = sangria.client.parse_joined_groups_resp(resp)
+    assert parsed.len() == 1u64
+    let g = parsed[0].clone()
+    assert g.jid == gjid
+    assert g.name == "Dev Chat"
+    assert g.topic == "Welcome"
+    assert g.is_announce && g.is_locked && g.is_ephemeral && g.is_join_approval_required
+    assert g.disappearing_timer == 86400u32
+    assert g.participants.len() == 2u64
+    assert g.participants[0].is_super_admin && g.participants[0].is_admin
+    assert g.participants[1].is_admin && !g.participants[1].is_super_admin
+}
+
+test "presence chatstate read receipt privacy blocklist profile and usync check" {
+    let lid = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
+    let pn = sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER)
+    let gjid = sangria.types.Jid.new("120363000000000001", sangria.types.GROUP_SERVER)
+
+    let pres = sangria.client.build_presence_node(false, "Sangria")
+    assert pres.attr_text("type") == .Some("unavailable")
+    let sub = sangria.client.build_subscribe_presence_node(lid.clone(), .Some([1u8, 2u8]))
+    assert sub.child_by_tag("tctoken") is .Some(_)
+
+    let pres_in = sangria.codec.binary.Node {
+        tag: "presence",
+        attrs: [
+            sangria.codec.binary.Attr { key: "from", value: .Jid(lid.clone()) },
+            sangria.codec.binary.Attr { key: "type", value: .Text("unavailable") },
+            sangria.codec.binary.Attr { key: "last", value: .Uint(1700000123u64) },
+        ],
+    }
+    let .Some(pe) = sangria.client.parse_presence_node(pres_in) else { assert false; return }
+    assert pe.unavailable && pe.last_seen == 1700000123u64
+
+    let cs = sangria.client.build_chat_state_node(lid.clone(), true, "audio")
+    let .Some(cs_ev) = sangria.client.parse_chat_state_node(sangria.codec.binary.Node {
+        tag: "chatstate",
+        attrs: [sangria.codec.binary.Attr { key: "from", value: .Jid(lid.clone()) }],
+        content: cs.content,
+    }) else { assert false; return }
+    assert cs_ev.state == "composing" && cs_ev.media == "audio"
+
+    let no_ids: [str; 0] = []
+    assert sangria.client.build_mark_read_node(gjid.clone(), lid.clone(), no_ids[0u64..0u64], "read", 1u64) is .None
+    let .Some(mr_multi) = sangria.client.build_mark_read_node(gjid, lid.clone(), ["M1", "M2", "M3"][0u64..3u64], "read", 1700000000u64) else { assert false; return }
+    assert mr_multi.attr_text("id") == .Some("M1")
+    assert mr_multi.attr_jid("participant") == .Some(lid.clone())
+    let .Some(mr_list) = mr_multi.child_by_tag("list") else { assert false; return }
+    assert mr_list.children_by_tag("item").len() == 2u64
+
+    let priv_set = sangria.client.build_privacy_set_iq("p-1", "readreceipts", "none")
+    assert priv_set.attr_text("xmlns") == .Some("privacy")
+    let priv_resp = sangria.codec.binary.Node {
+        tag: "iq",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "privacy",
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "category",
+                        attrs: [
+                            sangria.codec.binary.Attr { key: "name", value: .Text("readreceipts") },
+                            sangria.codec.binary.Attr { key: "value", value: .Text("none") },
+                        ],
+                    },
+                ]),
+            },
+        ]),
+    }
+    let priv_items = sangria.client.parse_privacy_settings_resp(priv_resp)
+    assert priv_items.len() == 1u64 && priv_items[0].value == "none"
+
+    let dis_iq = sangria.client.build_default_disappearing_iq("d-1", 86400u32)
+    assert dis_iq.attr_text("xmlns") == .Some("disappearing_mode")
+
+    let bl_upd = sangria.client.build_blocklist_update_iq("b-1", lid.clone(), pn.clone(), true)
+    assert bl_upd.attr_text("xmlns") == .Some("blocklist")
+    let bl_resp = sangria.codec.binary.Node {
+        tag: "iq",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "list",
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "item",
+                        attrs: [
+                            sangria.codec.binary.Attr { key: "jid", value: .Jid(lid.clone()) },
+                            sangria.codec.binary.Attr { key: "pn_jid", value: .Jid(pn.clone()) },
+                            sangria.codec.binary.Attr { key: "active", value: .Text("true") },
+                        ],
+                    },
+                ]),
+            },
+        ]),
+    }
+    let bl = sangria.client.parse_blocklist_resp(bl_resp)
+    assert bl.len() == 1u64 && bl[0].active && bl[0].pn == pn
+
+    let pp_iq = sangria.client.build_profile_picture_iq("pp-1", lid.clone(), true, "old1")
+    assert pp_iq.attr_text("xmlns") == .Some("w:profile:picture")
+    let pp_resp = sangria.codec.binary.Node {
+        tag: "iq",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "picture",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "id", value: .Text("pic9") },
+                    sangria.codec.binary.Attr { key: "url", value: .Text("https://pps.whatsapp.net/p") },
+                    sangria.codec.binary.Attr { key: "type", value: .Text("preview") },
+                    sangria.codec.binary.Attr { key: "direct_path", value: .Text("/v/p") },
+                ],
+            },
+        ]),
+    }
+    let .Some(pp) = sangria.client.parse_profile_picture_resp(pp_resp) else { assert false; return }
+    assert pp.id == "pic9" && pp.direct_path == "/v/p"
+
+    let check_iq = sangria.client.build_is_on_whatsapp_iq("u-1", "sid-1", ["6281234567890"][0u64..1u64])
+    assert check_iq.attr_text("xmlns") == .Some("usync")
+    let check_resp = sangria.codec.binary.Node {
+        tag: "iq",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "usync",
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "list",
+                        content: .Children([
+                            sangria.codec.binary.Node {
+                                tag: "user",
+                                attrs: [
+                                    sangria.codec.binary.Attr { key: "jid", value: .Jid(lid) },
+                                    sangria.codec.binary.Attr { key: "pn_jid", value: .Jid(pn) },
+                                ],
+                                content: .Children([
+                                    sangria.codec.binary.Node {
+                                        tag: "contact",
+                                        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("in") }],
+                                        content: .Bytes(std.bytes.of_str("6281234567890@c.us")),
+                                    },
+                                ]),
+                            },
+                        ]),
+                    },
+                ]),
+            },
+        ]),
+    }
+    let checks = sangria.client.parse_is_on_whatsapp_resp(check_resp)
+    assert checks.len() == 1u64 && checks[0].is_in && checks[0].query == "6281234567890"
+}
+
+test "golden vector appstate keys macs lthash and snapshot patch round trip" {
+    let key_data = [0u8; 32]
+    for i in 0u64..32u64 { key_data[i] = (i + 1u64).to_u8() }
+    let keys = sangria.appstate.expand_app_state_keys(key_data[0u64..32u64])?
+    assert keys.index_key == feat_from_hex_32("e81c596ca7dbef437a36401c4ba979716a05b26882d564d933a8102be8dfd77f")
+    assert keys.value_encryption_key == feat_from_hex_32("627a3bbfa8f604003beefa0eabcba463b908777c472e8128b80d5b6417e87f19")
+    assert keys.value_mac_key == feat_from_hex_32("ca75a37ab57f2b3d8e2dbc6d69002437e1eec32d39fccd608c19346b465fc83a")
+    assert keys.snapshot_mac_key == feat_from_hex_32("50860b9a0fa37f5aa8c1b6258e1e52b6fa84874be870c844f97c90bdf5f6e613")
+    assert keys.patch_mac_key == feat_from_hex_32("6dfb52879e7b21e68be8323f40ff7b7a0e1c9e2a9c56266ede6d27a116d57d0b")
+
+    let key_id: [u8; 6] = [0u8, 1u8, 2u8, 3u8, 4u8, 5u8]
+    let iv = [0u8; 16]
+    for i in 0u64..16u64 { iv[i] = (0xa0u64 + i).to_u8() }
+    let plain = std.bytes.of_str("sangria-appstate-test")
+    let (blob, content_mac) = sangria.appstate.encrypt_sync_mutation(0u8, iv, plain.view_of(), key_id[0u64..6u64], keys.clone())?
+    assert content_mac == feat_from_hex_32("110fa93fea372045655d2b810c0f1a9501ad5515707a82293c0e93e3d65e46bf")
+    assert blob == feat_from_hex("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf3c49125b64bd3b6398062f72df2ec78cca5adeb8a555f45fb322905ac997d5d8110fa93fea372045655d2b810c0f1a9501ad5515707a82293c0e93e3d65e46bf")
+
+    let index_json = std.bytes.of_str("[\"pin_v1\",\"6281234567890@s.whatsapp.net\"]")
+    let index_mac = sangria.appstate.compute_index_mac(index_json.view_of(), keys.index_key)
+    assert index_mac == feat_from_hex_32("93a6d2592113699f2eadf04aa09fdfcb827a39beb1e78e1e8b3c874d4863256a")
+
+    let action = sangria.appstate.SyncActionData {
+        index: .Some(index_json),
+        value_bytes: .Some([1u8, 2u8, 3u8]),
+        version: .Some(5i32),
+    }
+    let (act_blob, act_mac) = sangria.appstate.encrypt_sync_mutation(0u8, iv, action.encode().view_of(), key_id[0u64..6u64], keys.clone())?
+    let (dec_plain, dec_mac) = sangria.appstate.decrypt_sync_mutation(0u8, act_blob.view_of(), key_id[0u64..6u64], index_mac[0u64..32u64], keys.clone())?
+    assert dec_mac == act_mac
+    let dec_action = sangria.appstate.SyncActionData.decode(dec_plain.view_of())?
+    assert dec_action.version == .Some(5i32)
+
+    let bad_blob = act_blob.clone()
+    bad_blob[bad_blob.len() - 1u64] = bad_blob[bad_blob.len() - 1u64] ^ 0xffu8
+    let bad_mac_err = try {
+        let _ = sangria.appstate.decrypt_sync_mutation(0u8, bad_blob.view_of(), key_id[0u64..6u64], index_mac[0u64..32u64], keys.clone())?
+        false
+    } catch {
+        _ => true,
+    }
+    assert bad_mac_err
+
+    let bad_idx = index_mac
+    bad_idx[0] = bad_idx[0] ^ 1u8
+    let bad_idx_err = try {
+        let _ = sangria.appstate.decrypt_sync_mutation(0u8, act_blob.view_of(), key_id[0u64..6u64], bad_idx[0u64..32u64], keys.clone())?
+        false
+    } catch {
+        _ => true,
+    }
+    assert bad_idx_err
+
+    let rec = sangria.appstate.SyncdRecord {
+        index_blob: .Some(index_mac[0u64..32u64].to_vec()),
+        value_blob: .Some(blob),
+        key_id: .Some(key_id[0u64..6u64].to_vec()),
+    }
+    let mut_item = sangria.appstate.SyncdMutation { operation: .Some(0i32), record: .Some(rec.clone()) }
+    let base_hash = [0u8; 128]
+    let next_hash = sangria.appstate.update_lthash_for_mutations(base_hash, [mut_item.clone()][0u64..1u64], [])?
+    assert next_hash[0u64..16u64] == feat_from_hex("ba883981b1fbd8e6ed89703510c9fd1e").view_of()
+
+    let snap_mac = sangria.appstate.compute_snapshot_mac(next_hash, 7u64, sangria.appstate.PATCH_REGULAR_LOW, keys.snapshot_mac_key)
+    assert snap_mac == feat_from_hex_32("09af50748a346ef4d997d08be0fe9588adc55f49a6eb3dd02c60da472df9fba9")
+
+    let patch_mac = sangria.appstate.compute_patch_mac(snap_mac, [content_mac][0u64..1u64], 7u64, sangria.appstate.PATCH_REGULAR_LOW, keys.patch_mac_key)
+    assert patch_mac == feat_from_hex_32("df7aefca41725dc713ad4289ea2dfbe5b93d850fb7cc7df33f789c08229ddad7")
+
+    let patch = sangria.appstate.SyncdPatch {
+        version: .Some(7u64),
+        mutations: [mut_item.clone()],
+        external_mutations: .Some(sangria.appstate.ExternalBlobReference {
+            media_key: .Some([8u8; 32].to_vec()),
+            direct_path: .Some("/v/ext"),
+            handle: .Some("h1"),
+            file_size_bytes: .Some(42u64),
+            file_sha256: .Some([1u8; 32].to_vec()),
+            file_enc_sha256: .Some([2u8; 32].to_vec()),
+        }),
+        snapshot_mac: .Some(snap_mac[0u64..32u64].to_vec()),
+        patch_mac: .Some(patch_mac[0u64..32u64].to_vec()),
+        key_id: .Some(key_id[0u64..6u64].to_vec()),
+        device_index: .Some(0u32),
+    }
+    let dec_patch = sangria.appstate.SyncdPatch.decode(patch.encode().view_of())?
+    assert dec_patch.version == .Some(7u64)
+    assert dec_patch.mutations.len() == 1u64
+    let .Some(ext) = dec_patch.external_mutations else { assert false; return }
+    assert ext.direct_path == .Some("/v/ext")
+
+    let snap = sangria.appstate.SyncdSnapshot {
+        version: .Some(7u64),
+        records: [rec],
+        mac: .Some(snap_mac[0u64..32u64].to_vec()),
+        key_id: .Some(key_id[0u64..6u64].to_vec()),
+    }
+    let dec_snap = sangria.appstate.SyncdSnapshot.decode(snap.encode().view_of())?
+    assert dec_snap.version == .Some(7u64) && dec_snap.records.len() == 1u64
+
+    let muts = sangria.appstate.SyncdMutations { mutations: [mut_item] }
+    let dec_muts = sangria.appstate.SyncdMutations.decode(muts.encode().view_of())?
+    assert dec_muts.mutations.len() == 1u64
+
+    let fetch_iq = sangria.appstate.build_appstate_fetch_iq("a-1", sangria.appstate.PATCH_REGULAR_LOW, 7u64, false)
+    assert fetch_iq.attr_text("xmlns") == .Some("w:sync:app:state")
+    let .Some(sync_n) = fetch_iq.child_by_tag("sync") else { assert false; return }
+    let .Some(col_n) = sync_n.child_by_tag("collection") else { assert false; return }
+    assert col_n.attr_u64("version") == .Some(7u64)
+}
+
+test "property malformed sync and media proto decoders never trap" {
+    verify.property(seed: 505u64, trials: 160u64) { mut t =>
+        let raw = t.vec(48u64) { mut tt => tt.draw<u8>() }
+        let _ = try { let _ = sangria.codec.proto.ContextInfo.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.codec.proto.VideoMessage.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.codec.proto.AudioMessage.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.codec.proto.DocumentMessage.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.codec.proto.PollCreationMessage.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.appstate.SyncdPatch.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.appstate.SyncdSnapshot.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.appstate.SyncActionData.decode(raw.view_of())?; true } catch { _ => true }
+        true
+    }
+}

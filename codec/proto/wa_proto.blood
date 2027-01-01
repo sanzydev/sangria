@@ -429,6 +429,7 @@ pub struct ExtendedTextMessage {
     pub matched_text: Option<str> = .None
     pub description: Option<str> = .None
     pub title: Option<str> = .None
+    pub context_info: Option<ContextInfo> = .None
     pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
 }
 
@@ -438,6 +439,10 @@ pub fn ExtendedTextMessage.encode(m: ExtendedTextMessage) -> Vec<u8> {
     if m.matched_text is .Some(s) { w.present_string(2u32, s) }
     if m.description is .Some(s) { w.present_string(5u32, s) }
     if m.title is .Some(s) { w.present_string(6u32, s) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
     w.unknown_fields(m.unknown)
     w.finish()
 }
@@ -451,6 +456,7 @@ pub fn ExtendedTextMessage.decode(data: [u8]) -> ExtendedTextMessage fails { pro
             2u32 if f.wire() is .LengthDelimited => out.matched_text = .Some(r.string(data, f)?),
             5u32 if f.wire() is .LengthDelimited => out.description = .Some(r.string(data, f)?),
             6u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
             _ => r.keep_unknown(data, f, mut out.unknown)?,
         }
     }
@@ -670,6 +676,7 @@ pub struct ImageMessage {
     pub direct_path: Option<str> = .None
     pub media_key_timestamp: Option<i64> = .None
     pub jpeg_thumbnail: Option<Vec<u8>> = .None
+    pub context_info: Option<ContextInfo> = .None
     pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
 }
 
@@ -687,6 +694,10 @@ pub fn ImageMessage.encode(m: ImageMessage) -> Vec<u8> {
     if m.direct_path is .Some(s) { w.present_string(11u32, s) }
     if m.media_key_timestamp is .Some(v) { w.present_int64(12u32, v) }
     if m.jpeg_thumbnail is .Some(b) { w.present_bytes(16u32, b.view_of()) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(17u32, cb.view_of())
+    }
     w.unknown_fields(m.unknown)
     w.finish()
 }
@@ -708,6 +719,7 @@ pub fn ImageMessage.decode(data: [u8]) -> ImageMessage fails { proto.Error } {
             11u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
             12u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
             16u32 if f.wire() is .LengthDelimited => out.jpeg_thumbnail = .Some(r.bytes(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
             _ => r.keep_unknown(data, f, mut out.unknown)?,
         }
     }
@@ -719,11 +731,18 @@ pub struct WaMessage {
     pub conversation: Option<str> = .None
     pub sender_key_distribution_message: Option<SenderKeyDistributionMessage> = .None
     pub image_message: Option<ImageMessage> = .None
+    pub contact_message: Option<ContactMessage> = .None
+    pub location_message: Option<LocationMessage> = .None
     pub extended_text_message: Option<ExtendedTextMessage> = .None
+    pub document_message: Option<DocumentMessage> = .None
+    pub audio_message: Option<AudioMessage> = .None
+    pub video_message: Option<VideoMessage> = .None
     pub protocol_message: Option<ProtocolMessage> = .None
+    pub sticker_message: Option<StickerMessage> = .None
     pub device_sent_message: Option<DeviceSentMessage> = .None
     pub message_context_info: Option<MessageContextInfo> = .None
     pub reaction_message: Option<ReactionMessage> = .None
+    pub poll_creation_message: Option<PollCreationMessage> = .None
     pub edited_message: Option<FutureProofMessage> = .None
     pub has_image: bool = false
     pub has_video: bool = false
@@ -744,13 +763,37 @@ pub fn WaMessage.encode(m: WaMessage) -> Vec<u8> {
         let bytes = img.encode()
         w.message(3u32, bytes.view_of())
     }
+    if m.contact_message is .Some(cm) {
+        let bytes = cm.encode()
+        w.message(4u32, bytes.view_of())
+    }
+    if m.location_message is .Some(lm) {
+        let bytes = lm.encode()
+        w.message(5u32, bytes.view_of())
+    }
     if m.extended_text_message is .Some(etm) {
         let bytes = etm.encode()
         w.message(6u32, bytes.view_of())
     }
+    if m.document_message is .Some(dm) {
+        let bytes = dm.encode()
+        w.message(7u32, bytes.view_of())
+    }
+    if m.audio_message is .Some(am) {
+        let bytes = am.encode()
+        w.message(8u32, bytes.view_of())
+    }
+    if m.video_message is .Some(vm) {
+        let bytes = vm.encode()
+        w.message(9u32, bytes.view_of())
+    }
     if m.protocol_message is .Some(pm) {
         let bytes = pm.encode()
         w.message(12u32, bytes.view_of())
+    }
+    if m.sticker_message is .Some(sm) {
+        let bytes = sm.encode()
+        w.message(26u32, bytes.view_of())
     }
     if m.device_sent_message is .Some(dsm) {
         let bytes = dsm.encode()
@@ -763,6 +806,10 @@ pub fn WaMessage.encode(m: WaMessage) -> Vec<u8> {
     if m.reaction_message is .Some(rm) {
         let bytes = rm.encode()
         w.message(46u32, bytes.view_of())
+    }
+    if m.poll_creation_message is .Some(pcm) {
+        let bytes = pcm.encode()
+        w.message(49u32, bytes.view_of())
     }
     if m.edited_message is .Some(em) {
         let bytes = em.encode()
@@ -783,27 +830,30 @@ pub fn WaMessage.decode(data: [u8]) -> WaMessage fails { proto.Error } {
                 out.has_image = true
                 out.image_message = .Some(ImageMessage.decode(f.payload(data))?)
             },
+            4u32 if f.wire() is .LengthDelimited => out.contact_message = .Some(ContactMessage.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.location_message = .Some(LocationMessage.decode(f.payload(data))?),
             6u32 if f.wire() is .LengthDelimited => out.extended_text_message = .Some(ExtendedTextMessage.decode(f.payload(data))?),
             7u32 if f.wire() is .LengthDelimited => {
                 out.has_document = true
-                r.keep_unknown(data, f, mut out.unknown)?
+                out.document_message = .Some(DocumentMessage.decode(f.payload(data))?)
             },
             8u32 if f.wire() is .LengthDelimited => {
                 out.has_audio = true
-                r.keep_unknown(data, f, mut out.unknown)?
+                out.audio_message = .Some(AudioMessage.decode(f.payload(data))?)
             },
             9u32 if f.wire() is .LengthDelimited => {
                 out.has_video = true
-                r.keep_unknown(data, f, mut out.unknown)?
+                out.video_message = .Some(VideoMessage.decode(f.payload(data))?)
             },
             12u32 if f.wire() is .LengthDelimited => out.protocol_message = .Some(ProtocolMessage.decode(f.payload(data))?),
             26u32 if f.wire() is .LengthDelimited => {
                 out.has_sticker = true
-                r.keep_unknown(data, f, mut out.unknown)?
+                out.sticker_message = .Some(StickerMessage.decode(f.payload(data))?)
             },
             31u32 if f.wire() is .LengthDelimited => out.device_sent_message = .Some(DeviceSentMessage.decode(f.payload(data))?),
             35u32 if f.wire() is .LengthDelimited => out.message_context_info = .Some(MessageContextInfo.decode(f.payload(data))?),
             46u32 if f.wire() is .LengthDelimited => out.reaction_message = .Some(ReactionMessage.decode(f.payload(data))?),
+            49u32 if f.wire() is .LengthDelimited => out.poll_creation_message = .Some(PollCreationMessage.decode(f.payload(data))?),
             58u32 if f.wire() is .LengthDelimited => out.edited_message = .Some(FutureProofMessage.decode(f.payload(data))?),
             _ => r.keep_unknown(data, f, mut out.unknown)?,
         }
