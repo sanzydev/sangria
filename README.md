@@ -19,7 +19,7 @@ Blood has no central registry; add `sangria` directly from Git in your project:
 ```sh
 blood new my_app
 cd my_app
-blood pkg add github:sanzydev/sangria@v0.1.0-alpha
+blood pkg add github:sanzydev/sangria@v0.2.0-alpha
 ```
 
 Or declare it in `package.blood` (along with the network/TLS/SQLite packages you need for a live WhatsApp WebSocket):
@@ -29,7 +29,7 @@ Package {
     name: "my_app"
     entry: "my_app.main"
     deps: [
-        Dep { name: "sangria", source: .Git { url: "https://github.com/sanzydev/sangria.git", tag: "v0.1.0-alpha" } }
+        Dep { name: "sangria", source: .Git { url: "https://github.com/sanzydev/sangria.git", tag: "v0.2.0-alpha" } }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "tls", source: .Blood, caps: [.Fs] }
         Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
@@ -54,7 +54,7 @@ pub fn main() -> u8 {
 
 No extra `grants` are needed for `sangria` itself because `proto` and the library core use no host capabilities.
 
-This minimal consumer setup is verified end-to-end with `blood pkg add github:sanzydev/sangria@v0.1.0-alpha` and `blood check`.
+This minimal consumer setup is verified end-to-end with `blood pkg add github:sanzydev/sangria@v0.2.0-alpha` and `blood check`.
 
 ## Requirements
 
