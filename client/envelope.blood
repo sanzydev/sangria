@@ -43,7 +43,7 @@ pub fn classify_message_type(msg: sangria.codec.proto.WaMessage) -> str {
     if msg.reaction_message is .Some(_) {
         return "reaction"
     }
-    if msg.has_image || msg.has_video || msg.has_audio || msg.has_document || msg.has_sticker {
+    if msg.has_image || msg.image_message is .Some(_) || msg.has_video || msg.has_audio || msg.has_document || msg.has_sticker {
         return "media"
     }
     if msg.extended_text_message is .Some(etm) {
@@ -52,6 +52,25 @@ pub fn classify_message_type(msg: sangria.codec.proto.WaMessage) -> str {
         }
     }
     "text"
+}
+
+pub fn classify_media_type(msg: sangria.codec.proto.WaMessage) -> str {
+    if msg.has_image || msg.image_message is .Some(_) {
+        return "image"
+    }
+    if msg.has_sticker {
+        return "sticker"
+    }
+    if msg.has_document {
+        return "document"
+    }
+    if msg.has_video {
+        return "video"
+    }
+    if msg.has_audio {
+        return "audio"
+    }
+    ""
 }
 
 pub fn classify_edit_attr(msg: sangria.codec.proto.WaMessage) -> str {
@@ -191,11 +210,12 @@ pub fn build_device_identity_node(dev: sangria.types.DeviceRecord) -> sangria.co
     }
 }
 
-pub fn build_encrypt_node(
+pub fn build_encrypt_node_with_media(
     enc_type: str,
     ciphertext: Vec<u8>,
     retry_count: u32,
     hide_decrypt_fail: bool,
+    media_type: str,
 ) -> sangria.codec.binary.Node {
     let attrs: Vec<sangria.codec.binary.Attr> = [
         sangria.codec.binary.Attr { key: "v", value: .Text("2") },
@@ -207,11 +227,23 @@ pub fn build_encrypt_node(
     if hide_decrypt_fail {
         attrs.push(sangria.codec.binary.Attr { key: "decrypt-fail", value: .Text("hide") })
     }
+    if media_type.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "mediatype", value: .Text(media_type.clone()) })
+    }
     sangria.codec.binary.Node {
         tag: "enc",
         attrs,
         content: .Bytes(ciphertext.clone()),
     }
+}
+
+pub fn build_encrypt_node(
+    enc_type: str,
+    ciphertext: Vec<u8>,
+    retry_count: u32,
+    hide_decrypt_fail: bool,
+) -> sangria.codec.binary.Node {
+    build_encrypt_node_with_media(enc_type, ciphertext, retry_count, hide_decrypt_fail, "")
 }
 
 pub fn build_dm_stanza(

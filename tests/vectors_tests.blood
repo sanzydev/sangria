@@ -604,3 +604,67 @@ test "session skipped key serialization and wire sender key round trip" {
     let grp_plain = sangria.signal.sender_key_decrypt_wire(mut sk_rx, wire_grp.view_of())?
     assert grp_plain == std.bytes.of_str("group-hi")
 }
+
+test "media conn upload url json parse png dims and image message proto" {
+    let mc_req = sangria.client.build_media_conn_iq("sg-50")
+    assert mc_req.attr_str("xmlns") == .Some("w:m")
+    let mc_resp = sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("result") }],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "media_conn",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "auth", value: .Text("ab+c/d=1") },
+                    sangria.codec.binary.Attr { key: "ttl", value: .Text("300") },
+                ],
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "host",
+                        attrs: [sangria.codec.binary.Attr { key: "hostname", value: .Text("mmg.whatsapp.net") }],
+                    },
+                ]),
+            },
+        ]),
+    }
+    let mc_opt = sangria.client.parse_media_conn_resp(mc_resp)
+    assert mc_opt is .Some(_)
+    let .Some(mc) = mc_opt else { fail sangria.client.MediaError.InvalidLength }
+    assert mc.hosts[0] == "mmg.whatsapp.net"
+    assert mc.ttl == 300u64
+
+    let png_hdr: [u8; 24] = [
+        137u8, 80u8, 78u8, 71u8, 13u8, 10u8, 26u8, 10u8,
+        0u8, 0u8, 0u8, 13u8, 73u8, 72u8, 68u8, 82u8,
+        0u8, 0u8, 2u8, 0u8, 0u8, 0u8, 2u8, 0u8,
+    ]
+    assert sangria.client.read_png_dimensions(png_hdr[0u64..24u64]) == .Some((512u32, 512u32))
+
+    let mk = [7u8; 32]
+    let prep = sangria.client.prepare_media_upload(png_hdr[0u64..24u64], mk, sangria.client.MEDIA_IMAGE_INFO)?
+    assert prep.file_length == 24u64
+    let dec = sangria.client.decrypt_media(mk, sangria.client.MEDIA_IMAGE_INFO, prep.upload_bytes.view_of())?
+    assert dec == png_hdr[0u64..24u64].to_vec()
+
+    let upload_url = sangria.client.build_media_upload_url(mc.hosts[0].clone(), "image", prep.file_enc_sha256, mc.auth)
+    assert upload_url[0u64..34u64] == "https://mmg.whatsapp.net/mms/image"
+
+    let json_body: str = "{\"url\":\"https:\\/\\/mmg.whatsapp.net\\/o1\\/v\\/t62\",\"direct_path\":\"\\/o1\\/v\\/t62?oe=1\"}"
+    let parsed_opt = sangria.client.parse_upload_response_json(json_body)
+    assert parsed_opt is .Some(_)
+    let .Some(uploaded) = parsed_opt else { fail sangria.client.MediaError.InvalidLength }
+    assert uploaded.url == "https://mmg.whatsapp.net/o1/v/t62"
+    assert uploaded.direct_path == "/o1/v/t62?oe=1"
+
+    let msg = sangria.client.build_image_message(prep, uploaded, "image/png", "test cap", 512u32, 512u32, 1700000000i64)
+    assert sangria.client.classify_message_type(msg.clone()) == "media"
+    assert sangria.client.classify_media_type(msg.clone()) == "image"
+    let decoded = sangria.codec.proto.WaMessage.decode(msg.encode().view_of())?
+    assert decoded.image_message is .Some(_)
+    let .Some(img) = decoded.image_message else { fail sangria.client.MediaError.InvalidLength }
+    assert img.width == .Some(512u32)
+    assert img.height == .Some(512u32)
+    assert img.caption == .Some("test cap")
+    assert img.mimetype == .Some("image/png")
+    assert img.direct_path == .Some("/o1/v/t62?oe=1")
+}

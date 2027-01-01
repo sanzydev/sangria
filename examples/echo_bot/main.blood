@@ -1,19 +1,38 @@
 namespace echo_bot
 
 pub const DEFAULT_DB_PATH: str = "sangria.db"
+pub const SAMPLE_IMAGE_PATH: str = "examples/echo_bot/sample.png"
 
-pub fn handle_bot_command(text: str) -> Option<str> {
+pub enum BotReply {
+    Text(str),
+    Image {
+        path: str
+        caption: str
+    },
+}
+
+pub fn handle_bot_command(text: str) -> Option<BotReply> {
     if text == "ping" || text == ".ping" || text == "!ping" {
-        return .Some("pong")
+        return .Some(.Text("pong"))
     }
-    if text == "help" || text == ".help" || text == "!help" {
-        return .Some("commands: ping | echo <text> | help")
+    if text == "menu" || text == ".menu" || text == "!menu"
+        || text == "help" || text == ".help" || text == "!help"
+    {
+        return .Some(.Text("*sangria_bot menu*\n- .ping\n- .echo <text>\n- .img\n- .menu"))
+    }
+    if text == "img" || text == ".img" || text == "!img"
+        || text == "image" || text == ".image" || text == "!image"
+    {
+        return .Some(.Image {
+            path: SAMPLE_IMAGE_PATH.clone(),
+            caption: "sangria image test",
+        })
     }
     if text.len() > 5u64 && text[0u64..5u64] == "echo " {
-        return .Some(text[5u64..text.len()].clone())
+        return .Some(.Text(text[5u64..text.len()].clone()))
     }
     if text.len() > 6u64 && (text[0u64..6u64] == ".echo " || text[0u64..6u64] == "!echo ") {
-        return .Some(text[6u64..text.len()].clone())
+        return .Some(.Text(text[6u64..text.len()].clone()))
     }
     .None
 }
@@ -42,9 +61,10 @@ priv fn print_usage() needs { std.sys.Stdio } {
     print_line("  sangria_bot --help")
     print_line("")
     print_line("commands:")
+    print_line("  menu | .menu | !menu          show bot menu")
     print_line("  ping | .ping | !ping          reply with pong")
     print_line("  echo | .echo | !echo <text>   repeat text back")
-    print_line("  help | .help | !help          list commands")
+    print_line("  img  | .img  | !img           send sample image")
 }
 
 priv fn parse_cli() -> (Option<BotConfig>, u8) needs { std.sys.Env, std.sys.Stdio } {
@@ -89,6 +109,8 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Net,
     let (cfg_opt, exit_code) = parse_cli()
     let .Some(cfg) = cfg_opt else { return exit_code }
     provide { tls.awslc.Sys, tls.awslc.Live, WaDns } {
-        run_bot(cfg)
+        provide { http.ClientFetch(http.ClientFetchConfig.default()) } {
+            run_bot(cfg)
+        }
     }
 }

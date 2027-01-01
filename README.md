@@ -24,9 +24,10 @@ Experimental WhatsApp Web Multi-Device client library written in [Blood](https:/
   - `pair.blood`: QR payload formatting, registration payload with `DeviceProps`, ADV account signature verification, device signing, and `pair-success` handling.
   - `directory.blood`: `usync` device/LID queries and parsers (including hosted devices), participant list hash (`2:...`), prekey upload/fetch IQ builders, and `PreKeyBundle` parsing.
   - `envelope.blood`: `3EB0` message ID generation, message classification, `DeviceSentMessage` pairing, DM/group/peer stanza builders, and reaction/revoke/edit builders.
+  - `media.blood`: `media_conn` IQ builder/parser, media upload encryption and URL formatting, upload response JSON parsing, PNG dimension reading, and `ImageMessage` builder.
   - `dispatch.blood`: stanza source parser (PN/LID/hosted/group/from-me/recipient), `<ack>` and delivery receipt builders, retry receipt builder with optional `<keys>` and `<device-identity>`, retry receipt parser and resend stanza builder, `RetryCache` ring buffer, and `encrypt` notification parser.
 
-Not implemented yet: VoIP/calls, full app-state snapshot/patch sync, media upload/download over HTTP, newsletters, and full group administration.
+Not implemented yet: VoIP/calls, full app-state snapshot/patch sync, media download over HTTP, newsletters, and full group administration.
 
 ## Layout
 
@@ -63,7 +64,7 @@ blood test
 blood build echo_bot.main -o sangria_bot
 ```
 
-`blood test` runs 26 offline tests: codec, crypto, Noise, Signal, `usync`, retry, and envelope vectors, 4 `verify.property` tests, and 2 `verify.Model` state-machine checks. All 26 pass.
+`blood test` runs 27 offline tests: codec, crypto, Noise, Signal, `usync`, retry, envelope, and media vectors, 4 `verify.property` tests, and 2 `verify.Model` state-machine checks. All 27 pass.
 
 ## Quick start
 
@@ -83,7 +84,7 @@ Full options and file breakdown are in [examples/echo_bot/README.md](examples/ec
 ./sangria_bot --help
 ```
 
-Built-in bot commands are `ping` / `.ping` / `!ping`, `echo <text>`, and `help`.
+Built-in bot commands are `menu` / `.menu` / `!menu`, `ping` / `.ping` / `!ping`, `echo <text>`, and `img` / `.img` / `!img`.
 
 ## Docs
 

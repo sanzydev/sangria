@@ -13,6 +13,7 @@ Minimal WhatsApp Web Multi-Device bot built on `sangria`.
 | `sql_store.blood` | SQLite session, prekey, identity, LID map, sender key, and retry buffer persistence |
 | `live_ws.blood` | TLS WebSocket transport adapter |
 | `qr.blood` | Pure-Blood ISO 18004 terminal QR renderer |
+| `sample.png` | 512×512 PNG test image used by `.img` |
 | `logger.blood` | Timestamped ANSI console logger and stanza formatter |
 
 ## Build
@@ -47,9 +48,10 @@ Once paired, run `./sangria_bot` again to resume the stored session.
 
 ## Built-in commands
 
+- `menu`, `.menu`, `!menu`, `help`, `.help`, `!help`: shows the bot menu.
 - `ping`, `.ping`, `!ping`: replies `pong`.
 - `echo <text>`, `.echo <text>`, `!echo <text>`: replies `<text>`.
-- `help`, `.help`, `!help`: lists available commands.
+- `img`, `.img`, `!img`, `image`, `.image`, `!image`: uploads and sends `examples/echo_bot/sample.png`.
 
 ## Example output
 

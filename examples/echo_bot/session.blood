@@ -29,6 +29,11 @@ enum PendingKind {
         payload: Vec<u8>
         msg_type: str
     },
+    MediaConnForImage {
+        to: sangria.types.Jid
+        image_path: str
+        caption: str
+    },
 }
 
 struct PendingEntry {
@@ -117,6 +122,7 @@ priv fn encrypt_for_device(
     bundle_opt: Option<sangria.signal.PreKeyBundle>,
     retry_count: u32,
     hide_decrypt_fail: bool,
+    media_type: str,
 ) -> Option<(sangria.codec.binary.Node, bool)> needs { std.sys.Random, sql.Db } {
     let addr = signal_address_of(target.clone())
     let pad_seed = (try { rand_5()? } catch { _ => [1u8; 5] })[0]
@@ -146,7 +152,7 @@ priv fn encrypt_for_device(
             }.encode()
             let _ = try { sql_put_session(addr.clone(), sess.encode().view_of())? } catch { _ => () }
             let _ = try { sql_put_identity(addr, bundle.identity_pub)? } catch { _ => () }
-            .Some((sangria.client.build_encrypt_node("pkmsg", pkm, retry_count, hide_decrypt_fail), true))
+            .Some((sangria.client.build_encrypt_node_with_media("pkmsg", pkm, retry_count, hide_decrypt_fail, media_type), true))
         },
         .None => {
             let .Some(sess_bytes) = (try { sql_get_session(addr.clone())? } catch { _ => .None }) else { return .None }
@@ -157,7 +163,7 @@ priv fn encrypt_for_device(
                 _ => return .None,
             }
             let _ = try { sql_put_session(addr, sess.encode().view_of())? } catch { _ => () }
-            .Some((sangria.client.build_encrypt_node("msg", ct, retry_count, hide_decrypt_fail), false))
+            .Some((sangria.client.build_encrypt_node_with_media("msg", ct, retry_count, hide_decrypt_fail, media_type), false))
         },
     }
 }
@@ -196,6 +202,7 @@ priv fn dispatch_dm_fanout(
 ) needs { std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls, sql.Db } {
     let part_nodes: Vec<sangria.codec.binary.Node> = []
     let include_identity = false
+    let media_type = sangria.client.classify_media_type(msg.clone())
     for wire_jid in devices {
         if is_exact_self(wire_jid.clone(), dev.clone()) {
             continue
@@ -203,7 +210,7 @@ priv fn dispatch_dm_fanout(
         let enc_jid = resolve_encryption_jid(wire_jid.clone(), sangria.types.Jid.empty())
         let payload = if is_same_account(wire_jid.clone(), dev.clone()) { dsm_bytes } else { msg_bytes }
         let bundle_opt = find_bundle(bundles, wire_jid.clone())
-        if encrypt_for_device(dev.clone(), enc_jid, payload, bundle_opt, 0u32, false) is .Some((enc_node, is_pk)) {
+        if encrypt_for_device(dev.clone(), enc_jid, payload, bundle_opt, 0u32, false, media_type.clone()) is .Some((enc_node, is_pk)) {
             if is_pk {
                 include_identity = true
             }
@@ -240,8 +247,115 @@ priv fn dispatch_dm_fanout(
     )
     send_node(mut conn, mut cipher, stanza)
     let mode_lbl = if include_identity { "pkmsg" } else { "msg" }
-    let preview = msg.text_content() ?? "payload"
+    let preview = match msg.text_content() {
+        .Some(t) => t,
+        .None => if media_type.len() > 0u64 { "[${media_type}]" } else { "payload" },
+    }
     log_tag("OUT  ", "34", "${short_jid(to)}  ${preview}  (${part_nodes.len()} dev, ${mode_lbl}, ${short_id(msg_id)})")
+}
+
+priv fn queue_dm_send(
+    mut conn: http.WsConn,
+    mut cipher: sangria.transport.noise.NoiseCipher,
+    mut corr: sangria.client.IqCorrelator,
+    mut retry_cache: sangria.client.RetryCache,
+    mut pending: Vec<PendingEntry>,
+    dev: sangria.types.DeviceRecord,
+    to: sangria.types.Jid,
+    reply_msg: sangria.codec.proto.WaMessage,
+) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls, sql.Db } {
+    let (msg_bytes, dsm_bytes) = sangria.client.marshal_dm_pair(to.clone(), reply_msg.clone())
+    let r16 = try { rand_16()? } catch { _ => [1u8; 16] }
+    let ts_sec: u64 = (std.sys.Clock.wall().ns / 1_000_000_000i64).to_u64()
+    let own_user = if dev.lid.is_empty() { dev.jid.user.clone() } else { dev.lid.user.clone() }
+    let reply_id = sangria.client.generate_message_id(ts_sec, own_user, r16)
+    retry_cache.store(to.to_string(), reply_id.clone(), msg_bytes.clone())
+    let _ = try { sql_put_retry_message(to.to_string(), reply_id.clone(), msg_bytes.view_of(), ts_sec.to_i64())? } catch { _ => () }
+    let own_non_ad = if to.server == sangria.types.HIDDEN_USER_SERVER && !dev.lid.is_empty() {
+        dev.lid.to_non_ad()
+    } else {
+        dev.jid.to_non_ad()
+    }
+    let sync_jids: Vec<sangria.types.Jid> = [to.to_non_ad(), own_non_ad]
+    let req_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+    let sid = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+    let usync_iq = sangria.client.build_usync_devices_iq(req_id.clone(), sid, sync_jids.view_of())
+    pending.push(PendingEntry {
+        req_id,
+        kind: .UsyncForSend {
+            msg_id: reply_id,
+            to: to.clone(),
+            msg: reply_msg.clone(),
+            msg_bytes,
+            dsm_bytes,
+        },
+    })
+    send_node(mut conn, mut cipher, usync_iq)
+}
+
+priv fn upload_image_to_media_host(
+    mc: sangria.client.MediaConn,
+    image_path: str,
+    caption: str,
+) -> Option<sangria.codec.proto.WaMessage> needs { std.sys.Stdio, std.sys.Fs, std.sys.Clock, std.sys.Random, http.Client } {
+    let raw = try {
+        std.sys.Fs.read_os(std.path.OsPath.from_str(image_path))?
+    } catch {
+        e => {
+            log_tag("ERR  ", "31", "read image failed: ${image_path} (${e})")
+            return .None
+        },
+    }
+    let mk = try { rand_32()? } catch { _ => return .None }
+    let prep = try {
+        sangria.client.prepare_media_upload(raw.view_of(), mk, sangria.client.MEDIA_IMAGE_INFO)?
+    } catch {
+        _ => {
+            log_tag("ERR  ", "31", "media encrypt failed")
+            return .None
+        },
+    }
+    let (w, h) = sangria.client.read_png_dimensions(raw.view_of()) ?? (0u32, 0u32)
+    let upload_url = sangria.client.build_media_upload_url(
+        mc.hosts[0].clone(),
+        "image",
+        prep.file_enc_sha256,
+        mc.auth.clone(),
+    )
+    let opts = http.RequestOptions {
+        headers: [
+            ("Origin", sangria.transport.noise.WS_ORIGIN),
+            ("Referer", "${sangria.transport.noise.WS_ORIGIN}/"),
+            ("Content-Type", "application/octet-stream"),
+        ],
+        timeout: .Some(http.ClientTimeout { total_ms: 30_000u64 }),
+    }
+    let resp = try {
+        http.Client.post(upload_url, http.ClientBody.Bytes { data: prep.upload_bytes.clone() }, opts)?
+    } catch {
+        e => {
+            log_tag("ERR  ", "31", "media upload http failed: ${e}")
+            return .None
+        },
+    }
+    if resp.status != 200u16 {
+        log_tag("ERR  ", "31", "media upload status=${resp.status}")
+        return .None
+    }
+    let body_str = try {
+        std.bytes.Bytes.from_vec(resp.bytes().to_vec()).to_str()?
+    } catch {
+        _ => {
+            log_tag("ERR  ", "31", "media response not utf8")
+            return .None
+        },
+    }
+    let .Some(uploaded) = sangria.client.parse_upload_response_json(body_str) else {
+        log_tag("ERR  ", "31", "media response missing url/direct_path")
+        return .None
+    }
+    let ts_sec = std.sys.Clock.wall().ns / 1_000_000_000i64
+    .Some(sangria.client.build_image_message(prep, uploaded, "image/png", caption, w, h, ts_sec))
 }
 
 priv fn build_passive_active_node(req_id: str) -> sangria.codec.binary.Node {
@@ -264,7 +378,7 @@ priv fn build_available_presence() -> sangria.codec.binary.Node {
     }
 }
 
-priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, tls.Tls } {
+priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, http.Client, tls.Tls } {
     try {
     provide { sql.sqlite.Open(cfg.db_path.clone(), .{}) } {
         let _ = try { sql_store_init()? } catch { _ => { log_tag("ERR  ", "31", "sqlite init failed: ${cfg.db_path}"); return 1u8 } }
@@ -461,12 +575,22 @@ priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std
                                     }
                                     let bundle_opt = find_bundle(bundles.view_of(), retry.sender.clone())
                                     let enc_jid = resolve_encryption_jid(retry.sender.clone(), sangria.types.Jid.empty())
-                                    if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), bundle_opt, retry.count, false) is .Some((enc_node, is_pk)) {
+                                    if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), bundle_opt, retry.count, false, "") is .Some((enc_node, is_pk)) {
                                         let out = sangria.client.build_retry_resend_stanza(receipt_node, retry.clone(), enc_node, msg_type, dev.clone(), is_pk)
                                         send_node(mut conn, mut cipher, out)
                                         log_tag("RETRY", "33", "-> ${short_jid(retry.sender)}  #${retry.count}  fetch  (${short_id(retry.msg_id)})")
                                     } else {
                                         log_tag("ERR  ", "31", "retry encrypt failed  ${short_jid(retry.sender)}  (${short_id(retry.msg_id)})")
+                                    }
+                                },
+                                .MediaConnForImage { to, image_path, caption } => {
+                                    if sangria.client.parse_media_conn_resp(node) is .Some(mc) {
+                                        log_tag("INFO ", "36", "uploading ${image_path} -> ${mc.hosts[0]}")
+                                        if upload_image_to_media_host(mc, image_path, caption) is .Some(img_msg) {
+                                            queue_dm_send(mut conn, mut cipher, mut corr, mut retry_cache, mut pending, dev.clone(), to, img_msg)
+                                        }
+                                    } else {
+                                        log_tag("ERR  ", "31", "invalid media_conn response")
                                     }
                                 },
                             }
@@ -634,12 +758,12 @@ priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std
                                 }
                                 let enc_jid = resolve_encryption_jid(retry.sender.clone(), sangria.types.Jid.empty())
                                 if retry.bundle is .Some(bundle) {
-                                    if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), .Some(bundle), retry.count, false) is .Some((enc_node, is_pk)) {
+                                    if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), .Some(bundle), retry.count, false, sangria.client.classify_media_type(wm.clone())) is .Some((enc_node, is_pk)) {
                                         let out = sangria.client.build_retry_resend_stanza(node, retry.clone(), enc_node, msg_type, dev.clone(), is_pk)
                                         send_node(mut conn, mut cipher, out)
                                         log_tag("RETRY", "33", "-> ${short_jid(retry.sender)}  #${retry.count}  bundle  (${short_id(retry.msg_id)})")
                                     }
-                                } else if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), .None, retry.count, false) is .Some((enc_node, is_pk)) {
+                                } else if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), .None, retry.count, false, sangria.client.classify_media_type(wm.clone())) is .Some((enc_node, is_pk)) {
                                     let out = sangria.client.build_retry_resend_stanza(node, retry.clone(), enc_node, msg_type, dev.clone(), is_pk)
                                     send_node(mut conn, mut cipher, out)
                                     log_tag("RETRY", "33", "-> ${short_jid(retry.sender)}  #${retry.count}  session (${short_id(retry.msg_id)})")
@@ -790,35 +914,21 @@ priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std
                                 match decoded_wm.text_content() {
                                     .Some(txt) => {
                                         log_tag("IN   ", "35", "${short_jid(src.sender)}  ${txt}")
-                                        if handle_bot_command(txt) is .Some(reply_text) {
-                                            let reply_msg = sangria.codec.proto.WaMessage { conversation: .Some(reply_text) }
-                                            let (msg_bytes, dsm_bytes) = sangria.client.marshal_dm_pair(src.chat.clone(), reply_msg.clone())
-                                            let r16 = try { rand_16()? } catch { _ => [1u8; 16] }
-                                            let ts_sec: u64 = (std.sys.Clock.wall().ns / 1_000_000_000i64).to_u64()
-                                            let own_user = if dev.lid.is_empty() { dev.jid.user.clone() } else { dev.lid.user.clone() }
-                                            let reply_id = sangria.client.generate_message_id(ts_sec, own_user, r16)
-                                            retry_cache.store(src.chat.to_string(), reply_id.clone(), msg_bytes.clone())
-                                            let _ = try { sql_put_retry_message(src.chat.to_string(), reply_id.clone(), msg_bytes.view_of(), ts_sec.to_i64())? } catch { _ => () }
-                                            let own_non_ad = if src.chat.server == sangria.types.HIDDEN_USER_SERVER && !dev.lid.is_empty() {
-                                                dev.lid.to_non_ad()
-                                            } else {
-                                                dev.jid.to_non_ad()
-                                            }
-                                            let sync_jids: Vec<sangria.types.Jid> = [src.chat.to_non_ad(), own_non_ad]
-                                            let req_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
-                                            let sid = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
-                                            let usync_iq = sangria.client.build_usync_devices_iq(req_id.clone(), sid, sync_jids.view_of())
-                                            pending.push(PendingEntry {
-                                                req_id,
-                                                kind: .UsyncForSend {
-                                                    msg_id: reply_id,
-                                                    to: src.chat.clone(),
-                                                    msg: reply_msg,
-                                                    msg_bytes,
-                                                    dsm_bytes,
+                                        if handle_bot_command(txt) is .Some(reply) {
+                                            match move reply {
+                                                .Text(reply_text) => {
+                                                    let reply_msg = sangria.codec.proto.WaMessage { conversation: .Some(reply_text) }
+                                                    queue_dm_send(mut conn, mut cipher, mut corr, mut retry_cache, mut pending, dev.clone(), src.chat.clone(), reply_msg)
                                                 },
-                                            })
-                                            send_node(mut conn, mut cipher, usync_iq)
+                                                .Image { path, caption } => {
+                                                    let mc_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                                                    pending.push(PendingEntry {
+                                                        req_id: mc_id.clone(),
+                                                        kind: .MediaConnForImage { to: src.chat.clone(), image_path: path, caption },
+                                                    })
+                                                    send_node(mut conn, mut cipher, sangria.client.build_media_conn_iq(mc_id))
+                                                },
+                                            }
                                         }
                                     },
                                     .None => {
@@ -906,7 +1016,7 @@ priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std
     }
 }
 
-pub fn run_bot(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, tls.Tls } {
+pub fn run_bot(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, http.Client, tls.Tls } {
     let attempts: u32 = 0u32
     loop {
         let code = run_session(cfg.clone())

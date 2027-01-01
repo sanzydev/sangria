@@ -657,9 +657,68 @@ pub fn FutureProofMessage.decode(data: [u8]) -> FutureProofMessage fails { proto
 }
 
 @derive(Eq, Show)
+pub struct ImageMessage {
+    pub url: Option<str> = .None
+    pub mimetype: Option<str> = .None
+    pub caption: Option<str> = .None
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_length: Option<u64> = .None
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub jpeg_thumbnail: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ImageMessage.encode(m: ImageMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(s) { w.present_string(1u32, s) }
+    if m.mimetype is .Some(s) { w.present_string(2u32, s) }
+    if m.caption is .Some(s) { w.present_string(3u32, s) }
+    if m.file_sha256 is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    if m.file_length is .Some(v) { w.present_uint64(5u32, v) }
+    if m.height is .Some(v) { w.present_uint32(6u32, v) }
+    if m.width is .Some(v) { w.present_uint32(7u32, v) }
+    if m.media_key is .Some(b) { w.present_bytes(8u32, b.view_of()) }
+    if m.file_enc_sha256 is .Some(b) { w.present_bytes(9u32, b.view_of()) }
+    if m.direct_path is .Some(s) { w.present_string(11u32, s) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(12u32, v) }
+    if m.jpeg_thumbnail is .Some(b) { w.present_bytes(16u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ImageMessage.decode(data: [u8]) -> ImageMessage fails { proto.Error } {
+    let out = ImageMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.caption = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            12u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.jpeg_thumbnail = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
 pub struct WaMessage {
     pub conversation: Option<str> = .None
     pub sender_key_distribution_message: Option<SenderKeyDistributionMessage> = .None
+    pub image_message: Option<ImageMessage> = .None
     pub extended_text_message: Option<ExtendedTextMessage> = .None
     pub protocol_message: Option<ProtocolMessage> = .None
     pub device_sent_message: Option<DeviceSentMessage> = .None
@@ -680,6 +739,10 @@ pub fn WaMessage.encode(m: WaMessage) -> Vec<u8> {
     if m.sender_key_distribution_message is .Some(skdm) {
         let bytes = skdm.encode()
         w.message(2u32, bytes.view_of())
+    }
+    if m.image_message is .Some(img) {
+        let bytes = img.encode()
+        w.message(3u32, bytes.view_of())
     }
     if m.extended_text_message is .Some(etm) {
         let bytes = etm.encode()
@@ -718,7 +781,7 @@ pub fn WaMessage.decode(data: [u8]) -> WaMessage fails { proto.Error } {
             2u32 if f.wire() is .LengthDelimited => out.sender_key_distribution_message = .Some(SenderKeyDistributionMessage.decode(f.payload(data))?),
             3u32 if f.wire() is .LengthDelimited => {
                 out.has_image = true
-                r.keep_unknown(data, f, mut out.unknown)?
+                out.image_message = .Some(ImageMessage.decode(f.payload(data))?)
             },
             6u32 if f.wire() is .LengthDelimited => out.extended_text_message = .Some(ExtendedTextMessage.decode(f.payload(data))?),
             7u32 if f.wire() is .LengthDelimited => {
