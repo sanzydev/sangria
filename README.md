@@ -1,10 +1,16 @@
 # sangria
 
+![Blood 0.0.30](https://img.shields.io/badge/Blood-0.0.30-b91c1c?style=flat-square)
+![Tests 33 passing](https://img.shields.io/badge/tests-33%20passing-15803d?style=flat-square)
+![Platform linux/amd64](https://img.shields.io/badge/platform-linux%2Famd64-1d4ed8?style=flat-square)
+![Status experimental](https://img.shields.io/badge/status-experimental-9a3412?style=flat-square)
+
 WhatsApp Web Multi-Device client library written in [Blood](https://blood-lang.org) (`0.0.30`).
 
 `sangria` implements framing, Noise XX handshake, Signal 1:1 and Sender Keys, binary node and protobuf codecs, media crypto, group/privacy IQ builders, and app-state verification directly in Blood without a garbage collector or headless browser. Network, clock, RNG, storage, and logging live behind Blood service effects so protocol code stays testable offline.
 
-> Third-party WhatsApp clients violate WhatsApp terms and may get accounts restricted. Test with sandbox numbers and low message rates. Blood is pre-alpha (`b051dfc2569e742e5c394e4d4cb4f176774282b7`); report bugs in GitHub Issues.
+> [!CAUTION]
+> Third-party WhatsApp clients violate WhatsApp terms and may get accounts restricted. Test only with sandbox numbers and low message rates.
 
 ## Requirements
 
@@ -16,13 +22,16 @@ blood check
 blood test
 ```
 
-`blood test` runs 33 offline tests covering binary/proto/crypto/Noise/Signal/`usync`/retry/envelope/media/group/presence/privacy/blocklist/app-state vectors, 5 `verify.property` fuzz tests, and 2 `verify.Model` state-machine checks.
+> [!NOTE]
+> Blood is pre-alpha (tested at commit `b051dfc2569e742e5c394e4d4cb4f176774282b7`). `blood test` runs 33 offline tests covering binary/proto/crypto/Noise/Signal/`usync`/retry/envelope/media/group/presence/privacy/blocklist/app-state vectors, 5 `verify.property` fuzz tests, and 2 `verify.Model` state-machine checks. Report bugs in GitHub Issues.
+
+Code snippets below are Blood syntax, tagged `rust` so GitHub highlights keywords and literals until Linguist supports Blood.
 
 ## Connect and Noise handshake
 
 `sangria.transport.noise` exposes `WS_URL`, `WS_ORIGIN`, 3-byte big-endian frame encoding/decoding, the Noise XX state machine, and WhatsApp certificate chain verification. Pair it with your own WebSocket transport (see `transport/ws/ws.blood`).
 
-```blood
+```rust
 let eph_pub = sangria.crypto.x25519_public(eph_priv)
 
 let nh = sangria.transport.noise.NoiseHandshake.start(
@@ -66,7 +75,7 @@ let cipher = nh.finish()?
 
 After `nh.finish()`, encode outbound binary nodes with `sangria.codec.binary.encode_binary_node`, seal them with `cipher.encrypt_frame`, and wrap them using `encode_frame(..., empty_header)`. Track request IDs and timeouts with `sangria.client.IqCorrelator`:
 
-```blood
+```rust
 let corr = sangria.client.IqCorrelator.new()
 let req_id = corr.register(now_ms, 30_000u64)
 let _ = corr.resolve(req_id)
@@ -77,7 +86,7 @@ let expired = corr.expire_timeouts(now_ms + 31_000u64)
 
 Generate a QR string from the server `pair-device` ref, or encode an 8-character pair code from 5 random bytes:
 
-```blood
+```rust
 let qr_url = sangria.client.build_qr_data(
     ref_bytes,
     dev.noise_pub,
@@ -90,7 +99,7 @@ let code = sangria.client.encode_pair_code(rand5)
 
 When `pair-success` arrives, verify the ADV account signature, sign the device identity, persist the returned fields into `DeviceRecord`, and send `res.reply_node`:
 
-```blood
+```rust
 let res = sangria.client.process_pair_success_node(
     iq_id,
     device_identity_bytes,
@@ -105,11 +114,14 @@ let res = sangria.client.process_pair_success_node(
 )?
 ```
 
+> [!TIP]
+> Save `res.adv_details`, `res.adv_account_sig`, `res.account_sig_key`, and `res.adv_device_sig` into your store right after `pair-success`. Sending an empty `device-identity` causes companion devices to reject `pkmsg` frames and retry repeatedly.
+
 ## Devices and prekeys
 
 Before encrypting a direct message, fetch recipient and own device lists via `usync`, then fetch prekey bundles for any device without an existing Signal session:
 
-```blood
+```rust
 let usync_iq = sangria.client.build_usync_devices_iq(req_id, sid, target_jids)
 let device_lists = sangria.client.parse_usync_devices_resp(usync_resp)?
 
@@ -125,7 +137,7 @@ let upload_iq = sangria.client.build_prekey_upload_iq(up_id, dev, prekey_nodes)
 
 Parse stanza routing fields across PN, LID, hosted, group, and self-sent messages, then build acknowledgements, delivery receipts, read receipts, or retry receipts:
 
-```blood
+```rust
 let node = sangria.codec.binary.decode_binary_node(plain.view_of())?
 let ack = sangria.client.build_stanza_ack(node.clone())
 
@@ -156,7 +168,7 @@ For `notification type="encrypt"`, use `sangria.client.parse_encrypt_notificatio
 
 Create message IDs, marshal both the peer payload and the self-sync `DeviceSentMessage` copy, encrypt per device, and build the stanza:
 
-```blood
+```rust
 let to = sangria.types.parse_jid("6280000000000@s.whatsapp.net")?
 let msg = sangria.codec.proto.WaMessage { conversation: .Some("hello from sangria") }
 let (msg_bytes, dsm_bytes) = sangria.client.marshal_dm_pair(to.clone(), msg.clone())
@@ -186,11 +198,12 @@ let stanza = sangria.client.build_dm_stanza(
 )
 ```
 
-Note `hide_decrypt_fail` above: reactions and message edits require `decrypt-fail="hide"` on `<enc>`.
+> [!IMPORTANT]
+> Reactions and message edits require `decrypt-fail="hide"` on the `<enc>` node, including on retry resends. Without it, WhatsApp clients drop or ignore the reaction.
 
 Builders for other message types:
 
-```blood
+```rust
 let quoted = sangria.client.build_quoted_reply_message(
     "reply text",
     target_id,
@@ -227,7 +240,7 @@ let location = sangria.client.build_location_message(lat_ieee754_bits, lon_ieee7
 
 Request upload hosts with `w:m`, encrypt the file locally, POST `prep.upload_bytes` to the returned URL, parse the JSON response, and build the protobuf message:
 
-```blood
+```rust
 let mc_iq = sangria.client.build_media_conn_iq(req_id)
 let mc = sangria.client.parse_media_conn_resp(mc_resp)
 
@@ -257,7 +270,7 @@ let doc_msg = sangria.client.build_document_message(
 
 Image, video (including GIF playback), audio/PTT, and sticker builders follow the same pattern (`build_image_message`, `build_video_message`, `build_audio_message`, `build_sticker_message`). For downloads, build the URL and verify both SHA-256 digests and the truncated HMAC:
 
-```blood
+```rust
 let dl_url = sangria.client.build_media_download_url(
     host,
     direct_path,
@@ -277,7 +290,7 @@ let plaintext = sangria.client.decrypt_and_verify_media(
 
 `client/groups.blood` builds and parses `w:g2` IQ stanzas:
 
-```blood
+```rust
 let joined_iq = sangria.client.build_joined_groups_iq(req_id)
 let groups = sangria.client.parse_joined_groups_resp(joined_resp)
 
@@ -297,7 +310,7 @@ let join_iq = sangria.client.build_join_group_link_iq(req_id, "https://chat.what
 
 ## Presence, privacy, blocklist, and lookups
 
-```blood
+```rust
 let online = sangria.client.build_presence_node(true, "")
 let typing = sangria.client.build_chat_state_node(chat, true, "")
 let paused = sangria.client.build_chat_state_node(chat, false, "")
@@ -324,7 +337,7 @@ let results = sangria.client.parse_is_on_whatsapp_resp(check_resp)
 
 `appstate/sync.blood` and `appstate/lthash.blood` handle key expansion, mutation encryption/verification, `LtHash` updates, snapshot/patch MACs, and `w:sync:app:state` fetch IQs:
 
-```blood
+```rust
 let keys = sangria.appstate.expand_app_state_keys(raw_key_data)?
 let (blob, content_mac) = sangria.appstate.encrypt_sync_mutation(0u8, iv16, action_bytes, key_id, keys.clone())?
 let (plain, verified_mac) = sangria.appstate.decrypt_sync_mutation(0u8, blob.view_of(), key_id, index_mac, keys.clone())?
@@ -339,7 +352,26 @@ let fetch_iq = sangria.appstate.build_appstate_fetch_iq(req_id, sangria.appstate
 
 Use `sangria.store.MemoryStore` for tests or initialize SQLite with `sangria.store.SQL_SCHEMA_V1` (tables for device record, prekeys, sessions, identities, sender keys, LID map, and retry buffer).
 
+## Feature status
+
+| Area | Status | Modules |
+| --- | --- | --- |
+| Noise XX handshake, framing, cert check | Live tested | `transport/noise/` |
+| QR and pair-code pairing, session resume | Live tested | `client/pair.blood`, `store/` |
+| Text 1:1 send/receive, retry, image upload | Live tested | `signal/`, `client/` |
+| Media download decrypt, video/audio/doc/sticker/contact/location/quote/poll | Offline only | `client/media.blood`, `codec/proto/` |
+| Groups (`w:g2`) and `sender_key_decrypt_wire` | Offline only | `client/groups.blood`, `signal/wire.blood` |
+| Presence, privacy, blocklist, profile pic, `is_on_whatsapp` | Offline only | `client/presence.blood` |
+| App-state keys, MACs, `LtHash`, patch/snapshot codecs | Offline only | `appstate/` |
+| Outbound group `skmsg` fan-out, VoIP, newsletters, history-sync blobs, `SyncActionValue` builders, buttons/lists, passkeys, sender-key skipped keys | Not implemented | - |
+
+> [!WARNING]
+> Modules marked `Offline only` pass unit, vector, and property tests locally, though they have not been exercised end-to-end against live WhatsApp servers from the library yet.
+
 ## Layout
+
+<details>
+<summary>Directory tree</summary>
 
 ```text
 sangria/
@@ -359,11 +391,7 @@ sangria/
 └── docs/                  # Feasibility audit and protocol notes
 ```
 
-## Current limits
-
-- Verified live on WhatsApp: Noise XX login, QR and pair-code pairing, session resume, text send/receive, and image upload.
-- Verified offline only so far: media download decryption, document/video/audio/sticker/contact/location/quote/poll builders, `groups`, `presence`/privacy/blocklist/profile lookups, `appstate` sync, and `sender_key_decrypt_wire`.
-- Not implemented yet: VoIP/calls, newsletters/channels, outbound group `skmsg` fan-out, full history-sync blob parsing, `SyncActionValue` builders (mute/pin/archive/label), interactive buttons/lists, passkey pairing, and sender-key out-of-order skipped keys.
+</details>
 
 ## Docs
 
