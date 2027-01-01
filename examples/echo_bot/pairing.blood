@@ -1,0 +1,171 @@
+namespace echo_bot
+
+pub const PAIR_PBKDF2_ITERS: u32 = 131072u32
+
+@derive(Eq, Show, Copy)
+pub enum PairMode {
+    QrOnly,
+    PairCodeOnly,
+}
+
+pub struct PairState {
+    pub sent: bool
+    pub code: str = ""
+    pub eph_priv: [u8; 32] = [0u8; 32]
+    pub ref_bytes: Vec<u8> = []
+    pub adv_secret: Vec<u8>
+}
+
+pub fn build_pair_code_hello(
+    phone: str,
+    noise_pub: [u8; 32],
+    req_id: str,
+) -> Option<(sangria.codec.binary.Node, str, [u8; 32])> needs { std.sys.Random } {
+    let eph_priv = try { rand_key_32()? } catch { _ => return .None }
+    let eph_pub = sangria.crypto.x25519_public(eph_priv)
+    let salt = try { rand_32()? } catch { _ => return .None }
+    let iv = try { rand_16()? } catch { _ => return .None }
+    let entropy = try { rand_5()? } catch { _ => return .None }
+    let code = sangria.client.encode_pair_code(entropy)
+    let code_bytes = std.bytes.of_str(code)
+    let key_vec = try {
+        sangria.crypto.pbkdf2_sha256(code_bytes.view_of(), salt[0u64..32u64], PAIR_PBKDF2_ITERS, 32u64)?
+    } catch {
+        _ => return .None,
+    }
+    let .Some(key) = bytes_to_key32(key_vec.view_of()) else { return .None }
+    let enc_pub = sangria.crypto.aes_256_ctr_xor(key, iv, eph_pub[0u64..32u64])
+    let wrapped = Vec.with_capacity<u8>(80u64)
+    wrapped.push_bytes(salt[0u64..32u64])
+    wrapped.push_bytes(iv[0u64..16u64])
+    wrapped.push_bytes(enc_pub.view_of())
+    let target_jid = sangria.types.Jid.new(phone, sangria.types.DEFAULT_USER_SERVER)
+    let server_jid = sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)
+    let nonce_byte: [u8; 1] = [0u8]
+    let node = sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("md") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(server_jid) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "link_code_companion_reg",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "jid", value: .Jid(target_jid) },
+                    sangria.codec.binary.Attr { key: "stage", value: .Text("companion_hello") },
+                    sangria.codec.binary.Attr { key: "should_show_push_notification", value: .Text("true") },
+                ],
+                content: .Children([
+                    sangria.codec.binary.Node { tag: "link_code_pairing_wrapped_companion_ephemeral_pub", content: .Bytes(wrapped) },
+                    sangria.codec.binary.Node { tag: "companion_server_auth_key_pub", content: .Bytes(noise_pub[0u64..32u64].to_vec()) },
+                    sangria.codec.binary.Node { tag: "companion_platform_id", content: .Bytes(std.bytes.of_str("1")) },
+                    sangria.codec.binary.Node { tag: "companion_platform_display", content: .Bytes(std.bytes.of_str("Chrome (Linux)")) },
+                    sangria.codec.binary.Node { tag: "link_code_pairing_nonce", content: .Bytes(nonce_byte[0u64..1u64].to_vec()) },
+                ]),
+            },
+        ]),
+    }
+    .Some((node, code, eph_priv))
+}
+
+pub fn build_pair_code_finish(
+    phone: str,
+    dev: sangria.types.DeviceRecord,
+    mut state: PairState,
+    lc_node: view sangria.codec.binary.Node,
+    req_id: str,
+) -> Option<sangria.codec.binary.Node> needs { std.sys.Random } {
+    let wrapped_opt: Option<Vec<u8>> = if lc_node.child_by_tag("link_code_pairing_wrapped_primary_ephemeral_pub") is .Some(w) {
+        if w.content is .Bytes(b) { .Some(b.clone()) } else { .None }
+    } else { .None }
+    let pid_opt: Option<Vec<u8>> = if lc_node.child_by_tag("primary_identity_pub") is .Some(p) {
+        if p.content is .Bytes(b) { .Some(b.clone()) } else { .None }
+    } else { .None }
+    let .Some(wrapped) = wrapped_opt else { return .None }
+    let .Some(pid_v) = pid_opt else { return .None }
+    if wrapped.len() < 80u64 || pid_v.len() != 32u64 { return .None }
+    let .Some(p_salt) = bytes_to_key32(wrapped.view_of()[0u64..32u64]) else { return .None }
+    let .Some(p_iv) = bytes_to_iv16(wrapped.view_of()[32u64..48u64]) else { return .None }
+    let .Some(p_id_pub) = bytes_to_key32(pid_v.view_of()) else { return .None }
+    let cb = std.bytes.of_str(state.code)
+    let lk_v = try { sangria.crypto.pbkdf2_sha256(cb.view_of(), p_salt[0u64..32u64], PAIR_PBKDF2_ITERS, 32u64)? } catch { _ => return .None }
+    let .Some(lk) = bytes_to_key32(lk_v.view_of()) else { return .None }
+    let p_eph_v = sangria.crypto.aes_256_ctr_xor(lk, p_iv, wrapped.view_of()[48u64..80u64])
+    let .Some(p_eph) = bytes_to_key32(p_eph_v.view_of()) else { return .None }
+    let eph_ss = try { sangria.crypto.x25519_shared(state.eph_priv, p_eph)? } catch { _ => return .None }
+    let kb_salt = try { rand_32()? } catch { _ => return .None }
+    let kb_nonce = try { rand_12()? } catch { _ => return .None }
+    let adv_rnd = try { rand_32()? } catch { _ => return .None }
+    let kb_info = std.bytes.of_str("link_code_pairing_key_bundle_encryption_key")
+    let kb_key_v = try { sangria.crypto.hkdf_sha256(eph_ss[0u64..32u64], kb_salt[0u64..32u64], kb_info.view_of(), 32u64)? } catch { _ => return .None }
+    let .Some(kb_key) = bytes_to_key32(kb_key_v.view_of()) else { return .None }
+    let bundle = Vec.with_capacity<u8>(96u64)
+    bundle.push_bytes(dev.identity_pub[0u64..32u64])
+    bundle.push_bytes(p_id_pub[0u64..32u64])
+    bundle.push_bytes(adv_rnd[0u64..32u64])
+    let empty_aad: [u8; 0] = []
+    let sealed_kb = try { sangria.crypto.aes_256_gcm_seal(kb_key, kb_nonce, empty_aad[0u64..0u64], bundle.view_of())? } catch { _ => return .None }
+    let wrapped_kb = Vec.with_capacity<u8>(44u64 + sealed_kb.len())
+    wrapped_kb.push_bytes(kb_salt[0u64..32u64])
+    wrapped_kb.push_bytes(kb_nonce[0u64..12u64])
+    wrapped_kb.push_bytes(sealed_kb.view_of())
+    let id_ss = try { sangria.crypto.x25519_shared(dev.identity_priv, p_id_pub)? } catch { _ => return .None }
+    let adv_ikm = Vec.with_capacity<u8>(96u64)
+    adv_ikm.push_bytes(eph_ss[0u64..32u64])
+    adv_ikm.push_bytes(id_ss[0u64..32u64])
+    adv_ikm.push_bytes(adv_rnd[0u64..32u64])
+    let empty_salt: [u8; 0] = []
+    let adv_info = std.bytes.of_str("adv_secret")
+    let new_adv = try { sangria.crypto.hkdf_sha256(adv_ikm.view_of(), empty_salt[0u64..0u64], adv_info.view_of(), 32u64)? } catch { _ => return .None }
+    state.adv_secret = new_adv
+    .Some(sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("md") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "link_code_companion_reg",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "jid", value: .Jid(sangria.types.Jid.new(phone, sangria.types.DEFAULT_USER_SERVER)) },
+                    sangria.codec.binary.Attr { key: "stage", value: .Text("companion_finish") },
+                ],
+                content: .Children([
+                    sangria.codec.binary.Node { tag: "link_code_pairing_wrapped_key_bundle", content: .Bytes(wrapped_kb) },
+                    sangria.codec.binary.Node { tag: "companion_identity_public", content: .Bytes(dev.identity_pub[0u64..32u64].to_vec()) },
+                    sangria.codec.binary.Node { tag: "link_code_pairing_ref", content: .Bytes(state.ref_bytes.clone()) },
+                ]),
+            },
+        ]),
+    })
+}
+
+pub fn render_pair_qr(
+    dev: sangria.types.DeviceRecord,
+    adv_secret: [u8],
+    pd_node: view sangria.codec.binary.Node,
+) needs { std.sys.Stdio, std.sys.Clock } {
+    if pd_node.content is .Children(children) && children.len() > 0u64 {
+        if children[0].content is .Bytes(ref_b) {
+            let qr = sangria.client.build_qr_data(
+                ref_b.view_of(),
+                dev.noise_pub,
+                dev.identity_pub,
+                adv_secret,
+                "1",
+            )
+            log_tag("PAIR ", "32", "QR LINK  ${qr}")
+            if render_qr_terminal(qr) is .Some(art) {
+                print_line(art)
+            } else {
+                log_tag("WARN ", "33", "qr payload too large for terminal renderer")
+            }
+        }
+    }
+}

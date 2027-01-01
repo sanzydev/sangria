@@ -1,0 +1,118 @@
+namespace sangria.crypto
+
+@derive(Eq, Show, Copy)
+pub enum CryptoError {
+    InvalidKeyLength,
+    InvalidNonceLength,
+    InvalidIvLength,
+    InvalidInputLength,
+    InvalidPadding,
+    AuthFailed,
+    LowOrderPoint,
+    InvalidOutputLength,
+    Backend,
+}
+
+pub fn sha256(data: [u8]) -> [u8; 32] {
+    std.crypto.sha256(data)
+}
+
+pub fn sha512(data: [u8]) -> [u8; 64] {
+    std.crypto.sha512(data)
+}
+
+pub fn md5(data: [u8]) -> [u8; 16] {
+    std.crypto.md5(data)
+}
+
+pub fn hmac_sha256(key: [u8], data: [u8]) -> [u8; 32] {
+    std.crypto.hmac_sha256(key, data)
+}
+
+pub fn hkdf_sha256(ikm: [u8], salt: [u8], info: [u8], out_len: u64) -> Vec<u8> fails { CryptoError } {
+    let salt_bytes: Vec<u8> = if salt.len == 0u64 {
+        let z = [0u8; 32]
+        z[0u64..32u64].to_vec()
+    } else {
+        salt.to_vec()
+    }
+    let prk = std.crypto.hkdf_sha256_extract(salt_bytes.view_of(), ikm)
+    try {
+        std.crypto.hkdf_sha256_expand(prk[0u64..32u64], info, out_len)?
+    } catch {
+        _ => fail CryptoError.InvalidOutputLength,
+    }
+}
+
+pub fn pbkdf2_sha256(password: [u8], salt: [u8], iterations: u32, out_len: u64) -> Vec<u8> fails { CryptoError } {
+    try {
+        std.crypto.pbkdf2_hmac_sha256(password, salt, iterations, out_len)?
+    } catch {
+        _ => fail CryptoError.InvalidInputLength,
+    }
+}
+
+pub fn x25519_public(priv_key: [u8; 32]) -> [u8; 32] {
+    std.crypto.x25519_public(priv_key)
+}
+
+pub fn x25519_shared(priv_key: [u8; 32], peer_pub: [u8; 32]) -> [u8; 32] fails { CryptoError } {
+    try {
+        std.crypto.x25519_shared(priv_key, peer_pub)?
+    } catch {
+        _ => fail CryptoError.LowOrderPoint,
+    }
+}
+
+pub fn aes_256_gcm_seal(key: [u8; 32], nonce: [u8; 12], aad: [u8], plain: [u8]) -> Vec<u8> fails { CryptoError } {
+    let out = std.bytes.Bytes.new()
+    try {
+        std.crypto.aes_gcm_seal(key[0u64..32u64], nonce[0u64..12u64], aad, plain, mut out)?
+    } catch {
+        _ => fail CryptoError.Backend,
+    }
+    out.into_vec()
+}
+
+pub fn aes_256_gcm_open(key: [u8; 32], nonce: [u8; 12], aad: [u8], sealed: [u8]) -> Vec<u8> fails { CryptoError } {
+    let out = std.bytes.Bytes.new()
+    try {
+        std.crypto.aes_gcm_open(key[0u64..32u64], nonce[0u64..12u64], aad, sealed, mut out)?
+    } catch {
+        std.crypto.AeadError.BadTag => fail CryptoError.AuthFailed,
+        _ => fail CryptoError.Backend,
+    }
+    out.into_vec()
+}
+
+pub fn pkcs7_pad(data: [u8], block_size: u64) -> Vec<u8> fails { CryptoError } {
+    if block_size == 0u64 || block_size > 255u64 {
+        fail CryptoError.InvalidInputLength
+    }
+    let pad = block_size - (data.len % block_size)
+    let out = Vec.with_capacity<u8>(data.len + pad)
+    out.push_bytes(data)
+    for _ in 0u64..pad {
+        out.push(pad.to_u8())
+    }
+    out
+}
+
+pub fn pkcs7_unpad(data: [u8], block_size: u64) -> Vec<u8> fails { CryptoError } {
+    if block_size == 0u64 || block_size > 255u64 || data.len == 0u64 || (data.len % block_size) != 0u64 {
+        fail CryptoError.InvalidPadding
+    }
+    let pad = data[data.len - 1u64].to_u64()
+    if pad == 0u64 || pad > block_size || pad > data.len {
+        fail CryptoError.InvalidPadding
+    }
+    let bad: u8 = 0u8
+    let start = data.len - pad
+    for i in start..data.len {
+        bad = bad | (data[i] ^ pad.to_u8())
+    }
+    if bad != 0u8 {
+        fail CryptoError.InvalidPadding
+    }
+    data[0u64..start].to_vec()
+}

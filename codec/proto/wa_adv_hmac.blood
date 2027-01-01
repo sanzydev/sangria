@@ -1,0 +1,78 @@
+namespace sangria.codec.proto
+
+@derive(Eq, Show)
+pub struct AdvSignedDeviceIdentityHmac {
+    pub details: Option<Vec<u8>> = .None
+    pub hmac: Option<Vec<u8>> = .None
+    pub account_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AdvSignedDeviceIdentityHmac.encode(m: AdvSignedDeviceIdentityHmac) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.hmac is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.account_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AdvSignedDeviceIdentityHmac.decode(data: [u8]) -> AdvSignedDeviceIdentityHmac fails { proto.Error } {
+    let out = AdvSignedDeviceIdentityHmac {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.hmac = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceProps {
+    pub os: Option<str> = .None
+    pub version_primary: Option<u32> = .None
+    pub version_secondary: Option<u32> = .None
+    pub version_tertiary: Option<u32> = .None
+    pub platform_type: Option<i32> = .None
+    pub require_full_sync: Option<bool> = .None
+    pub storage_quota_mb: Option<u32> = .None
+}
+
+pub fn DeviceProps.encode(m: DeviceProps) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.os is .Some(s) { w.present_string(1u32, s) }
+    if m.version_primary is .Some(_) || m.version_secondary is .Some(_) || m.version_tertiary is .Some(_) {
+        let vw = proto.Writer.new()
+        if m.version_primary is .Some(v) { vw.present_uint32(1u32, v) }
+        if m.version_secondary is .Some(v) { vw.present_uint32(2u32, v) }
+        if m.version_tertiary is .Some(v) { vw.present_uint32(3u32, v) }
+        let vb = vw.finish()
+        w.message(2u32, vb.view_of())
+    }
+    if m.platform_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.require_full_sync is .Some(v) { w.present_bool(4u32, v) }
+    if m.storage_quota_mb is .Some(quota) {
+        let hw = proto.Writer.new()
+        hw.present_uint32(3u32, quota)
+        hw.present_bool(4u32, true)
+        hw.present_bool(6u32, true)
+        hw.present_bool(7u32, true)
+        hw.present_bool(8u32, true)
+        hw.present_bool(9u32, true)
+        hw.present_bool(10u32, true)
+        hw.present_bool(11u32, true)
+        hw.present_bool(12u32, true)
+        hw.present_bool(14u32, true)
+        hw.present_bool(15u32, true)
+        hw.present_uint32(19u32, 60u32)
+        hw.present_bool(21u32, true)
+        hw.present_bool(22u32, true)
+        let hb = hw.finish()
+        w.message(5u32, hb.view_of())
+    }
+    w.finish()
+}

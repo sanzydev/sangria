@@ -1,0 +1,124 @@
+namespace echo_bot
+
+pub fn rand_32() -> [u8; 32] needs { std.sys.Random } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(32u64)?
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = raw[i] }
+    out
+}
+
+pub fn rand_64() -> [u8; 64] needs { std.sys.Random } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(64u64)?
+    let out = [0u8; 64]
+    for i in 0u64..64u64 { out[i] = raw[i] }
+    out
+}
+
+pub fn rand_16() -> [u8; 16] needs { std.sys.Random } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(16u64)?
+    let out = [0u8; 16]
+    for i in 0u64..16u64 { out[i] = raw[i] }
+    out
+}
+
+pub fn rand_12() -> [u8; 12] needs { std.sys.Random } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(12u64)?
+    let out = [0u8; 12]
+    for i in 0u64..12u64 { out[i] = raw[i] }
+    out
+}
+
+pub fn rand_5() -> [u8; 5] needs { std.sys.Random } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(5u64)?
+    [raw[0], raw[1], raw[2], raw[3], raw[4]]
+}
+
+pub fn rand_key_32() -> [u8; 32] needs { std.sys.Random } fails { std.os.Errno } {
+    let out = rand_32()?
+    out[0] = out[0] & 248u8
+    out[31] = (out[31] & 127u8) | 64u8
+    out
+}
+
+pub fn bytes_to_key32(b: [u8]) -> Option<[u8; 32]> {
+    if b.len != 32u64 { return .None }
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = b[i] }
+    .Some(out)
+}
+
+pub fn bytes_to_iv16(b: [u8]) -> Option<[u8; 16]> {
+    if b.len != 16u64 { return .None }
+    let out = [0u8; 16]
+    for i in 0u64..16u64 { out[i] = b[i] }
+    .Some(out)
+}
+
+pub fn generate_keypair() -> Option<sangria.signal.KeyPair> needs { std.sys.Random } {
+    let p = try { rand_key_32()? } catch { _ => return .None }
+    .Some(sangria.signal.KeyPair { priv_key: p, pub_key: sangria.crypto.x25519_public(p) })
+}
+
+pub fn generate_new_device() -> sangria.types.DeviceRecord needs { std.sys.Random } fails { std.os.Errno } {
+    let noise_priv = rand_key_32()?
+    let noise_pub = sangria.crypto.x25519_public(noise_priv)
+    let id_priv = rand_key_32()?
+    let id_pub = sangria.crypto.x25519_public(id_priv)
+    let spk_priv = rand_key_32()?
+    let spk_pub = sangria.crypto.x25519_public(spk_priv)
+    let sig_rnd = rand_64()?
+    let spk_djb = sangria.signal.encode_djb_public(spk_pub)
+    let spk_sig = sangria.crypto.xeddsa_sign(id_priv, spk_djb[0u64..33u64], sig_rnd)
+    let reg_raw = std.sys.Random.bytes(4u64)?
+    let reg_id = ((reg_raw[0].to_u32() << 24u32)
+        | (reg_raw[1].to_u32() << 16u32)
+        | (reg_raw[2].to_u32() << 8u32)
+        | reg_raw[3].to_u32()) & 0x3fffu32
+    let adv_secret = std.sys.Random.bytes(32u64)?
+    sangria.types.DeviceRecord {
+        registration_id: if reg_id == 0u32 { 1u32 } else { reg_id },
+        noise_priv,
+        noise_pub,
+        identity_priv: id_priv,
+        identity_pub: id_pub,
+        signed_pre_key_id: 1u32,
+        signed_pre_key_priv: spk_priv,
+        signed_pre_key_pub: spk_pub,
+        signed_pre_key_sig: spk_sig,
+        adv_secret_key: adv_secret,
+    }
+}
+
+pub fn generate_and_store_prekey(uploaded: bool) -> Option<sangria.store.PreKeyRecord> needs { std.sys.Random, sql.Db } {
+    let max_id = try { sql_max_pre_key_id()? } catch { _ => 0u32 }
+    let kp = generate_keypair()?
+    let rec = sangria.store.PreKeyRecord {
+        key_id: max_id + 1u32,
+        priv_key: kp.priv_key,
+        pub_key: kp.pub_key,
+        uploaded,
+    }
+    let _ = try { sql_put_pre_key(rec.clone())? } catch { _ => () }
+    .Some(rec)
+}
+
+pub fn build_prekey_batch_node(
+    dev: sangria.types.DeviceRecord,
+    req_id: str,
+    count: u32,
+) -> Option<sangria.codec.binary.Node> needs { std.sys.Random, sql.Db } {
+    let records: Vec<sangria.store.PreKeyRecord> = []
+    let start_id = (try { sql_max_pre_key_id()? } catch { _ => 0u32 }) + 1u32
+    for offset in 0u32..count {
+        let kp = generate_keypair()?
+        let rec = sangria.store.PreKeyRecord {
+            key_id: start_id + offset,
+            priv_key: kp.priv_key,
+            pub_key: kp.pub_key,
+            uploaded: true,
+        }
+        let _ = try { sql_put_pre_key(rec.clone())? } catch { _ => () }
+        records.push(rec)
+    }
+    .Some(sangria.client.build_prekey_upload_iq(dev, req_id, records.view_of()))
+}

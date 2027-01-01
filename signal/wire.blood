@@ -1,0 +1,560 @@
+namespace sangria.signal
+
+pub const SIGNAL_CURRENT_VERSION: u8 = 3u8
+pub const SIGNAL_VERSION_BYTE: u8 = 0x33u8
+pub const DJB_KEY_TYPE: u8 = 0x05u8
+pub const SIGNAL_MAC_LEN: u64 = 8u64
+pub const SIGNAL_SIG_LEN: u64 = 64u64
+
+pub fn encode_djb_public(key: [u8; 32]) -> [u8; 33] {
+    let out = [0u8; 33]
+    out[0] = DJB_KEY_TYPE
+    for i in 0u64..32u64 {
+        out[i + 1u64] = key[i]
+    }
+    out
+}
+
+pub fn decode_djb_public(bytes: [u8]) -> [u8; 32] fails { SignalError } {
+    if bytes.len != 33u64 || bytes[0] != DJB_KEY_TYPE {
+        fail SignalError.InvalidKeyLength
+    }
+    let out = [0u8; 32]
+    for i in 0u64..32u64 {
+        out[i] = bytes[i + 1u64]
+    }
+    out
+}
+
+pub fn compute_signal_mac(
+    mac_key: [u8; 32],
+    sender_identity_pub: [u8; 32],
+    receiver_identity_pub: [u8; 32],
+    version_and_proto: [u8],
+) -> [u8; 8] {
+    let sender_djb = encode_djb_public(sender_identity_pub)
+    let receiver_djb = encode_djb_public(receiver_identity_pub)
+    let buf = Vec.with_capacity<u8>(66u64 + version_and_proto.len)
+    buf.push_bytes(sender_djb[0u64..33u64])
+    buf.push_bytes(receiver_djb[0u64..33u64])
+    buf.push_bytes(version_and_proto)
+    let full = sangria.crypto.hmac_sha256(mac_key[0u64..32u64], buf.view_of())
+    let out = [0u8; 8]
+    for i in 0u64..SIGNAL_MAC_LEN {
+        out[i] = full[i]
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WireSignalMessage {
+    pub ratchet_key: [u8; 32]
+    pub counter: u32
+    pub prev_counter: u32
+    pub ciphertext: Vec<u8>
+    pub mac: [u8; 8]
+}
+
+pub fn WireSignalMessage.encode(m: WireSignalMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    let rk = encode_djb_public(m.ratchet_key)
+    w.present_bytes(1u32, rk[0u64..33u64])
+    w.present_uint32(2u32, m.counter)
+    w.present_uint32(3u32, m.prev_counter)
+    w.present_bytes(4u32, m.ciphertext.view_of())
+    let body = w.finish()
+    let out = Vec.with_capacity<u8>(1u64 + body.len() + SIGNAL_MAC_LEN)
+    out.push(SIGNAL_VERSION_BYTE)
+    out.push_bytes(body.view_of())
+    out.push_bytes(m.mac[0u64..SIGNAL_MAC_LEN])
+    out
+}
+
+pub fn WireSignalMessage.decode(raw: [u8]) -> WireSignalMessage fails { SignalError } {
+    if raw.len < 1u64 + SIGNAL_MAC_LEN {
+        fail SignalError.InvalidMessage
+    }
+    let version = (raw[0] >> 4u8) & 0x0fu8
+    if version != SIGNAL_CURRENT_VERSION {
+        fail SignalError.InvalidMessage
+    }
+    let body_end = raw.len - SIGNAL_MAC_LEN
+    let body = raw[1u64..body_end]
+    let mac = [0u8; 8]
+    for i in 0u64..SIGNAL_MAC_LEN {
+        mac[i] = raw[body_end + i]
+    }
+    let ratchet_bytes: Option<Vec<u8>> = .None
+    let counter: u32 = 0u32
+    let prev_counter: u32 = 0u32
+    let ciphertext: Option<Vec<u8>> = .None
+    let r = try { proto.Reader.new(body, proto.Options {})? } catch { _ => fail SignalError.InvalidMessage }
+    while (try { r.next(body)? } catch { _ => fail SignalError.InvalidMessage }) is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => ratchet_bytes = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            2u32 if f.wire() is .Varint => counter = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            3u32 if f.wire() is .Varint => prev_counter = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            4u32 if f.wire() is .LengthDelimited => ciphertext = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            _ => (),
+        }
+    }
+    let .Some(rb) = ratchet_bytes else { fail SignalError.InvalidMessage }
+    let .Some(ct) = ciphertext else { fail SignalError.InvalidMessage }
+    let ratchet_key = decode_djb_public(rb.view_of())?
+    WireSignalMessage { ratchet_key, counter, prev_counter, ciphertext: ct, mac }
+}
+
+@derive(Eq, Show)
+pub struct WirePreKeyMessage {
+    pub registration_id: u32
+    pub pre_key_id: Option<u32> = .None
+    pub signed_pre_key_id: u32
+    pub base_key: [u8; 32]
+    pub identity_key: [u8; 32]
+    pub message: Vec<u8>
+}
+
+pub fn WirePreKeyMessage.encode(m: WirePreKeyMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pre_key_id is .Some(id) { w.present_uint32(1u32, id) }
+    let bk = encode_djb_public(m.base_key)
+    let ik = encode_djb_public(m.identity_key)
+    w.present_bytes(2u32, bk[0u64..33u64])
+    w.present_bytes(3u32, ik[0u64..33u64])
+    w.present_bytes(4u32, m.message.view_of())
+    w.present_uint32(5u32, m.registration_id)
+    w.present_uint32(6u32, m.signed_pre_key_id)
+    let body = w.finish()
+    let out = Vec.with_capacity<u8>(1u64 + body.len())
+    out.push(SIGNAL_VERSION_BYTE)
+    out.push_bytes(body.view_of())
+    out
+}
+
+pub fn WirePreKeyMessage.decode(raw: [u8]) -> WirePreKeyMessage fails { SignalError } {
+    if raw.len < 2u64 {
+        fail SignalError.InvalidMessage
+    }
+    let version = (raw[0] >> 4u8) & 0x0fu8
+    if version != SIGNAL_CURRENT_VERSION {
+        fail SignalError.InvalidMessage
+    }
+    let body = raw[1u64..raw.len]
+    let pre_key_id: Option<u32> = .None
+    let base_bytes: Option<Vec<u8>> = .None
+    let identity_bytes: Option<Vec<u8>> = .None
+    let message: Option<Vec<u8>> = .None
+    let registration_id: u32 = 0u32
+    let signed_pre_key_id: u32 = 0u32
+    let r = try { proto.Reader.new(body, proto.Options {})? } catch { _ => fail SignalError.InvalidMessage }
+    while (try { r.next(body)? } catch { _ => fail SignalError.InvalidMessage }) is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => pre_key_id = .Some(try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            2u32 if f.wire() is .LengthDelimited => base_bytes = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            3u32 if f.wire() is .LengthDelimited => identity_bytes = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            4u32 if f.wire() is .LengthDelimited => message = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            5u32 if f.wire() is .Varint => registration_id = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            6u32 if f.wire() is .Varint => signed_pre_key_id = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            _ => (),
+        }
+    }
+    let .Some(bb) = base_bytes else { fail SignalError.InvalidMessage }
+    let .Some(ib) = identity_bytes else { fail SignalError.InvalidMessage }
+    let .Some(msg) = message else { fail SignalError.InvalidMessage }
+    WirePreKeyMessage {
+        registration_id,
+        pre_key_id,
+        signed_pre_key_id,
+        base_key: decode_djb_public(bb.view_of())?,
+        identity_key: decode_djb_public(ib.view_of())?,
+        message: msg,
+    }
+}
+
+@derive(Eq, Show)
+pub struct WireSenderKeyMessage {
+    pub id: u32
+    pub iteration: u32
+    pub ciphertext: Vec<u8>
+    pub signature: [u8; 64]
+}
+
+pub fn WireSenderKeyMessage.encode(m: WireSenderKeyMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.present_uint32(1u32, m.id)
+    w.present_uint32(2u32, m.iteration)
+    w.present_bytes(3u32, m.ciphertext.view_of())
+    let body = w.finish()
+    let out = Vec.with_capacity<u8>(1u64 + body.len() + SIGNAL_SIG_LEN)
+    out.push(SIGNAL_VERSION_BYTE)
+    out.push_bytes(body.view_of())
+    out.push_bytes(m.signature[0u64..SIGNAL_SIG_LEN])
+    out
+}
+
+pub fn WireSenderKeyMessage.decode(raw: [u8]) -> WireSenderKeyMessage fails { SignalError } {
+    if raw.len < 1u64 + SIGNAL_SIG_LEN {
+        fail SignalError.InvalidMessage
+    }
+    let version = (raw[0] >> 4u8) & 0x0fu8
+    if version != SIGNAL_CURRENT_VERSION {
+        fail SignalError.InvalidMessage
+    }
+    let body_end = raw.len - SIGNAL_SIG_LEN
+    let body = raw[1u64..body_end]
+    let signature = [0u8; 64]
+    for i in 0u64..SIGNAL_SIG_LEN {
+        signature[i] = raw[body_end + i]
+    }
+    let id: u32 = 0u32
+    let iteration: u32 = 0u32
+    let ciphertext: Option<Vec<u8>> = .None
+    let r = try { proto.Reader.new(body, proto.Options {})? } catch { _ => fail SignalError.InvalidMessage }
+    while (try { r.next(body)? } catch { _ => fail SignalError.InvalidMessage }) is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => id = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            2u32 if f.wire() is .Varint => iteration = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            3u32 if f.wire() is .LengthDelimited => ciphertext = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            _ => (),
+        }
+    }
+    let .Some(ct) = ciphertext else { fail SignalError.InvalidMessage }
+    WireSenderKeyMessage { id, iteration, ciphertext: ct, signature }
+}
+
+pub fn unpad_wa_e2e(plain: [u8], enc_version: u8) -> Vec<u8> fails { SignalError } {
+    if enc_version == 3u8 {
+        return plain.to_vec()
+    }
+    if plain.len == 0u64 {
+        fail SignalError.InvalidMessage
+    }
+    let pad = plain[plain.len - 1u64].to_u64()
+    if pad == 0u64 || pad > plain.len || pad > 15u64 {
+        fail SignalError.InvalidMessage
+    }
+    let start = plain.len - pad
+    for i in start..plain.len {
+        if plain[i] != pad.to_u8() {
+            fail SignalError.InvalidMessage
+        }
+    }
+    plain[0u64..start].to_vec()
+}
+
+pub fn pad_wa_e2e(plain: [u8], pad_seed: u8) -> Vec<u8> {
+    let p = pad_seed & 0x0fu8
+    let pad_byte = if p == 0u8 { 0x0fu8 } else { p }
+    let out = Vec.with_capacity<u8>(plain.len + pad_byte.to_u64())
+    out.push_bytes(plain)
+    for _ in 0u64..pad_byte.to_u64() {
+        out.push(pad_byte)
+    }
+    out
+}
+
+priv fn push_u32_be(mut out: Vec<u8>, v: u32) {
+    out.push(((v >> 24u32) & 0xffu32).to_u8())
+    out.push(((v >> 16u32) & 0xffu32).to_u8())
+    out.push(((v >> 8u32) & 0xffu32).to_u8())
+    out.push((v & 0xffu32).to_u8())
+}
+
+priv fn read_u32_be(data: [u8], off: u64) -> u32 {
+    (data[off].to_u32() << 24u32)
+        | (data[off + 1u64].to_u32() << 16u32)
+        | (data[off + 2u64].to_u32() << 8u32)
+        | data[off + 3u64].to_u32()
+}
+
+priv fn read_arr32(data: [u8], off: u64) -> [u8; 32] {
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = data[off + i] }
+    out
+}
+
+priv fn read_arr16(data: [u8], off: u64) -> [u8; 16] {
+    let out = [0u8; 16]
+    for i in 0u64..16u64 { out[i] = data[off + i] }
+    out
+}
+
+pub fn SessionState.encode(s: SessionState) -> Vec<u8> {
+    let out = Vec.with_capacity<u8>(243u64 + s.skipped.len() * 116u64)
+    out.push_bytes(s.root_key[0u64..32u64])
+    out.push_bytes(s.send_chain_key[0u64..32u64])
+    out.push_bytes(s.recv_chain_key[0u64..32u64])
+    out.push_bytes(s.send_ratchet_priv[0u64..32u64])
+    out.push_bytes(s.send_ratchet_pub[0u64..32u64])
+    out.push_bytes(s.recv_ratchet_pub[0u64..32u64])
+    out.push(if s.has_recv_chain { 1u8 } else { 0u8 })
+    push_u32_be(mut out, s.send_counter)
+    push_u32_be(mut out, s.recv_counter)
+    push_u32_be(mut out, s.prev_send_counter)
+    out.push_bytes(s.remote_identity[0u64..32u64])
+    if s.skipped.len() > 0u64 {
+        out.push(0x53u8)
+        out.push(0x4bu8)
+        push_u32_be(mut out, s.skipped.len().to_u32())
+        for sk in s.skipped {
+            out.push_bytes(sk.dh_pub[0u64..32u64])
+            push_u32_be(mut out, sk.counter)
+            out.push_bytes(sk.keys.cipher_key[0u64..32u64])
+            out.push_bytes(sk.keys.mac_key[0u64..32u64])
+            out.push_bytes(sk.keys.iv[0u64..16u64])
+        }
+    }
+    out
+}
+
+pub fn SessionState.decode(data: [u8]) -> SessionState fails { SignalError } {
+    if data.len < 237u64 {
+        fail SignalError.InvalidMessage
+    }
+    let skipped: Vec<SkippedKey> = []
+    if data.len >= 243u64 && data[237] == 0x53u8 && data[238] == 0x4bu8 {
+        let count = read_u32_be(data, 239u64).to_u64()
+        if count > MAX_SKIPPED_KEYS || data.len < 243u64 + count * 116u64 {
+            fail SignalError.InvalidMessage
+        }
+        for i in 0u64..count {
+            let base = 243u64 + i * 116u64
+            skipped.push(SkippedKey {
+                dh_pub: read_arr32(data, base),
+                counter: read_u32_be(data, base + 32u64),
+                keys: MessageKeys {
+                    cipher_key: read_arr32(data, base + 36u64),
+                    mac_key: read_arr32(data, base + 68u64),
+                    iv: read_arr16(data, base + 100u64),
+                },
+            })
+        }
+    }
+    SessionState {
+        root_key: read_arr32(data, 0u64),
+        send_chain_key: read_arr32(data, 32u64),
+        recv_chain_key: read_arr32(data, 64u64),
+        send_ratchet_priv: read_arr32(data, 96u64),
+        send_ratchet_pub: read_arr32(data, 128u64),
+        recv_ratchet_pub: read_arr32(data, 160u64),
+        has_recv_chain: data[192] != 0u8,
+        send_counter: read_u32_be(data, 193u64),
+        recv_counter: read_u32_be(data, 197u64),
+        prev_send_counter: read_u32_be(data, 201u64),
+        remote_identity: read_arr32(data, 205u64),
+        skipped,
+    }
+}
+
+pub fn ratchet_decrypt_wire(
+    mut session: SessionState,
+    raw_msg: [u8],
+    our_identity_pub: [u8; 32],
+    next_send_ratchet: Option<KeyPair>,
+) -> Vec<u8> fails { SignalError } {
+    let wm = WireSignalMessage.decode(raw_msg)?
+    let mac_input = raw_msg[0u64..(raw_msg.len - SIGNAL_MAC_LEN)]
+    if take_skipped_key(mut session, wm.ratchet_key, wm.counter) is .Some(mk) {
+        let expected = compute_signal_mac(mk.mac_key, session.remote_identity, our_identity_pub, mac_input)
+        let diff: u8 = 0u8
+        for i in 0u64..SIGNAL_MAC_LEN {
+            diff = diff | (expected[i] ^ wm.mac[i])
+        }
+        if diff != 0u8 {
+            fail SignalError.InvalidMessage
+        }
+        return try {
+            sangria.crypto.aes_256_cbc_decrypt(mk.cipher_key, mk.iv, wm.ciphertext.view_of())?
+        } catch {
+            _ => fail SignalError.CryptoFailed,
+        }
+    }
+    if !session.has_recv_chain || wm.ratchet_key != session.recv_ratchet_pub {
+        if session.has_recv_chain {
+            skip_message_keys(mut session, wm.prev_counter)?
+        }
+        let dh_recv = try { sangria.crypto.x25519_shared(session.send_ratchet_priv, wm.ratchet_key)? } catch { _ => fail SignalError.CryptoFailed }
+        let (r1, recv_chain) = kdf_root(session.root_key, dh_recv)?
+        session.root_key = r1
+        session.recv_chain_key = recv_chain
+        session.recv_ratchet_pub = wm.ratchet_key
+        session.recv_counter = 0u32
+        session.has_recv_chain = true
+        if next_send_ratchet is .Some(kp) {
+            session.prev_send_counter = session.send_counter
+            session.send_counter = 0u32
+            session.send_ratchet_priv = kp.priv_key
+            session.send_ratchet_pub = kp.pub_key
+            let dh_send = try { sangria.crypto.x25519_shared(kp.priv_key, wm.ratchet_key)? } catch { _ => fail SignalError.CryptoFailed }
+            let (r2, send_chain) = kdf_root(session.root_key, dh_send)?
+            session.root_key = r2
+            session.send_chain_key = send_chain
+        }
+    }
+    if wm.counter < session.recv_counter {
+        fail SignalError.InvalidMessage
+    }
+    skip_message_keys(mut session, wm.counter)?
+    let (next_chain, mk) = kdf_chain_step(session.recv_chain_key)?
+    let expected = compute_signal_mac(mk.mac_key, session.remote_identity, our_identity_pub, mac_input)
+    let diff: u8 = 0u8
+    for i in 0u64..SIGNAL_MAC_LEN {
+        diff = diff | (expected[i] ^ wm.mac[i])
+    }
+    if diff != 0u8 {
+        fail SignalError.InvalidMessage
+    }
+    session.recv_chain_key = next_chain
+    session.recv_counter = session.recv_counter + 1u32
+    try {
+        sangria.crypto.aes_256_cbc_decrypt(mk.cipher_key, mk.iv, wm.ciphertext.view_of())?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+}
+
+pub fn ratchet_encrypt_wire(
+    mut session: SessionState,
+    our_identity_pub: [u8; 32],
+    plaintext: [u8],
+) -> Vec<u8> fails { SignalError } {
+    let (next_chain, mk) = kdf_chain_step(session.send_chain_key)?
+    session.send_chain_key = next_chain
+    let counter = session.send_counter
+    session.send_counter = session.send_counter + 1u32
+    let ct = try {
+        sangria.crypto.aes_256_cbc_encrypt(mk.cipher_key, mk.iv, plaintext)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let w = proto.Writer.new()
+    let rk = encode_djb_public(session.send_ratchet_pub)
+    w.present_bytes(1u32, rk[0u64..33u64])
+    w.present_uint32(2u32, counter)
+    w.present_uint32(3u32, session.prev_send_counter)
+    w.present_bytes(4u32, ct.view_of())
+    let body = w.finish()
+    let mac_input = Vec.with_capacity<u8>(1u64 + body.len())
+    mac_input.push(SIGNAL_VERSION_BYTE)
+    mac_input.push_bytes(body.view_of())
+    let mac = compute_signal_mac(mk.mac_key, our_identity_pub, session.remote_identity, mac_input.view_of())
+    mac_input.push_bytes(mac[0u64..SIGNAL_MAC_LEN])
+    mac_input
+}
+
+@derive(Eq, Show)
+pub struct WireSenderKeyDistributionMessage {
+    pub id: u32
+    pub iteration: u32
+    pub chain_key: [u8; 32]
+    pub signing_key: [u8; 32]
+}
+
+pub fn WireSenderKeyDistributionMessage.encode(m: WireSenderKeyDistributionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.present_uint32(1u32, m.id)
+    w.present_uint32(2u32, m.iteration)
+    w.present_bytes(3u32, m.chain_key[0u64..32u64])
+    let sk = encode_djb_public(m.signing_key)
+    w.present_bytes(4u32, sk[0u64..33u64])
+    let body = w.finish()
+    let out = Vec.with_capacity<u8>(1u64 + body.len())
+    out.push(SIGNAL_VERSION_BYTE)
+    out.push_bytes(body.view_of())
+    out
+}
+
+pub fn WireSenderKeyDistributionMessage.decode(raw: [u8]) -> WireSenderKeyDistributionMessage fails { SignalError } {
+    if raw.len < 2u64 {
+        fail SignalError.InvalidMessage
+    }
+    let version = (raw[0] >> 4u8) & 0x0fu8
+    if version != SIGNAL_CURRENT_VERSION {
+        fail SignalError.InvalidMessage
+    }
+    let body = raw[1u64..raw.len]
+    let id: u32 = 0u32
+    let iteration: u32 = 0u32
+    let chain_bytes: Option<Vec<u8>> = .None
+    let sign_bytes: Option<Vec<u8>> = .None
+    let r = try { proto.Reader.new(body, proto.Options {})? } catch { _ => fail SignalError.InvalidMessage }
+    while (try { r.next(body)? } catch { _ => fail SignalError.InvalidMessage }) is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => id = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            2u32 if f.wire() is .Varint => iteration = try { r.uint32(body, f)? } catch { _ => fail SignalError.InvalidMessage },
+            3u32 if f.wire() is .LengthDelimited => chain_bytes = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            4u32 if f.wire() is .LengthDelimited => sign_bytes = .Some(try { r.bytes(body, f)? } catch { _ => fail SignalError.InvalidMessage }),
+            _ => (),
+        }
+    }
+    let .Some(cb) = chain_bytes else { fail SignalError.InvalidMessage }
+    let .Some(sb) = sign_bytes else { fail SignalError.InvalidMessage }
+    if cb.len() != 32u64 {
+        fail SignalError.InvalidKeyLength
+    }
+    WireSenderKeyDistributionMessage {
+        id,
+        iteration,
+        chain_key: read_arr32(cb.view_of(), 0u64),
+        signing_key: decode_djb_public(sb.view_of())?,
+    }
+}
+
+pub fn sender_key_encrypt_wire(
+    mut sk: SenderKeyState,
+    plaintext: [u8],
+    random64: [u8; 64],
+) -> Vec<u8> fails { SignalError } {
+    let .Some(sign_priv) = sk.sign_priv else { fail SignalError.InvalidKeyLength }
+    let (next_chain, cipher_key, iv) = sender_message_keys(sk.chain_key)?
+    let iteration = sk.iteration
+    sk.chain_key = next_chain
+    sk.iteration = sk.iteration + 1u32
+    let ct = try {
+        sangria.crypto.aes_256_cbc_encrypt(cipher_key, iv, plaintext)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let w = proto.Writer.new()
+    w.present_uint32(1u32, sk.key_id)
+    w.present_uint32(2u32, iteration)
+    w.present_bytes(3u32, ct.view_of())
+    let body = w.finish()
+    let out = Vec.with_capacity<u8>(1u64 + body.len() + SIGNAL_SIG_LEN)
+    out.push(SIGNAL_VERSION_BYTE)
+    out.push_bytes(body.view_of())
+    let sig = sangria.crypto.xeddsa_sign(sign_priv, out.view_of(), random64)
+    out.push_bytes(sig[0u64..SIGNAL_SIG_LEN])
+    out
+}
+
+pub fn sender_key_decrypt_wire(
+    mut sk: SenderKeyState,
+    raw_msg: [u8],
+) -> Vec<u8> fails { SignalError } {
+    let wm = WireSenderKeyMessage.decode(raw_msg)?
+    if wm.id != sk.key_id || wm.iteration < sk.iteration {
+        fail SignalError.InvalidMessage
+    }
+    let signed_part = raw_msg[0u64..(raw_msg.len - SIGNAL_SIG_LEN)]
+    if !sangria.crypto.xeddsa_verify(sk.sign_pub, signed_part, wm.signature) {
+        fail SignalError.InvalidSignature
+    }
+    if wm.iteration - sk.iteration > MAX_SKIPPED_KEYS.to_u32() {
+        fail SignalError.SkippedKeyLimit
+    }
+    let cur = sk.chain_key
+    while sk.iteration < wm.iteration {
+        let (next_c, _, _) = sender_message_keys(cur)?
+        cur = next_c
+        sk.iteration = sk.iteration + 1u32
+    }
+    let (next_c, cipher_key, iv) = sender_message_keys(cur)?
+    sk.chain_key = next_c
+    sk.iteration = sk.iteration + 1u32
+    try {
+        sangria.crypto.aes_256_cbc_decrypt(cipher_key, iv, wm.ciphertext.view_of())?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+}

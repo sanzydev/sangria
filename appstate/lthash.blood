@@ -1,0 +1,49 @@
+namespace sangria.appstate
+
+pub const LT_HASH_SIZE: u64 = 128u64
+pub const WA_PATCH_INTEGRITY_INFO: str = "WhatsApp Patch Integrity"
+
+@derive(Eq, Show)
+pub enum LtHashError {
+    InvalidBaseLength,
+    CryptoFailed,
+}
+
+@overflow(wrap)
+priv fn apply_pointwise_u16_le(mut base: [u8], input: [u8], subtract: bool) {
+    let i: u64 = 0u64
+    while i + 1u64 < base.len {
+        let x: u16 = base[i].to_u16() | (base[i + 1u64].to_u16() << 8u16)
+        let y: u16 = input[i].to_u16() | (input[i + 1u64].to_u16() << 8u16)
+        let res: u16 = if subtract { x - y } else { x + y }
+        base[i] = (res & 0xffu16).to_u8()
+        base[i + 1u64] = ((res >> 8u16) & 0xffu16).to_u8()
+        i = i + 2u64
+    }
+}
+
+pub fn lthash_subtract_then_add(base: [u8], subtract_items: Vec<Vec<u8>>, add_items: Vec<Vec<u8>>) -> Vec<u8> fails { LtHashError } {
+    if base.len != LT_HASH_SIZE {
+        fail LtHashError.InvalidBaseLength
+    }
+    let out = base.to_vec()
+    let empty: [u8; 0] = []
+    let info = std.bytes.of_str(WA_PATCH_INTEGRITY_INFO)
+    for item in subtract_items {
+        let derived = try {
+            sangria.crypto.hkdf_sha256(item.view_of(), empty[0u64..0u64], info.view_of(), LT_HASH_SIZE)?
+        } catch {
+            _ => fail LtHashError.CryptoFailed,
+        }
+        apply_pointwise_u16_le(mut out.slice_mut(0u64, LT_HASH_SIZE), derived.view_of(), true)
+    }
+    for item in add_items {
+        let derived = try {
+            sangria.crypto.hkdf_sha256(item.view_of(), empty[0u64..0u64], info.view_of(), LT_HASH_SIZE)?
+        } catch {
+            _ => fail LtHashError.CryptoFailed,
+        }
+        apply_pointwise_u16_le(mut out.slice_mut(0u64, LT_HASH_SIZE), derived.view_of(), false)
+    }
+    out
+}

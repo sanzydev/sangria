@@ -1,0 +1,922 @@
+namespace echo_bot
+
+pub struct BotConfig {
+    pub mode: PairMode
+    pub phone: str
+    pub db_path: str
+    pub verbose: bool
+}
+
+enum PendingKind {
+    UsyncForSend {
+        msg_id: str
+        to: sangria.types.Jid
+        msg: sangria.codec.proto.WaMessage
+        msg_bytes: Vec<u8>
+        dsm_bytes: Vec<u8>
+    },
+    PreKeysForSend {
+        msg_id: str
+        to: sangria.types.Jid
+        devices: Vec<sangria.types.Jid>
+        msg: sangria.codec.proto.WaMessage
+        msg_bytes: Vec<u8>
+        dsm_bytes: Vec<u8>
+    },
+    PreKeysForRetry {
+        receipt_node: sangria.codec.binary.Node
+        retry: sangria.client.IncomingRetry
+        payload: Vec<u8>
+        msg_type: str
+    },
+}
+
+struct PendingEntry {
+    req_id: str
+    kind: PendingKind
+}
+
+struct MsgRetryEntry {
+    msg_id: str
+    count: u32
+}
+
+priv fn send_node(
+    mut conn: http.WsConn,
+    mut cipher: sangria.transport.noise.NoiseCipher,
+    node: sangria.codec.binary.Node,
+) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls } {
+    let encoded = try { sangria.codec.binary.encode_binary_node(node)? } catch { _ => return }
+    let sealed = try { cipher.encrypt_frame(encoded.view_of())? } catch { _ => return }
+    let empty: [u8; 0] = []
+    let framed = try { sangria.transport.noise.encode_frame(sealed.view_of(), empty[0u64..0u64])? } catch { _ => return }
+    let _ = try { ws_send_binary(mut conn, framed.view_of())? } catch { _ => () }
+}
+
+priv fn signal_address_of(j: sangria.types.Jid) -> str {
+    "${j.signal_address_user()}:${j.device}"
+}
+
+priv fn resolve_encryption_jid(j: sangria.types.Jid, alt: sangria.types.Jid) -> sangria.types.Jid needs { sql.Db } {
+    if j.server == sangria.types.DEFAULT_USER_SERVER && !j.is_bot() {
+        if alt.server == sangria.types.HIDDEN_USER_SERVER {
+            return alt.clone()
+        }
+        if (try { sql_get_lid_for_pn(j.to_non_ad().to_string())? } catch { _ => .None }) is .Some(lid_str) {
+            let lid_opt: Option<sangria.types.Jid> = try {
+                Option.Some(sangria.types.parse_jid(lid_str)?)
+            } catch {
+                _ => Option.None,
+            }
+            if lid_opt is .Some(lid_j) {
+                return sangria.types.Jid {
+                    user: lid_j.user,
+                    raw_agent: lid_j.raw_agent,
+                    device: j.device,
+                    integrator: lid_j.integrator,
+                    server: lid_j.server,
+                }
+            }
+        }
+    }
+    j.clone()
+}
+
+priv fn bump_retry_count(mut counts: Vec<MsgRetryEntry>, msg_id: str, enc_count: u32) -> u32 {
+    for e in mut counts {
+        if e.msg_id == msg_id {
+            e.count = e.count + 1u32
+            return e.count
+        }
+    }
+    let next = if enc_count > 0u32 { enc_count + 1u32 } else { 1u32 }
+    counts.push(MsgRetryEntry { msg_id: msg_id.clone(), count: next })
+    next
+}
+
+priv fn take_pending(mut pending: Vec<PendingEntry>, req_id: str) -> Option<PendingKind> {
+    for i in 0u64..pending.len() {
+        if pending[i].req_id == req_id {
+            let last = pending.len() - 1u64
+            let picked = pending[i].kind.clone()
+            if i != last {
+                let tail = pending[last].clone()
+                pending[i] = tail
+            }
+            pending.truncate(last)
+            return .Some(picked)
+        }
+    }
+    .None
+}
+
+priv fn encrypt_for_device(
+    dev: sangria.types.DeviceRecord,
+    target: sangria.types.Jid,
+    plaintext: [u8],
+    bundle_opt: Option<sangria.signal.PreKeyBundle>,
+    retry_count: u32,
+    hide_decrypt_fail: bool,
+) -> Option<(sangria.codec.binary.Node, bool)> needs { std.sys.Random, sql.Db } {
+    let addr = signal_address_of(target.clone())
+    let pad_seed = (try { rand_5()? } catch { _ => [1u8; 5] })[0]
+    let padded = sangria.signal.pad_wa_e2e(plaintext, pad_seed)
+    match bundle_opt {
+        .Some(bundle) => {
+            let our_id = sangria.signal.KeyPair { priv_key: dev.identity_priv, pub_key: dev.identity_pub }
+            let our_base = generate_keypair()?
+            let our_ratchet = generate_keypair()?
+            let sess = try {
+                sangria.signal.x3dh_initiate(our_id, our_base.clone(), bundle.clone(), our_ratchet)?
+            } catch {
+                _ => return .None,
+            }
+            let sm_bytes = try {
+                sangria.signal.ratchet_encrypt_wire(mut sess, dev.identity_pub, padded.view_of())?
+            } catch {
+                _ => return .None,
+            }
+            let pkm = sangria.signal.WirePreKeyMessage {
+                registration_id: dev.registration_id,
+                pre_key_id: bundle.pre_key_id,
+                signed_pre_key_id: bundle.signed_pre_key_id,
+                base_key: our_base.pub_key,
+                identity_key: dev.identity_pub,
+                message: sm_bytes,
+            }.encode()
+            let _ = try { sql_put_session(addr.clone(), sess.encode().view_of())? } catch { _ => () }
+            let _ = try { sql_put_identity(addr, bundle.identity_pub)? } catch { _ => () }
+            .Some((sangria.client.build_encrypt_node("pkmsg", pkm, retry_count, hide_decrypt_fail), true))
+        },
+        .None => {
+            let .Some(sess_bytes) = (try { sql_get_session(addr.clone())? } catch { _ => .None }) else { return .None }
+            let sess = try { sangria.signal.SessionState.decode(sess_bytes.view_of())? } catch { _ => return .None }
+            let ct = try {
+                sangria.signal.ratchet_encrypt_wire(mut sess, dev.identity_pub, padded.view_of())?
+            } catch {
+                _ => return .None,
+            }
+            let _ = try { sql_put_session(addr, sess.encode().view_of())? } catch { _ => () }
+            .Some((sangria.client.build_encrypt_node("msg", ct, retry_count, hide_decrypt_fail), false))
+        },
+    }
+}
+
+priv fn find_bundle(
+    entries: [sangria.client.DeviceBundleEntry],
+    target: sangria.types.Jid,
+) -> Option<sangria.signal.PreKeyBundle> {
+    for e in entries {
+        if e.jid == target {
+            return .Some(e.bundle.clone())
+        }
+    }
+    .None
+}
+
+priv fn is_exact_self(j: sangria.types.Jid, dev: sangria.types.DeviceRecord) -> bool {
+    j == dev.jid || (!dev.lid.is_empty() && j == dev.lid)
+}
+
+priv fn is_same_account(j: sangria.types.Jid, dev: sangria.types.DeviceRecord) -> bool {
+    j.user == dev.jid.user || (!dev.lid.is_empty() && j.user == dev.lid.user)
+}
+
+priv fn dispatch_dm_fanout(
+    mut conn: http.WsConn,
+    mut cipher: sangria.transport.noise.NoiseCipher,
+    dev: sangria.types.DeviceRecord,
+    msg_id: str,
+    to: sangria.types.Jid,
+    devices: [sangria.types.Jid],
+    bundles: [sangria.client.DeviceBundleEntry],
+    msg: sangria.codec.proto.WaMessage,
+    msg_bytes: [u8],
+    dsm_bytes: [u8],
+) needs { std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls, sql.Db } {
+    let part_nodes: Vec<sangria.codec.binary.Node> = []
+    let include_identity = false
+    for wire_jid in devices {
+        if is_exact_self(wire_jid.clone(), dev.clone()) {
+            continue
+        }
+        let enc_jid = resolve_encryption_jid(wire_jid.clone(), sangria.types.Jid.empty())
+        let payload = if is_same_account(wire_jid.clone(), dev.clone()) { dsm_bytes } else { msg_bytes }
+        let bundle_opt = find_bundle(bundles, wire_jid.clone())
+        if encrypt_for_device(dev.clone(), enc_jid, payload, bundle_opt, 0u32, false) is .Some((enc_node, is_pk)) {
+            if is_pk {
+                include_identity = true
+            }
+            part_nodes.push(sangria.codec.binary.Node {
+                tag: "to",
+                attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(wire_jid.clone()) }],
+                content: .Children([enc_node]),
+            })
+        } else {
+            log_tag("WARN ", "33", "skip encrypt  ${short_jid(wire_jid)}  ${short_id(msg_id)}")
+        }
+    }
+    if part_nodes.len() == 0u64 {
+        log_tag("ERR  ", "31", "no targets encrypted  ${short_id(msg_id)}")
+        return
+    }
+    let peer_pn: Option<sangria.types.Jid> = if to.server == sangria.types.HIDDEN_USER_SERVER {
+        match (try { sql_get_pn_for_lid(to.to_non_ad().to_string())? } catch { _ => .None }) {
+            .Some(pn_s) => try { .Some(sangria.types.parse_jid(pn_s)?) } catch { _ => .None },
+            .None => .None,
+        }
+    } else {
+        .None
+    }
+    let stanza = sangria.client.build_dm_stanza(
+        msg_id.clone(),
+        to.clone(),
+        msg.clone(),
+        part_nodes,
+        dev,
+        include_identity,
+        peer_pn,
+        .None,
+    )
+    send_node(mut conn, mut cipher, stanza)
+    let mode_lbl = if include_identity { "pkmsg" } else { "msg" }
+    let preview = msg.text_content() ?? "payload"
+    log_tag("OUT  ", "34", "${short_jid(to)}  ${preview}  (${part_nodes.len()} dev, ${mode_lbl}, ${short_id(msg_id)})")
+}
+
+priv fn build_passive_active_node(req_id: str) -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("passive") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([sangria.codec.binary.Node { tag: "active" }]),
+    }
+}
+
+priv fn build_available_presence() -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "presence",
+        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("available") }],
+    }
+}
+
+priv fn run_session(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, tls.Tls } {
+    try {
+    provide { sql.sqlite.Open(cfg.db_path.clone(), .{}) } {
+        let _ = try { sql_store_init()? } catch { _ => { log_tag("ERR  ", "31", "sqlite init failed: ${cfg.db_path}"); return 1u8 } }
+        let existing = try { sql_load_device()? } catch { _ => .None }
+        let dev = match existing {
+            .Some(d) => d,
+            .None => {
+                let fresh = try { generate_new_device()? } catch { _ => { log_tag("ERR  ", "31", "keygen failed"); return 1u8 } }
+                let _ = try { sql_save_device(fresh.clone())? } catch { _ => () }
+                fresh
+            },
+        }
+        let is_paired = !dev.jid.is_empty()
+        if is_paired {
+            print_line("sangria_bot  |  ${dev.jid.to_string()}  |  ${cfg.db_path}")
+            if dev.adv_details.len() == 0u64 {
+                log_tag("WARN ", "33", "empty adv_details in ${cfg.db_path} (re-pair to stop companion retries)")
+            }
+        } else {
+            let mode_name = if cfg.mode is .QrOnly { "qr" } else { "pair-code" }
+            print_line("sangria_bot  |  mode=${mode_name}  |  db=${cfg.db_path}")
+        }
+        let payload_bytes = if is_paired {
+            sangria.client.build_login_payload(dev.jid.clone(), 1i32).encode()
+        } else {
+            sangria.client.build_registration_payload(dev.clone()).encode()
+        }
+        log_tag("INFO ", "36", "connecting ${sangria.transport.noise.WS_URL}")
+        let conn = try { connect_whatsapp_ws()? } catch { _ => { log_tag("ERR  ", "31", "websocket/tls connect failed"); return 1u8 } }
+        defer conn.abort()
+        let eph_priv = try { rand_key_32()? } catch { _ => return 1u8 }
+        let eph_pub = sangria.crypto.x25519_public(eph_priv)
+
+        let nh = sangria.transport.noise.NoiseHandshake.start(
+            sangria.transport.noise.NOISE_START_PATTERN,
+            sangria.transport.noise.WA_CONN_HEADER[0u64..4u64],
+        )
+        nh.authenticate(eph_pub[0u64..32u64])
+        let hello = sangria.codec.proto.HandshakeMessage {
+            client_hello: .Some(sangria.codec.proto.ClientHello { ephemeral: .Some(eph_pub[0u64..32u64].to_vec()) }),
+        }
+        let hello_frame = try {
+            sangria.transport.noise.encode_frame(hello.encode().view_of(), sangria.transport.noise.WA_CONN_HEADER[0u64..4u64])?
+        } catch {
+            _ => return 1u8,
+        }
+        let _ = try { ws_send_binary(mut conn, hello_frame.view_of())? } catch { _ => { log_tag("ERR  ", "31", "send ClientHello failed"); return 1u8 } }
+
+        let sh_raw_opt = try { ws_recv_binary(mut conn, sangria.transport.noise.HANDSHAKE_TIMEOUT_MS)? } catch { _ => { log_tag("ERR  ", "31", "recv ServerHello failed"); return 1u8 } }
+        let .Some(sh_raw) = sh_raw_opt else { log_tag("ERR  ", "31", "ServerHello timeout"); return 1u8 }
+        let dec = sangria.transport.noise.FrameDecoder.new()
+        let sh_frames = try { dec.push(sh_raw.view_of())? } catch { _ => { log_tag("ERR  ", "31", "malformed ServerHello frame"); return 1u8 } }
+        if sh_frames.len() == 0u64 {
+            log_tag("ERR  ", "31", "empty ServerHello")
+            return 1u8
+        }
+        let sh_msg = try { sangria.codec.proto.HandshakeMessage.decode(sh_frames[0].view_of())? } catch { _ => { log_tag("ERR  ", "31", "ServerHello proto decode failed"); return 1u8 } }
+        let .Some(sh) = sh_msg.server_hello else { log_tag("ERR  ", "31", "missing server_hello"); return 1u8 }
+        let .Some(s_eph_v) = sh.ephemeral else { return 1u8 }
+        let .Some(s_static_ct) = sh.static_key else { return 1u8 }
+        let .Some(cert_ct) = sh.payload else { return 1u8 }
+        let .Some(s_eph) = bytes_to_key32(s_eph_v.view_of()) else { return 1u8 }
+        nh.authenticate(s_eph[0u64..32u64])
+        let _ = try { nh.mix_shared_secret(eph_priv, s_eph)? } catch { _ => return 1u8 }
+        let s_static_v = try { nh.decrypt(s_static_ct.view_of())? } catch { _ => { log_tag("ERR  ", "31", "server static decrypt failed"); return 1u8 } }
+        let .Some(s_static) = bytes_to_key32(s_static_v.view_of()) else { return 1u8 }
+        let _ = try { nh.mix_shared_secret(eph_priv, s_static)? } catch { _ => return 1u8 }
+        let cert_v = try { nh.decrypt(cert_ct.view_of())? } catch { _ => { log_tag("ERR  ", "31", "certificate decrypt failed"); return 1u8 } }
+        let now_sec: u64 = (std.sys.Clock.wall().ns / 1_000_000_000i64).to_u64()
+        let _ = try {
+            sangria.transport.noise.verify_wa_cert_chain(cert_v.view_of(), s_static, now_sec)?
+        } catch {
+            _ => { log_tag("ERR  ", "31", "certificate verification failed"); return 1u8 },
+        }
+        let enc_static = try { nh.encrypt(dev.noise_pub[0u64..32u64])? } catch { _ => return 1u8 }
+        let _ = try { nh.mix_shared_secret(dev.noise_priv, s_eph)? } catch { _ => return 1u8 }
+        let enc_payload = try { nh.encrypt(payload_bytes.view_of())? } catch { _ => return 1u8 }
+        let finish_msg = sangria.codec.proto.HandshakeMessage {
+            client_finish: .Some(sangria.codec.proto.ClientFinish { static_key: .Some(enc_static), payload: .Some(enc_payload) }),
+        }
+        let empty_hdr: [u8; 0] = []
+        let finish_frame = try { sangria.transport.noise.encode_frame(finish_msg.encode().view_of(), empty_hdr[0u64..0u64])? } catch { _ => return 1u8 }
+        let _ = try { ws_send_binary(mut conn, finish_frame.view_of())? } catch { _ => return 1u8 }
+        let cipher = try { nh.finish()? } catch { _ => return 1u8 }
+        if cfg.verbose {
+            log_tag("DBG  ", "90", "Noise XX handshake complete")
+        }
+
+        let corr = sangria.client.IqCorrelator.new()
+        let retry_cache = sangria.client.RetryCache.new()
+        let retry_counts: Vec<MsgRetryEntry> = []
+        let outbound_retry_counts: Vec<MsgRetryEntry> = []
+        let pending: Vec<PendingEntry> = []
+        let pair_state = PairState {
+            sent: is_paired || cfg.mode is .QrOnly,
+            adv_secret: dev.adv_secret_key.clone(),
+        }
+        let running = true
+        let restart_requested = false
+        let prekeys_uploaded = false
+
+        while running {
+            let chunk_opt = try { ws_recv_binary(mut conn, 20_000u64)? } catch { _ => { log_tag("WARN ", "33", "connection closed"); break } }
+            let .Some(chunk) = chunk_opt else {
+                let ping_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 10_000u64)
+                let ping_node = sangria.codec.binary.Node {
+                    tag: "iq",
+                    attrs: [
+                        sangria.codec.binary.Attr { key: "id", value: .Text(ping_id) },
+                        sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:p") },
+                        sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+                        sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+                    ],
+                }
+                send_node(mut conn, mut cipher, ping_node)
+                continue
+            }
+            let frames = try { dec.push(chunk.view_of())? } catch { _ => { log_tag("ERR  ", "31", "malformed frame"); break } }
+            for f in frames {
+                if !running { break }
+                let plain = try { cipher.decrypt_frame(f.view_of())? } catch { _ => { log_tag("ERR  ", "31", "noise decrypt failed"); continue } }
+                let node = try { sangria.codec.binary.decode_binary_node(plain.view_of())? } catch { _ => { log_tag("ERR  ", "31", "binary decode failed"); continue } }
+                if node.tag == "iq" {
+                    let iq_id = (node.attr_str("id") ?? "").to_owned()
+                    let iq_type = (node.attr_str("type") ?? "").to_owned()
+                    if (iq_type == "result" || iq_type == "error") && iq_id.len() > 0u64 {
+                        if take_pending(mut pending, iq_id.clone()) is .Some(kind) {
+                            if iq_type == "error" {
+                                log_tag("ERR  ", "31", "iq ${iq_id}  ${summarize_node(node)}")
+                                continue
+                            }
+                            match move kind {
+                                .UsyncForSend { msg_id, to, msg, msg_bytes, dsm_bytes } => {
+                                    let all_devices: Vec<sangria.types.Jid> = []
+                                    let lists_opt: Option<Vec<sangria.client.UserDeviceList>> = try {
+                                        Option.Some(sangria.client.parse_usync_devices_resp(node)?)
+                                    } catch {
+                                        _ => Option.None,
+                                    }
+                                    if lists_opt is .Some(lists) {
+                                        for ul in lists {
+                                            for dj in ul.devices {
+                                                if !is_exact_self(dj.clone(), dev.clone()) {
+                                                    all_devices.push(dj.clone())
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if all_devices.len() == 0u64 {
+                                        all_devices.push(to.clone())
+                                    }
+                                    let missing: Vec<sangria.types.Jid> = []
+                                    for dj in all_devices {
+                                        let ej = resolve_encryption_jid(dj.clone(), sangria.types.Jid.empty())
+                                        let has_sess = (try { sql_get_session(signal_address_of(ej))? } catch { _ => .None }) is .Some(_)
+                                        if !has_sess {
+                                            missing.push(dj.clone())
+                                        }
+                                    }
+                                    if missing.len() == 0u64 {
+                                        let empty_b: [sangria.client.DeviceBundleEntry; 0] = []
+                                        dispatch_dm_fanout(
+                                            mut conn, mut cipher, dev.clone(), msg_id, to,
+                                            all_devices.view_of(), empty_b[0u64..0u64],
+                                            msg, msg_bytes.view_of(), dsm_bytes.view_of(),
+                                        )
+                                    } else {
+                                        let pk_req_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                                        let fetch_iq = sangria.client.build_prekey_fetch_iq(pk_req_id.clone(), missing.view_of())
+                                        pending.push(PendingEntry {
+                                            req_id: pk_req_id,
+                                            kind: .PreKeysForSend { msg_id, to, devices: all_devices, msg, msg_bytes, dsm_bytes },
+                                        })
+                                        send_node(mut conn, mut cipher, fetch_iq)
+                                    }
+                                },
+                                .PreKeysForSend { msg_id, to, devices, msg, msg_bytes, dsm_bytes } => {
+                                    let bundles: Vec<sangria.client.DeviceBundleEntry> = try {
+                                        sangria.client.parse_prekey_fetch_resp(node)?
+                                    } catch {
+                                        _ => [],
+                                    }
+                                    dispatch_dm_fanout(
+                                        mut conn, mut cipher, dev.clone(), msg_id, to,
+                                        devices.view_of(), bundles.view_of(),
+                                        msg, msg_bytes.view_of(), dsm_bytes.view_of(),
+                                    )
+                                },
+                                .PreKeysForRetry { receipt_node, retry, payload, msg_type } => {
+                                    let bundles: Vec<sangria.client.DeviceBundleEntry> = try {
+                                        sangria.client.parse_prekey_fetch_resp(node)?
+                                    } catch {
+                                        _ => [],
+                                    }
+                                    let bundle_opt = find_bundle(bundles.view_of(), retry.sender.clone())
+                                    let enc_jid = resolve_encryption_jid(retry.sender.clone(), sangria.types.Jid.empty())
+                                    if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), bundle_opt, retry.count, false) is .Some((enc_node, is_pk)) {
+                                        let out = sangria.client.build_retry_resend_stanza(receipt_node, retry.clone(), enc_node, msg_type, dev.clone(), is_pk)
+                                        send_node(mut conn, mut cipher, out)
+                                        log_tag("RETRY", "33", "-> ${short_jid(retry.sender)}  #${retry.count}  fetch  (${short_id(retry.msg_id)})")
+                                    } else {
+                                        log_tag("ERR  ", "31", "retry encrypt failed  ${short_jid(retry.sender)}  (${short_id(retry.msg_id)})")
+                                    }
+                                },
+                            }
+                            continue
+                        }
+                    }
+                    if node.child_by_tag("pair-device") is .Some(pd) {
+                        let ack = sangria.codec.binary.Node {
+                            tag: "iq",
+                            attrs: [
+                                sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+                                sangria.codec.binary.Attr { key: "id", value: .Text(iq_id.clone()) },
+                                sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+                            ],
+                        }
+                        send_node(mut conn, mut cipher, ack)
+                        if cfg.mode is .QrOnly {
+                            render_pair_qr(dev.clone(), pair_state.adv_secret.view_of(), pd)
+                        }
+                        if !pair_state.sent {
+                            let req_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                            if build_pair_code_hello(cfg.phone.clone(), dev.noise_pub, req_id) is .Some((hello_node, code, ep)) {
+                                pair_state.code = code.clone()
+                                pair_state.eph_priv = ep
+                                pair_state.sent = true
+                                let formatted = "${code[0u64..4u64]}-${code[4u64..8u64]}"
+                                log_tag("PAIR ", "32", "CODE (+${cfg.phone})  ${formatted}")
+                                send_node(mut conn, mut cipher, hello_node)
+                            }
+                        }
+                    } else if node.child_by_tag("link_code_companion_reg") is .Some(lc) {
+                        if lc.child_by_tag("link_code_pairing_ref") is .Some(rn) {
+                            if rn.content is .Bytes(rb) {
+                                pair_state.ref_bytes = rb.clone()
+                                log_tag("PAIR ", "36", "pairing ref received")
+                            }
+                        }
+                    } else if node.child_by_tag("pair-success") is .Some(ps) {
+                        let di_bytes: Vec<u8> = []
+                        if ps.child_by_tag("device-identity") is .Some(di) {
+                            if di.content is .Bytes(b) { di_bytes = b.clone() }
+                        }
+                        let new_jid = sangria.types.Jid.empty()
+                        let new_lid = sangria.types.Jid.empty()
+                        if ps.child_by_tag("device") is .Some(dn) {
+                            new_jid = dn.attr_jid("jid") ?? sangria.types.Jid.empty()
+                            new_lid = dn.attr_jid("lid") ?? sangria.types.Jid.empty()
+                        }
+                        let plat = if ps.child_by_tag("platform") is .Some(pn) {
+                            (pn.attr_str("name") ?? "").to_owned()
+                        } else { "" }
+                        let biz = if ps.child_by_tag("biz") is .Some(bn) {
+                            (bn.attr_str("name") ?? "").to_owned()
+                        } else { "" }
+                        let sig_rnd = try { rand_64()? } catch { _ => [0u8; 64] }
+                        try {
+                            let res = sangria.client.process_pair_success_node(
+                                iq_id.clone(),
+                                di_bytes.view_of(),
+                                new_jid.clone(),
+                                new_lid.clone(),
+                                plat.clone(),
+                                biz,
+                                pair_state.adv_secret.view_of(),
+                                dev.identity_priv,
+                                dev.identity_pub,
+                                sig_rnd,
+                            )?
+                            dev.jid = res.jid.clone()
+                            dev.lid = res.lid.clone()
+                            dev.platform = res.platform
+                            dev.adv_secret_key = pair_state.adv_secret.clone()
+                            dev.adv_details = res.adv_details
+                            dev.adv_account_sig = res.adv_account_sig
+                            dev.adv_account_sig_key = res.account_sig_key
+                            dev.adv_device_sig = res.adv_device_sig
+                            let _ = try { sql_save_device(dev.clone())? } catch { _ => () }
+                            if !res.lid.is_empty() && !res.jid.is_empty() {
+                                let _ = try { sql_put_lid_mapping(res.lid.to_non_ad().to_string(), res.jid.to_non_ad().to_string())? } catch { _ => () }
+                                let main_lid = res.lid.to_non_ad()
+                                let _ = try { sql_put_identity(signal_address_of(main_lid), res.account_sig_key)? } catch { _ => () }
+                            }
+                            send_node(mut conn, mut cipher, res.reply_node)
+                            log_tag("PAIR ", "32", "paired ${res.jid.to_string()} -> ${cfg.db_path}")
+                        } catch {
+                            e => log_tag("ERR  ", "31", "pair-success failed: ${e}"),
+                        }
+                    } else if node.child_by_tag("ping") is .Some(_) {
+                        let pong = sangria.codec.binary.Node {
+                            tag: "iq",
+                            attrs: [
+                                sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+                                sangria.codec.binary.Attr { key: "id", value: .Text(iq_id.clone()) },
+                                sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+                            ],
+                        }
+                        send_node(mut conn, mut cipher, pong)
+                    } else if cfg.verbose {
+                        log_tag("DBG  ", "90", summarize_node(node))
+                    }
+                } else if node.tag == "notification" {
+                    send_node(mut conn, mut cipher, sangria.client.build_stanza_ack(node.clone()))
+                    let notif_type = (node.attr_str("type") ?? "").to_owned()
+                    if notif_type == "encrypt" {
+                        match sangria.client.parse_encrypt_notification(node.clone()) {
+                            .LowPreKeys { count } => {
+                                if cfg.verbose {
+                                    log_tag("DBG  ", "90", "server prekeys=${count}")
+                                }
+                                if count < sangria.client.MIN_PREKEY_COUNT {
+                                    let up_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                                    if build_prekey_batch_node(dev.clone(), up_id, sangria.client.WANTED_PREKEY_COUNT) is .Some(up_node) {
+                                        send_node(mut conn, mut cipher, up_node)
+                                        log_tag("INFO ", "36", "uploaded ${sangria.client.WANTED_PREKEY_COUNT} prekeys (server had ${count})")
+                                    }
+                                }
+                            },
+                            .IdentityChanged { from } => {
+                                log_tag("WARN ", "33", "identity changed: ${short_jid(from)} (sessions cleared)")
+                                let _ = try { sql_delete_identities_for_user(from.signal_address_user())? } catch { _ => () }
+                                let _ = try { sql_delete_sessions_for_user(from.signal_address_user())? } catch { _ => () }
+                            },
+                            .Other => {
+                                if cfg.verbose {
+                                    log_tag("DBG  ", "90", summarize_node(node))
+                                }
+                            },
+                        }
+                        continue
+                    }
+                    if node.child_by_tag("link_code_companion_reg") is .Some(lc) {
+                        let fin_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                        if build_pair_code_finish(cfg.phone.clone(), dev.clone(), mut pair_state, lc, fin_id) is .Some(fin_node) {
+                            send_node(mut conn, mut cipher, fin_node)
+                            log_tag("PAIR ", "36", "companion_finish sent, waiting for pair-success")
+                        }
+                    }
+                    if cfg.verbose {
+                        log_tag("DBG  ", "90", summarize_node(node))
+                    }
+                } else if node.tag == "receipt" {
+                    send_node(mut conn, mut cipher, sangria.client.build_stanza_ack(node.clone()))
+                    if node.attr_str("type") == .Some("retry") {
+                        let own_lid_u = if dev.lid.is_empty() { "" } else { dev.lid.user.clone() }
+                        if sangria.client.parse_retry_receipt(node.clone(), dev.jid.user.clone(), own_lid_u) is .Some(retry) {
+                            let out_key = "${retry.sender.to_string()}|${retry.msg_id}"
+                            let internal_cnt = bump_retry_count(mut outbound_retry_counts, out_key, 0u32)
+                            if retry.count >= sangria.client.MAX_RETRY_ATTEMPTS || internal_cnt >= sangria.client.MAX_RETRY_ATTEMPTS {
+                                log_tag("WARN ", "33", "drop retry  ${short_jid(retry.sender)}  #${retry.count}  limit  (${short_id(retry.msg_id)})")
+                                continue
+                            }
+                            let saved_opt = retry_cache.find(retry.chat.to_string(), retry.msg_id.clone())
+                            let saved_bytes: Option<Vec<u8>> = match move saved_opt {
+                                .Some(b) => .Some(b),
+                                .None => try { sql_get_retry_message(retry.chat.to_string(), retry.msg_id.clone())? } catch { _ => .None },
+                            }
+                            if saved_bytes is .Some(raw_msg) {
+                                let wm = try { sangria.codec.proto.WaMessage.decode(raw_msg.view_of())? } catch { _ => sangria.codec.proto.WaMessage {} }
+                                let msg_type = sangria.client.classify_message_type(wm.clone())
+                                let payload = if retry.is_from_me {
+                                    let (_, dsm_b) = sangria.client.marshal_dm_pair(retry.chat.clone(), wm)
+                                    dsm_b
+                                } else {
+                                    raw_msg
+                                }
+                                let enc_jid = resolve_encryption_jid(retry.sender.clone(), sangria.types.Jid.empty())
+                                if retry.bundle is .Some(bundle) {
+                                    if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), .Some(bundle), retry.count, false) is .Some((enc_node, is_pk)) {
+                                        let out = sangria.client.build_retry_resend_stanza(node, retry.clone(), enc_node, msg_type, dev.clone(), is_pk)
+                                        send_node(mut conn, mut cipher, out)
+                                        log_tag("RETRY", "33", "-> ${short_jid(retry.sender)}  #${retry.count}  bundle  (${short_id(retry.msg_id)})")
+                                    }
+                                } else if encrypt_for_device(dev.clone(), enc_jid, payload.view_of(), .None, retry.count, false) is .Some((enc_node, is_pk)) {
+                                    let out = sangria.client.build_retry_resend_stanza(node, retry.clone(), enc_node, msg_type, dev.clone(), is_pk)
+                                    send_node(mut conn, mut cipher, out)
+                                    log_tag("RETRY", "33", "-> ${short_jid(retry.sender)}  #${retry.count}  session (${short_id(retry.msg_id)})")
+                                } else {
+                                    let pk_req_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                                    let fetch_iq = sangria.client.build_prekey_fetch_iq(pk_req_id.clone(), [retry.sender.clone()][0u64..1u64])
+                                    pending.push(PendingEntry {
+                                        req_id: pk_req_id,
+                                        kind: .PreKeysForRetry { receipt_node: node, retry, payload, msg_type },
+                                    })
+                                    send_node(mut conn, mut cipher, fetch_iq)
+                                }
+                            } else {
+                                log_tag("WARN ", "33", "retry cache miss  ${short_jid(retry.chat)}  (${short_id(retry.msg_id)})")
+                            }
+                        }
+                    }
+                } else if node.tag == "message" {
+                    send_node(mut conn, mut cipher, sangria.client.build_stanza_ack(node.clone()))
+                    let own_lid_u = if dev.lid.is_empty() { "" } else { dev.lid.user.clone() }
+                    let src = sangria.client.parse_message_source(node.clone(), dev.jid.user.clone(), own_lid_u)
+                    if !src.sender_alt.is_empty() {
+                        if src.sender.server == sangria.types.HIDDEN_USER_SERVER {
+                            let _ = try { sql_put_lid_mapping(src.sender.to_non_ad().to_string(), src.sender_alt.to_non_ad().to_string())? } catch { _ => () }
+                        } else if src.sender_alt.server == sangria.types.HIDDEN_USER_SERVER {
+                            let _ = try { sql_put_lid_mapping(src.sender_alt.to_non_ad().to_string(), src.sender.to_non_ad().to_string())? } catch { _ => () }
+                        }
+                    } else if !src.recipient_alt.is_empty() {
+                        if src.chat.server == sangria.types.HIDDEN_USER_SERVER {
+                            let _ = try { sql_put_lid_mapping(src.chat.to_non_ad().to_string(), src.recipient_alt.to_non_ad().to_string())? } catch { _ => () }
+                        } else if src.recipient_alt.server == sangria.types.HIDDEN_USER_SERVER {
+                            let _ = try { sql_put_lid_mapping(src.recipient_alt.to_non_ad().to_string(), src.chat.to_non_ad().to_string())? } catch { _ => () }
+                        }
+                    }
+                    let enc_jid = resolve_encryption_jid(src.sender.clone(), src.sender_alt.clone())
+                    let addr = signal_address_of(enc_jid.clone())
+                    let enc_children = node.children_by_tag("enc")
+                    if enc_children.len() == 0u64 {
+                        if cfg.verbose {
+                            log_tag("DBG  ", "90", "msg without enc  ${short_jid(src.sender)}  (${short_id(src.id)})")
+                        }
+                        continue
+                    }
+                    let any_ok = false
+                    let last_err = ""
+                    let last_enc_count: u32 = 0u32
+                    let force_identity_retry = false
+                    for enc_node in enc_children {
+                        let enc_type = (enc_node.attr_str("type") ?? "").to_owned()
+                        let enc_ver: u8 = if enc_node.attr_text("v") == .Some("3") { 3u8 } else { 2u8 }
+                        let enc_count = (enc_node.attr_u64("count") ?? 0u64).to_u32()
+                        last_enc_count = enc_count
+                        let used_otk: Option<u32> = .None
+                        if enc_node.content is .Bytes(enc_bytes) {
+                            let dec_opt: Option<(sangria.signal.SessionState, Vec<u8>)> = if enc_type == "pkmsg" {
+                                let pkm_opt: Option<sangria.signal.WirePreKeyMessage> = try {
+                                    .Some(sangria.signal.WirePreKeyMessage.decode(enc_bytes.view_of())?)
+                                } catch {
+                                    e => {
+                                        last_err = "decode_pkm:${e} len=${enc_bytes.len()}"
+                                        .None
+                                    },
+                                }
+                                match pkm_opt {
+                                    .Some(pkm) => {
+                                        let otk_ok = true
+                                        let otk_opt: Option<sangria.signal.KeyPair> = match pkm.pre_key_id {
+                                            .Some(pk_id) => {
+                                                used_otk = .Some(pk_id)
+                                                match (try { sql_get_pre_key(pk_id)? } catch { _ => .None }) {
+                                                    .Some(rec) => .Some(sangria.signal.KeyPair { priv_key: rec.priv_key, pub_key: rec.pub_key }),
+                                                    .None => {
+                                                        otk_ok = false
+                                                        force_identity_retry = true
+                                                        last_err = "missing_prekey id=${pk_id} spk=${pkm.signed_pre_key_id} ours=${dev.signed_pre_key_id}"
+                                                        .None
+                                                    },
+                                                }
+                                            },
+                                            .None => .None,
+                                        }
+                                        if !otk_ok {
+                                            .None
+                                        } else {
+                                            let our_id = sangria.signal.KeyPair { priv_key: dev.identity_priv, pub_key: dev.identity_pub }
+                                            let our_spk = sangria.signal.KeyPair { priv_key: dev.signed_pre_key_priv, pub_key: dev.signed_pre_key_pub }
+                                            try {
+                                                let sess = sangria.signal.x3dh_respond(our_id, our_spk, otk_opt, pkm.identity_key, pkm.base_key)?
+                                                let .Some(next_kp) = generate_keypair() else { fail sangria.signal.SignalError.CryptoFailed }
+                                                let plain_padded = sangria.signal.ratchet_decrypt_wire(mut sess, pkm.message.view_of(), dev.identity_pub, .Some(next_kp))?
+                                                let plain = sangria.signal.unpad_wa_e2e(plain_padded.view_of(), enc_ver)?
+                                                .Some((sess, plain))
+                                            } catch {
+                                                e => {
+                                                    last_err = "pkmsg:${e} pk=${pkm.pre_key_id ?? 999999u32} spk=${pkm.signed_pre_key_id} ours=${dev.signed_pre_key_id} v=${enc_ver} len=${enc_bytes.len()}"
+                                                    .None
+                                                },
+                                            }
+                                        }
+                                    },
+                                    .None => .None,
+                                }
+                            } else if enc_type == "msg" {
+                                let sb_opt = try { sql_get_session(addr.clone())? } catch { _ => .None }
+                                match sb_opt {
+                                    .Some(sess_bytes) => {
+                                        try {
+                                            let sess = sangria.signal.SessionState.decode(sess_bytes.view_of())?
+                                            let .Some(next_kp) = generate_keypair() else { fail sangria.signal.SignalError.CryptoFailed }
+                                            let plain_padded = sangria.signal.ratchet_decrypt_wire(mut sess, enc_bytes.view_of(), dev.identity_pub, .Some(next_kp))?
+                                            let plain = sangria.signal.unpad_wa_e2e(plain_padded.view_of(), enc_ver)?
+                                            .Some((sess, plain))
+                                        } catch {
+                                            e => {
+                                                last_err = "msg:${e} addr=${addr} v=${enc_ver} len=${enc_bytes.len()}"
+                                                .None
+                                            },
+                                        }
+                                    },
+                                    .None => {
+                                        force_identity_retry = true
+                                        last_err = "no_session addr=${addr}"
+                                        .None
+                                    },
+                                }
+                            } else {
+                                last_err = "unsupported_enc type=${enc_type}"
+                                .None
+                            }
+                            if dec_opt is .Some((sess, plain)) {
+                                any_ok = true
+                                let _ = try { sql_put_session(addr.clone(), sess.encode().view_of())? } catch { _ => () }
+                                let _ = try { sql_put_identity(addr.clone(), sess.remote_identity)? } catch { _ => () }
+                                if used_otk is .Some(pk_id) {
+                                    let _ = try { sql_delete_pre_key(pk_id)? } catch { _ => () }
+                                }
+                                let decoded_wm = try { sangria.codec.proto.WaMessage.decode(plain.view_of())? } catch { _ => sangria.codec.proto.WaMessage {} }
+                                if decoded_wm.sender_key_distribution_message is .Some(skdm) {
+                                    if src.is_group {
+                                        if skdm.distribution_bytes is .Some(skdb) {
+                                            let _ = try { sql_put_sender_key(src.chat.to_string(), addr.clone(), skdb.view_of())? } catch { _ => () }
+                                            if cfg.verbose {
+                                                log_tag("DBG  ", "90", "stored skdm  ${short_jid(src.chat)}  ${addr}")
+                                            }
+                                        }
+                                    }
+                                }
+                                match decoded_wm.text_content() {
+                                    .Some(txt) => {
+                                        log_tag("IN   ", "35", "${short_jid(src.sender)}  ${txt}")
+                                        if handle_bot_command(txt) is .Some(reply_text) {
+                                            let reply_msg = sangria.codec.proto.WaMessage { conversation: .Some(reply_text) }
+                                            let (msg_bytes, dsm_bytes) = sangria.client.marshal_dm_pair(src.chat.clone(), reply_msg.clone())
+                                            let r16 = try { rand_16()? } catch { _ => [1u8; 16] }
+                                            let ts_sec: u64 = (std.sys.Clock.wall().ns / 1_000_000_000i64).to_u64()
+                                            let own_user = if dev.lid.is_empty() { dev.jid.user.clone() } else { dev.lid.user.clone() }
+                                            let reply_id = sangria.client.generate_message_id(ts_sec, own_user, r16)
+                                            retry_cache.store(src.chat.to_string(), reply_id.clone(), msg_bytes.clone())
+                                            let _ = try { sql_put_retry_message(src.chat.to_string(), reply_id.clone(), msg_bytes.view_of(), ts_sec.to_i64())? } catch { _ => () }
+                                            let own_non_ad = if src.chat.server == sangria.types.HIDDEN_USER_SERVER && !dev.lid.is_empty() {
+                                                dev.lid.to_non_ad()
+                                            } else {
+                                                dev.jid.to_non_ad()
+                                            }
+                                            let sync_jids: Vec<sangria.types.Jid> = [src.chat.to_non_ad(), own_non_ad]
+                                            let req_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                                            let sid = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                                            let usync_iq = sangria.client.build_usync_devices_iq(req_id.clone(), sid, sync_jids.view_of())
+                                            pending.push(PendingEntry {
+                                                req_id,
+                                                kind: .UsyncForSend {
+                                                    msg_id: reply_id,
+                                                    to: src.chat.clone(),
+                                                    msg: reply_msg,
+                                                    msg_bytes,
+                                                    dsm_bytes,
+                                                },
+                                            })
+                                            send_node(mut conn, mut cipher, usync_iq)
+                                        }
+                                    },
+                                    .None => {
+                                        if cfg.verbose {
+                                            let kind_lbl = if decoded_wm.protocol_message is .Some(_) { "protocol" } else { "non-text" }
+                                            log_tag("DBG  ", "90", "${kind_lbl} msg  ${short_jid(src.sender)}  (${plain.len()}B)")
+                                        }
+                                    },
+                                }
+                            }
+                        }
+                    }
+                    if any_ok {
+                        send_node(mut conn, mut cipher, sangria.client.build_delivery_receipt(node, src, true))
+                    } else {
+                        let rc = bump_retry_count(mut retry_counts, src.id.clone(), last_enc_count)
+                        log_tag("RETRY", "33", "<- ${short_jid(src.sender)}  #${rc}  ${last_err}  (${short_id(src.id)})")
+                        if rc < sangria.client.MAX_RETRY_ATTEMPTS {
+                            let need_keys = rc > 1u32 || force_identity_retry
+                            let fresh_pk: Option<sangria.store.PreKeyRecord> = if need_keys {
+                                generate_and_store_prekey(true)
+                            } else {
+                                .None
+                            }
+                            let retry_node = sangria.client.build_full_retry_receipt(
+                                node, src, dev.clone(), rc, fresh_pk, force_identity_retry,
+                            )
+                            send_node(mut conn, mut cipher, retry_node)
+                        }
+                    }
+                } else if node.tag == "success" {
+                    if node.attr_jid("lid") is .Some(node_lid) {
+                        if dev.lid.is_empty() && !node_lid.is_empty() {
+                            dev.lid = node_lid
+                            let _ = try { sql_save_device(dev.clone())? } catch { _ => () }
+                            let _ = try { sql_put_lid_mapping(dev.lid.to_non_ad().to_string(), dev.jid.to_non_ad().to_string())? } catch { _ => () }
+                        }
+                    }
+                    log_tag("OK   ", "32", "connected")
+                    if !prekeys_uploaded {
+                        prekeys_uploaded = true
+                        let existing_pks = try { sql_count_pre_keys()? } catch { _ => 0i64 }
+                        if existing_pks == 0i64 {
+                            let up_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                            if build_prekey_batch_node(dev.clone(), up_id, sangria.client.WANTED_PREKEY_COUNT) is .Some(up_node) {
+                                send_node(mut conn, mut cipher, up_node)
+                                log_tag("INFO ", "36", "uploaded ${sangria.client.WANTED_PREKEY_COUNT} initial prekeys")
+                            }
+                        }
+                        let act_id = corr.register(std.sys.Clock.now() / 1_000_000u64, 30_000u64)
+                        send_node(mut conn, mut cipher, build_passive_active_node(act_id))
+                        send_node(mut conn, mut cipher, build_available_presence())
+                        if cfg.verbose {
+                            log_tag("DBG  ", "90", "sent active status and available presence")
+                        }
+                    }
+                } else if node.tag == "ack" {
+                    if node.attr_text("error") is .Some(err_code) {
+                        let ack_id = short_id(node.attr_text("id") ?? "")
+                        let ack_from = short_jid(node.attr_jid("from") ?? sangria.types.Jid.empty())
+                        log_tag("ERR  ", "31", "ack error=${err_code}  ${ack_from}  (${ack_id})")
+                    } else if cfg.verbose {
+                        log_tag("DBG  ", "90", summarize_node(node))
+                    }
+                } else if node.tag == "stream:error" {
+                    if node.attr_str("code") == .Some("515") {
+                        log_tag("WARN ", "33", "stream 515 restart requested, reconnecting")
+                        restart_requested = true
+                    } else {
+                        log_tag("ERR  ", "31", summarize_node(node))
+                    }
+                    running = false
+                } else if cfg.verbose {
+                    log_tag("DBG  ", "90", summarize_node(node))
+                }
+            }
+        }
+        if restart_requested { 2u8 } else { 0u8 }
+    }
+    } catch {
+        _ => {
+            log_tag("ERR  ", "31", "failed to open ${cfg.db_path}")
+            1u8
+        },
+    }
+}
+
+pub fn run_bot(cfg: BotConfig) -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, tls.Tls } {
+    let attempts: u32 = 0u32
+    loop {
+        let code = run_session(cfg.clone())
+        if code != 2u8 {
+            return code
+        }
+        attempts = attempts + 1u32
+        if attempts >= 5u32 {
+            log_tag("ERR  ", "31", "too many 515 reconnect attempts")
+            return 1u8
+        }
+    }
+}

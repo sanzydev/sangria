@@ -1,0 +1,297 @@
+namespace sangria.client
+
+pub const PAIR_CODE_ALPHABET: str = "123456789ABCDEFGHJKLMNPQRSTVWXYZ"
+pub const MEDIA_HMAC_LEN: u64 = 10u64
+
+@derive(Eq, Show, Copy)
+pub enum IqState {
+    Pending,
+    Resolved,
+    TimedOut,
+    Cancelled,
+}
+
+@derive(Eq, Show)
+pub struct IqWaiter {
+    pub id: str
+    pub deadline_ms: u64
+    pub state: IqState
+}
+
+@derive(Eq, Show)
+pub struct IqCorrelator {
+    pub next_seq: u64 = 1u64
+    pub waiters: Vec<IqWaiter> = []
+}
+
+pub fn IqCorrelator.new() -> IqCorrelator {
+    IqCorrelator {}
+}
+
+pub fn IqCorrelator.register(mut c: IqCorrelator, now_ms: u64, timeout_ms: u64) -> str {
+    let seq = c.next_seq
+    c.next_seq = c.next_seq + 1u64
+    let id = "sg-${seq}"
+    c.waiters.push(IqWaiter { id: id.clone(), deadline_ms: now_ms + timeout_ms, state: .Pending })
+    id
+}
+
+pub fn IqCorrelator.resolve(mut c: IqCorrelator, id: str) -> bool {
+    for i in 0u64..c.waiters.len() {
+        if c.waiters[i].id == id && c.waiters[i].state is .Pending {
+            c.waiters[i].state = .Resolved
+            return true
+        }
+    }
+    false
+}
+
+pub fn IqCorrelator.expire_timeouts(mut c: IqCorrelator, now_ms: u64) -> u64 {
+    let count: u64 = 0u64
+    for i in 0u64..c.waiters.len() {
+        if c.waiters[i].state is .Pending && now_ms >= c.waiters[i].deadline_ms {
+            c.waiters[i].state = .TimedOut
+            count = count + 1u64
+        }
+    }
+    count
+}
+
+pub fn IqCorrelator.cancel_all(mut c: IqCorrelator) -> u64 {
+    let count: u64 = 0u64
+    for i in 0u64..c.waiters.len() {
+        if c.waiters[i].state is .Pending {
+            c.waiters[i].state = .Cancelled
+            count = count + 1u64
+        }
+    }
+    count
+}
+
+pub fn IqCorrelator.pending_count(c: IqCorrelator) -> u64 {
+    let count: u64 = 0u64
+    for w in c.waiters {
+        if w.state is .Pending {
+            count = count + 1u64
+        }
+    }
+    count
+}
+
+pub fn encode_pair_code(entropy: [u8; 5]) -> str {
+    let acc: u64 = (entropy[0].to_u64() << 32u64)
+        | (entropy[1].to_u64() << 24u64)
+        | (entropy[2].to_u64() << 16u64)
+        | (entropy[3].to_u64() << 8u64)
+        | entropy[4].to_u64()
+    let raw: Vec<u8> = Vec.with_capacity<u8>(8u64)
+    let i: u64 = 8u64
+    while i > 0u64 {
+        i = i - 1u64
+        let idx = (acc >> (i * 5u64)) & 31u64
+        raw.push(PAIR_CODE_ALPHABET.byte(idx))
+    }
+    try {
+        std.bytes.Bytes.from_vec(move raw).to_str()?
+    } catch {
+        _ => "",
+    }
+}
+
+pub fn build_login_payload(jid: sangria.types.Jid, session_id: i32) -> sangria.codec.proto.ClientPayload {
+    let version = "${sangria.transport.noise.WA_VERSION_PRIMARY}.${sangria.transport.noise.WA_VERSION_SECONDARY}.${sangria.transport.noise.WA_VERSION_TERTIARY}"
+    let username: u64 = std.num.parse_u64(jid.user) ?? 0u64
+    sangria.codec.proto.ClientPayload {
+        username: .Some(username),
+        passive: .Some(true),
+        user_agent: .Some(sangria.codec.proto.UserAgent {
+            platform: .Some(14i32),
+            app_version: .Some(sangria.codec.proto.AppVersion {
+                primary: .Some(sangria.transport.noise.WA_VERSION_PRIMARY),
+                secondary: .Some(sangria.transport.noise.WA_VERSION_SECONDARY),
+                tertiary: .Some(sangria.transport.noise.WA_VERSION_TERTIARY),
+            }),
+            mcc: .Some("000"),
+            mnc: .Some("000"),
+            os_version: .Some("0.1"),
+            manufacturer: .Some(""),
+            device: .Some("Desktop"),
+            os_build_number: .Some("0.1"),
+            release_channel: .Some(0i32),
+            locale_language: .Some("en"),
+            locale_country: .Some("US"),
+        }),
+        web_info: .Some(sangria.codec.proto.WebInfo {
+            version: .Some(version),
+            web_sub_platform: .Some(0i32),
+        }),
+        session_id: .Some(session_id),
+        short_connect: .Some(true),
+        connect_type: .Some(1i32),
+        connect_reason: .Some(1i32),
+        device: .Some(jid.device.to_u32()),
+        pull: .Some(true),
+        lid_db_migrated: .Some(true),
+    }
+}
+
+pub fn build_text_message_node(
+    to: sangria.types.Jid,
+    msg_id: str,
+    enc_type: str,
+    ciphertext: Vec<u8>,
+) -> sangria.codec.binary.Node {
+    let enc_node = sangria.codec.binary.Node {
+        tag: "enc",
+        attrs: [
+            sangria.codec.binary.Attr { key: "v", value: .Text("2") },
+            sangria.codec.binary.Attr { key: "type", value: .Text(enc_type.clone()) },
+        ],
+        content: .Bytes(ciphertext.clone()),
+    }
+    let to_node = sangria.codec.binary.Node {
+        tag: "to",
+        attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(to.clone()) }],
+        content: .Children([enc_node]),
+    }
+    let participants = sangria.codec.binary.Node {
+        tag: "participants",
+        content: .Children([to_node]),
+    }
+    sangria.codec.binary.Node {
+        tag: "message",
+        attrs: [
+            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+            sangria.codec.binary.Attr { key: "type", value: .Text("text") },
+        ],
+        content: .Children([participants]),
+    }
+}
+
+pub fn build_receipt_node(
+    to: sangria.types.Jid,
+    msg_id: str,
+    receipt_type: str,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+    ]
+    if receipt_type.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "type", value: .Text(receipt_type.clone()) })
+    }
+    sangria.codec.binary.Node { tag: "receipt", attrs, content: .Empty }
+}
+
+pub fn build_retry_receipt_node(
+    to: sangria.types.Jid,
+    msg_id: str,
+    retry_count: u32,
+    reg_id_be: [u8; 4],
+) -> sangria.codec.binary.Node {
+    let retry_node = sangria.codec.binary.Node {
+        tag: "retry",
+        attrs: [
+            sangria.codec.binary.Attr { key: "v", value: .Text("1") },
+            sangria.codec.binary.Attr { key: "count", value: .Uint(retry_count.to_u64()) },
+            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+        ],
+        content: .Empty,
+    }
+    let reg_node = sangria.codec.binary.Node {
+        tag: "registration",
+        attrs: [],
+        content: .Bytes(reg_id_be[0u64..4u64].to_vec()),
+    }
+    sangria.codec.binary.Node {
+        tag: "receipt",
+        attrs: [
+            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+            sangria.codec.binary.Attr { key: "type", value: .Text("retry") },
+        ],
+        content: .Children([retry_node, reg_node]),
+    }
+}
+
+@derive(Eq, Show)
+pub struct MediaKeys {
+    pub iv: [u8; 16]
+    pub cipher_key: [u8; 32]
+    pub mac_key: [u8; 32]
+}
+
+@derive(Eq, Show)
+pub enum MediaError {
+    InvalidMac,
+    InvalidLength,
+    CryptoFailed,
+}
+
+pub fn derive_media_keys(media_key: [u8; 32], info: str) -> MediaKeys fails { MediaError } {
+    let empty: [u8; 0] = []
+    let info_bytes = std.bytes.of_str(info)
+    let okm = try {
+        sangria.crypto.hkdf_sha256(media_key[0u64..32u64], empty[0u64..0u64], info_bytes.view_of(), 112u64)?
+    } catch {
+        _ => fail MediaError.CryptoFailed,
+    }
+    let iv = [0u8; 16]
+    let cipher_key = [0u8; 32]
+    let mac_key = [0u8; 32]
+    for i in 0u64..16u64 { iv[i] = okm[i] }
+    for i in 0u64..32u64 { cipher_key[i] = okm[16u64 + i] }
+    for i in 0u64..32u64 { mac_key[i] = okm[48u64 + i] }
+    MediaKeys { iv, cipher_key, mac_key }
+}
+
+pub fn encrypt_media(media_key: [u8; 32], info: str, plaintext: [u8]) -> Vec<u8> fails { MediaError } {
+    let keys = derive_media_keys(media_key, info)?
+    let ct = try {
+        sangria.crypto.aes_256_cbc_encrypt(keys.cipher_key, keys.iv, plaintext)?
+    } catch {
+        _ => fail MediaError.CryptoFailed,
+    }
+    let mac_input = Vec.with_capacity<u8>(16u64 + ct.len())
+    mac_input.push_bytes(keys.iv[0u64..16u64])
+    mac_input.push_bytes(ct.view_of())
+    let full_mac = sangria.crypto.hmac_sha256(keys.mac_key[0u64..32u64], mac_input.view_of())
+    ct.push_bytes(full_mac[0u64..MEDIA_HMAC_LEN])
+    ct
+}
+
+pub fn decrypt_media(media_key: [u8; 32], info: str, payload: [u8]) -> Vec<u8> fails { MediaError } {
+    if payload.len <= MEDIA_HMAC_LEN {
+        fail MediaError.InvalidLength
+    }
+    let keys = derive_media_keys(media_key, info)?
+    let ct_len = payload.len - MEDIA_HMAC_LEN
+    let ct = payload[0u64..ct_len]
+    let tag = payload[ct_len..payload.len]
+    let mac_input = Vec.with_capacity<u8>(16u64 + ct.len)
+    mac_input.push_bytes(keys.iv[0u64..16u64])
+    mac_input.push_bytes(ct)
+    let full_mac = sangria.crypto.hmac_sha256(keys.mac_key[0u64..32u64], mac_input.view_of())
+    let diff: u8 = 0u8
+    for i in 0u64..MEDIA_HMAC_LEN {
+        diff = diff | (full_mac[i] ^ tag[i])
+    }
+    if diff != 0u8 {
+        fail MediaError.InvalidMac
+    }
+    try {
+        sangria.crypto.aes_256_cbc_decrypt(keys.cipher_key, keys.iv, ct)?
+    } catch {
+        _ => fail MediaError.CryptoFailed,
+    }
+}
+
+pub fn handle_echo_event(event: sangria.types.Event) -> Option<(sangria.types.Jid, str)> {
+    if event is .Message(msg) {
+        if !msg.is_from_me && msg.text == "ping" {
+            return .Some((msg.chat.clone(), "pong"))
+        }
+    }
+    .None
+}

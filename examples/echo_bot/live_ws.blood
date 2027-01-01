@@ -1,0 +1,67 @@
+namespace echo_bot
+
+pub fn connect_whatsapp_ws() -> http.WsConn
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots, http.HostLookup, tls.Tls }
+    fails { sangria.transport.ws.TransportError } {
+    let headers: [(str, str)] = [
+        ("Origin", sangria.transport.noise.WS_ORIGIN),
+        ("Cache-Control", "no-cache"),
+        ("Pragma", "no-cache"),
+    ]
+    let config = http.WsDialConfig {
+        allow_insecure: false,
+        allow_private_ips: false,
+        connect_timeout_ms: sangria.transport.noise.HANDSHAKE_TIMEOUT_MS,
+    }
+    try {
+        http.WsConn.connect(
+            sangria.transport.noise.WS_URL,
+            headers,
+            .None,
+            config,
+        )?
+    } catch {
+        _ => fail sangria.transport.ws.TransportError.DialFailed { detail: "ws_connect_failed" },
+    }
+}
+
+pub fn ws_send_binary(mut conn: http.WsConn, data: [u8])
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls }
+    fails { sangria.transport.ws.TransportError } {
+    let deadline = http.read_deadline(std.sys.Clock.now(), sangria.transport.noise.HANDSHAKE_TIMEOUT_MS)
+    try {
+        conn.send_binary(data, deadline)?
+    } catch {
+        _ => fail sangria.transport.ws.TransportError.IoFailed { detail: "ws_send_failed" },
+    }
+}
+
+pub fn ws_recv_binary(mut conn: http.WsConn, timeout_ms: u64) -> Option<Vec<u8>>
+    needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, tls.Tls }
+    fails { sangria.transport.ws.TransportError } {
+    loop {
+        let deadline = http.read_deadline(std.sys.Clock.now(), timeout_ms)
+        let ev = try {
+            conn.next_event(deadline)?
+        } catch {
+            http.WsConnError.Transport(http.FetchError.Timeout { .. }) => return .None,
+            _ => fail sangria.transport.ws.TransportError.IoFailed { detail: "ws_recv_failed" },
+        }
+        match move ev {
+            .Some(.Message(.Binary(bytes))) => break .Some(bytes),
+            .Some(.Closed(_)) => fail sangria.transport.ws.TransportError.Closed,
+            .None => return .None,
+            _ => continue,
+        }
+    }
+}
+
+pub layer WaDns: http.HostLookup needs { std.sys.Dns } {
+    fn resolve(host: str) -> Vec<str> fails { http.FetchError } {
+        try {
+            std.sys.Dns.resolve(host)?
+        } catch {
+            _ => fail http.FetchError.NoAddress { host: host.clone() },
+        }
+    }
+}

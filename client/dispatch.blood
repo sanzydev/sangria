@@ -1,0 +1,353 @@
+namespace sangria.client
+
+pub const RETRY_CACHE_CAPACITY: u64 = 256u64
+pub const MAX_RETRY_ATTEMPTS: u32 = 5u32
+
+priv fn disp_u32_be(v: u32) -> [u8; 4] {
+    [
+        ((v >> 24u32) & 0xffu32).to_u8(),
+        ((v >> 16u32) & 0xffu32).to_u8(),
+        ((v >> 8u32) & 0xffu32).to_u8(),
+        (v & 0xffu32).to_u8(),
+    ]
+}
+
+priv fn disp_normalize_server(j: sangria.types.Jid) -> sangria.types.Jid {
+    if j.server == sangria.types.HOSTED_SERVER {
+        return sangria.types.Jid {
+            user: j.user.clone(),
+            raw_agent: j.raw_agent,
+            device: j.device,
+            integrator: j.integrator,
+            server: sangria.types.DEFAULT_USER_SERVER.clone(),
+        }
+    }
+    if j.server == sangria.types.HOSTED_LID_SERVER {
+        return sangria.types.Jid {
+            user: j.user.clone(),
+            raw_agent: j.raw_agent,
+            device: j.device,
+            integrator: j.integrator,
+            server: sangria.types.HIDDEN_USER_SERVER.clone(),
+        }
+    }
+    j.clone()
+}
+
+@derive(Eq, Show)
+pub struct MessageSource {
+    pub id: str
+    pub chat: sangria.types.Jid
+    pub sender: sangria.types.Jid
+    pub sender_alt: sangria.types.Jid = sangria.types.Jid.empty()
+    pub recipient_alt: sangria.types.Jid = sangria.types.Jid.empty()
+    pub is_from_me: bool = false
+    pub is_group: bool = false
+    pub addressing_mode: str = ""
+    pub category: str = ""
+    pub msg_type: str = ""
+    pub push_name: str = ""
+    pub timestamp: u64 = 0u64
+}
+
+pub fn parse_message_source(
+    node: sangria.codec.binary.Node,
+    own_user: str,
+    own_lid_user: str,
+) -> MessageSource {
+    let raw_from = node.attr_jid("from") ?? sangria.types.Jid.empty()
+    let addressing_mode = node.attr_text("addressing_mode") ?? ""
+    let is_group = false
+    let is_from_me = false
+    let chat = sangria.types.Jid.empty()
+    let sender = sangria.types.Jid.empty()
+    let sender_alt = sangria.types.Jid.empty()
+    let recipient_alt = sangria.types.Jid.empty()
+    if raw_from.server == sangria.types.GROUP_SERVER || raw_from.server == sangria.types.BROADCAST_SERVER {
+        is_group = true
+        chat = raw_from.clone()
+        sender = node.attr_jid("participant") ?? sangria.types.Jid.empty()
+        sender_alt = node.attr_jid("participant_pn") ?? sangria.types.Jid.empty()
+        if sender_alt.is_empty() && addressing_mode != "lid" {
+            sender_alt = node.attr_jid("participant_lid") ?? sangria.types.Jid.empty()
+        }
+        if sender.user == own_user || (own_lid_user.len() > 0u64 && sender.user == own_lid_user) {
+            is_from_me = true
+        }
+    } else if raw_from.server == sangria.types.NEWSLETTER_SERVER {
+        chat = raw_from.clone()
+        sender = raw_from
+    } else if raw_from.user == own_user || (own_lid_user.len() > 0u64 && raw_from.user == own_lid_user) {
+        let norm_from = disp_normalize_server(raw_from)
+        is_from_me = true
+        sender = norm_from.clone()
+        chat = match node.attr_jid("recipient") {
+            .Some(r) => r,
+            .None => norm_from.to_non_ad(),
+        }
+        if chat.server == sangria.types.HIDDEN_USER_SERVER || chat.server == sangria.types.HOSTED_LID_SERVER {
+            recipient_alt = node.attr_jid("peer_recipient_pn") ?? sangria.types.Jid.empty()
+        } else {
+            recipient_alt = node.attr_jid("peer_recipient_lid") ?? sangria.types.Jid.empty()
+        }
+    } else {
+        let norm_from = disp_normalize_server(raw_from)
+        chat = norm_from.to_non_ad()
+        sender = norm_from.clone()
+        if sender.server == sangria.types.HIDDEN_USER_SERVER || chat.server == sangria.types.HOSTED_LID_SERVER {
+            sender_alt = node.attr_jid("sender_pn") ?? sangria.types.Jid.empty()
+        } else {
+            sender_alt = node.attr_jid("sender_lid") ?? sangria.types.Jid.empty()
+        }
+    }
+    if !sender_alt.is_empty() && sender_alt.device == 0u16 {
+        sender_alt.device = sender.device
+    }
+    MessageSource {
+        id: node.attr_text("id") ?? "",
+        chat,
+        sender,
+        sender_alt,
+        recipient_alt,
+        is_from_me,
+        is_group,
+        addressing_mode,
+        category: node.attr_text("category") ?? "",
+        msg_type: node.attr_text("type") ?? "",
+        push_name: node.attr_text("notify") ?? "",
+        timestamp: node.attr_u64("t") ?? 0u64,
+    }
+}
+
+pub fn build_stanza_ack(node: sangria.codec.binary.Node) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "class", value: .Text(node.tag.clone()) },
+        sangria.codec.binary.Attr { key: "id", value: .Text(node.attr_text("id") ?? "") },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(node.attr_jid("from") ?? sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+    ]
+    if node.attr_jid("participant") is .Some(pj) {
+        attrs.push(sangria.codec.binary.Attr { key: "participant", value: .Jid(pj) })
+    }
+    if node.attr_jid("recipient") is .Some(rj) {
+        attrs.push(sangria.codec.binary.Attr { key: "recipient", value: .Jid(rj) })
+    }
+    if node.tag != "message" {
+        if node.attr_text("type") is .Some(st) {
+            if st.len() > 0u64 {
+                attrs.push(sangria.codec.binary.Attr { key: "type", value: .Text(st) })
+            }
+        }
+    }
+    sangria.codec.binary.Node { tag: "ack", attrs }
+}
+
+pub fn build_delivery_receipt(
+    node: sangria.codec.binary.Node,
+    src: MessageSource,
+    active: bool,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(src.id.clone()) },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(node.attr_jid("from") ?? src.chat.clone()) },
+    ]
+    if node.attr_jid("recipient") is .Some(rj) {
+        attrs.push(sangria.codec.binary.Attr { key: "recipient", value: .Jid(rj) })
+    }
+    if node.attr_jid("participant") is .Some(pj) {
+        attrs.push(sangria.codec.binary.Attr { key: "participant", value: .Jid(pj) })
+    }
+    if src.is_from_me {
+        let rt = if src.msg_type == "peer_msg" { "peer_msg" } else { "sender" }
+        attrs.push(sangria.codec.binary.Attr { key: "type", value: .Text(rt.clone()) })
+    } else if !active {
+        attrs.push(sangria.codec.binary.Attr { key: "type", value: .Text("inactive") })
+    }
+    sangria.codec.binary.Node { tag: "receipt", attrs }
+}
+
+pub fn build_full_retry_receipt(
+    node: sangria.codec.binary.Node,
+    src: MessageSource,
+    dev: sangria.types.DeviceRecord,
+    retry_count: u32,
+    fresh_prekey: Option<sangria.store.PreKeyRecord>,
+    force_include_identity: bool,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(src.id.clone()) },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(node.attr_jid("from") ?? src.chat.clone()) },
+        sangria.codec.binary.Attr { key: "type", value: .Text("retry") },
+    ]
+    if node.attr_jid("recipient") is .Some(rj) {
+        attrs.push(sangria.codec.binary.Attr { key: "recipient", value: .Jid(rj) })
+    }
+    if node.attr_jid("participant") is .Some(pj) {
+        attrs.push(sangria.codec.binary.Attr { key: "participant", value: .Jid(pj) })
+    }
+    if src.msg_type == "peer_msg" && src.is_from_me {
+        attrs.push(sangria.codec.binary.Attr { key: "category", value: .Text("peer") })
+    }
+    let retry_attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "count", value: .Uint(retry_count.to_u64()) },
+        sangria.codec.binary.Attr { key: "id", value: .Text(src.id.clone()) },
+        sangria.codec.binary.Attr { key: "v", value: .Text("1") },
+    ]
+    if src.timestamp > 0u64 {
+        retry_attrs.push(sangria.codec.binary.Attr { key: "t", value: .Text("${src.timestamp}") })
+    }
+    let reg_be = disp_u32_be(dev.registration_id)
+    let content: Vec<sangria.codec.binary.Node> = [
+        sangria.codec.binary.Node { tag: "retry", attrs: retry_attrs },
+        sangria.codec.binary.Node { tag: "registration", content: .Bytes(reg_be[0u64..4u64].to_vec()) },
+    ]
+    if retry_count > 1u32 || force_include_identity {
+        if fresh_prekey is .Some(pk) {
+            let djb: [u8; 1] = [sangria.signal.DJB_KEY_TYPE]
+            let key_children: Vec<sangria.codec.binary.Node> = [
+                sangria.codec.binary.Node { tag: "type", content: .Bytes(djb[0u64..1u64].to_vec()) },
+                sangria.codec.binary.Node { tag: "identity", content: .Bytes(dev.identity_pub[0u64..32u64].to_vec()) },
+                build_prekey_entry_node(pk.key_id, pk.pub_key, .None),
+                build_prekey_entry_node(dev.signed_pre_key_id, dev.signed_pre_key_pub, .Some(dev.signed_pre_key_sig)),
+                build_device_identity_node(dev),
+            ]
+            content.push(sangria.codec.binary.Node {
+                tag: "keys",
+                content: .Children(key_children),
+            })
+        }
+    }
+    sangria.codec.binary.Node { tag: "receipt", attrs, content: .Children(content) }
+}
+
+pub struct IncomingRetry {
+    pub msg_id: str
+    pub timestamp: u64
+    pub count: u32
+    pub chat: sangria.types.Jid
+    pub sender: sangria.types.Jid
+    pub is_group: bool
+    pub is_from_me: bool
+    pub bundle: Option<sangria.signal.PreKeyBundle>
+}
+
+pub fn parse_retry_receipt(
+    node: sangria.codec.binary.Node,
+    own_user: str,
+    own_lid_user: str,
+) -> Option<IncomingRetry> {
+    let .Some(retry_node) = node.child_by_tag("retry") else { return .None }
+    let src = parse_message_source(node.clone(), own_user, own_lid_user)
+    let msg_id = retry_node.attr_text("id") ?? src.id.clone()
+    let timestamp = retry_node.attr_u64("t") ?? src.timestamp
+    let count = (retry_node.attr_u64("count") ?? 1u64).to_u32()
+    let bundle: Option<sangria.signal.PreKeyBundle> = if node.child_by_tag("keys") is .Some(_) {
+        try { .Some(parse_prekey_bundle_node(src.sender.device.to_u32(), node)?) } catch { _ => .None }
+    } else {
+        .None
+    }
+    .Some(IncomingRetry {
+        msg_id,
+        timestamp,
+        count,
+        chat: src.chat,
+        sender: src.sender,
+        is_group: src.is_group,
+        is_from_me: src.is_from_me,
+        bundle,
+    })
+}
+
+pub fn build_retry_resend_stanza(
+    receipt_node: sangria.codec.binary.Node,
+    retry: IncomingRetry,
+    enc_node: sangria.codec.binary.Node,
+    msg_type: str,
+    dev: sangria.types.DeviceRecord,
+    include_identity: bool,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "to", value: .Jid(receipt_node.attr_jid("from") ?? retry.sender.clone()) },
+        sangria.codec.binary.Attr { key: "type", value: .Text(msg_type.clone()) },
+        sangria.codec.binary.Attr { key: "id", value: .Text(retry.msg_id.clone()) },
+        sangria.codec.binary.Attr { key: "t", value: .Text("${retry.timestamp}") },
+    ]
+    if !retry.is_group {
+        attrs.push(sangria.codec.binary.Attr { key: "device_fanout", value: .Text("false") })
+    }
+    if receipt_node.attr_jid("participant") is .Some(pj) {
+        attrs.push(sangria.codec.binary.Attr { key: "participant", value: .Jid(pj) })
+    }
+    if receipt_node.attr_jid("recipient") is .Some(rj) {
+        attrs.push(sangria.codec.binary.Attr { key: "recipient", value: .Jid(rj) })
+    }
+    if receipt_node.attr_text("edit") is .Some(ed) {
+        attrs.push(sangria.codec.binary.Attr { key: "edit", value: .Text(ed) })
+    }
+    let content: Vec<sangria.codec.binary.Node> = [enc_node.clone()]
+    if include_identity {
+        content.push(build_device_identity_node(dev))
+    }
+    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+}
+
+pub struct RetryCacheEntry {
+    pub chat: str
+    pub msg_id: str
+    pub payload: Vec<u8>
+}
+
+pub struct RetryCache {
+    pub entries: Vec<RetryCacheEntry> = []
+    pub cursor: u64 = 0u64
+}
+
+pub fn RetryCache.new() -> RetryCache {
+    RetryCache {}
+}
+
+pub fn RetryCache.store(mut c: RetryCache, chat: str, msg_id: str, payload: Vec<u8>) {
+    for e in mut c.entries {
+        if e.chat == chat && e.msg_id == msg_id {
+            e.payload = payload.clone()
+            return
+        }
+    }
+    if c.entries.len() < RETRY_CACHE_CAPACITY {
+        c.entries.push(RetryCacheEntry { chat: chat.clone(), msg_id: msg_id.clone(), payload: payload.clone() })
+        return
+    }
+    c.entries[c.cursor] = RetryCacheEntry { chat: chat.clone(), msg_id: msg_id.clone(), payload: payload.clone() }
+    c.cursor = (c.cursor + 1u64) % RETRY_CACHE_CAPACITY
+}
+
+pub fn RetryCache.find(c: RetryCache, chat: str, msg_id: str) -> Option<Vec<u8>> {
+    for e in c.entries {
+        if e.chat == chat && e.msg_id == msg_id {
+            return .Some(e.payload.clone())
+        }
+    }
+    .None
+}
+
+@derive(Eq, Show)
+pub enum EncryptNotice {
+    LowPreKeys { count: u32 },
+    IdentityChanged { from: sangria.types.Jid },
+    Other,
+}
+
+pub fn parse_encrypt_notification(node: sangria.codec.binary.Node) -> EncryptNotice {
+    let from = node.attr_jid("from") ?? sangria.types.Jid.empty()
+    if from.user.len() == 0u64 && from.server == sangria.types.DEFAULT_USER_SERVER {
+        if node.child_by_tag("count") is .Some(cnt) {
+            if cnt.attr_u64("value") is .Some(v) {
+                return .LowPreKeys { count: v.to_u32() }
+            }
+        }
+        return .Other
+    }
+    if node.child_by_tag("identity") is .Some(_) {
+        return .IdentityChanged { from }
+    }
+    .Other
+}

@@ -1,0 +1,648 @@
+namespace sangria.codec.binary
+
+@derive(Eq, Show, Copy)
+pub enum BinaryError {
+    UnexpectedEof,
+    InvalidNode,
+    InvalidToken { token: u8 },
+    InvalidJIDType,
+    NonStringKey,
+    InvalidPackedValue,
+    InvalidUtf8,
+    LengthOverflow,
+    DecompressFailed,
+    DepthLimit,
+}
+
+@derive(Eq, Show)
+pub enum AttrValue {
+    Text(str),
+    Jid(sangria.types.Jid),
+    Int(i64),
+    Uint(u64),
+    Bool(bool),
+    Bytes(Vec<u8>),
+}
+
+@derive(Eq, Show)
+pub struct Attr {
+    pub key: str
+    pub value: AttrValue
+}
+
+@derive(Eq, Show)
+pub enum NodeContent {
+    Empty,
+    Bytes(Vec<u8>),
+    Text(str),
+    Children(Vec<Node>),
+}
+
+@derive(Eq, Show)
+pub struct Node {
+    pub tag: str
+    pub attrs: Vec<Attr> = []
+    pub content: NodeContent = .Empty
+}
+
+pub fn Node.new(tag: str) -> Node {
+    Node { tag: tag.clone() }
+}
+
+pub fn Node.attr_str(n: Node, key: str) -> Option<view str> {
+    for a in n.attrs {
+        if a.key == key {
+            if a.value is .Text(s) {
+                return .Some(s)
+            }
+            return .None
+        }
+    }
+    .None
+}
+
+pub fn Node.attr_jid(n: Node, key: str) -> Option<sangria.types.Jid> {
+    for a in n.attrs {
+        if a.key == key {
+            if a.value is .Jid(j) {
+                return .Some(j.clone())
+            }
+            return .None
+        }
+    }
+    .None
+}
+
+pub fn Node.child_by_tag(n: Node, tag: str) -> Option<view Node> {
+    if n.content is .Children(items) {
+        for c in items {
+            if c.tag == tag {
+                return .Some(c)
+            }
+        }
+    }
+    .None
+}
+
+pub fn Node.children_by_tag(n: Node, tag: str) -> Vec<Node> {
+    let out: Vec<Node> = []
+    if n.content is .Children(items) {
+        for c in items {
+            if c.tag == tag {
+                out.push(c.clone())
+            }
+        }
+    }
+    out
+}
+
+pub fn Node.attr_text(n: Node, key: str) -> Option<str> {
+    for a in n.attrs {
+        if a.key == key {
+            return match a.value {
+                .Text(s) => .Some(s.clone()),
+                .Jid(j) => .Some(j.to_string()),
+                .Uint(v) => .Some("${v}"),
+                .Int(v) => .Some("${v}"),
+                .Bool(b) => .Some(if b { "true" } else { "false" }),
+                .Bytes(_) => .None,
+            }
+        }
+    }
+    .None
+}
+
+pub fn Node.attr_u64(n: Node, key: str) -> Option<u64> {
+    for a in n.attrs {
+        if a.key == key {
+            return match a.value {
+                .Uint(v) => .Some(v),
+                .Int(v) => if v >= 0i64 { .Some(v.to_u64()) } else { .None },
+                .Text(s) => try { .Some(std.num.parse_u64(s)?) } catch { _ => .None },
+                _ => .None,
+            }
+        }
+    }
+    .None
+}
+
+pub fn Node.attr_bool(n: Node, key: str) -> bool {
+    for a in n.attrs {
+        if a.key == key {
+            return match a.value {
+                .Bool(b) => b,
+                .Text(s) => s == "true" || s == "1",
+                .Uint(v) => v != 0u64,
+                .Int(v) => v != 0i64,
+                _ => false,
+            }
+        }
+    }
+    false
+}
+
+pub fn Node.content_bytes(n: Node) -> Option<Vec<u8>> {
+    match n.content {
+        .Bytes(b) => .Some(b.clone()),
+        .Text(s) => .Some(std.bytes.of_str(s)),
+        _ => .None,
+    }
+}
+
+pub fn unpack_binary_frame(data: [u8], max_out: u64) -> Vec<u8> fails { BinaryError } {
+    if data.len == 0u64 {
+        fail BinaryError.UnexpectedEof
+    }
+    let flags = data[0]
+    let payload = data[1u64..data.len]
+    if (flags & 2u8) != 0u8 {
+        let opts = std.compress.deflate.Options { max_out }
+        try {
+            std.compress.deflate.inflate_zlib(payload, opts)?
+        } catch {
+            _ => fail BinaryError.DecompressFailed,
+        }
+    } else {
+        payload.to_vec()
+    }
+}
+
+priv fn validate_nibble(s: str) -> bool {
+    let n = s.len()
+    if n > PACKED_MAX {
+        return false
+    }
+    for i in 0u64..n {
+        let c = s.byte(i)
+        let is_digit = c >= 48u8 && c <= 57u8
+        if !is_digit && c != 45u8 && c != 46u8 {
+            return false
+        }
+    }
+    true
+}
+
+priv fn validate_hex(s: str) -> bool {
+    let n = s.len()
+    if n > PACKED_MAX {
+        return false
+    }
+    for i in 0u64..n {
+        let c = s.byte(i)
+        let is_digit = c >= 48u8 && c <= 57u8
+        let is_hex = c >= 65u8 && c <= 70u8
+        if !is_digit && !is_hex {
+            return false
+        }
+    }
+    true
+}
+
+priv fn pack_nibble(c: u8) -> u8 {
+    if c == 45u8 { return 10u8 }
+    if c == 46u8 { return 11u8 }
+    if c == 0u8 { return 15u8 }
+    c - 48u8
+}
+
+priv fn pack_hex(c: u8) -> u8 {
+    if c >= 48u8 && c <= 57u8 { return c - 48u8 }
+    if c >= 65u8 && c <= 70u8 { return 10u8 + c - 65u8 }
+    15u8
+}
+
+priv fn write_byte_length(mut out: Vec<u8>, length: u64) fails { BinaryError } {
+    if length < 256u64 {
+        out.push(BINARY_8)
+        out.push(length.to_u8())
+    } else if length < 1_048_576u64 {
+        out.push(BINARY_20)
+        out.push(((length >> 16u64) & 0x0fu64).to_u8())
+        out.push(((length >> 8u64) & 0xffu64).to_u8())
+        out.push((length & 0xffu64).to_u8())
+    } else if length < 2_147_483_647u64 {
+        out.push(BINARY_32)
+        out.push(((length >> 24u64) & 0xffu64).to_u8())
+        out.push(((length >> 16u64) & 0xffu64).to_u8())
+        out.push(((length >> 8u64) & 0xffu64).to_u8())
+        out.push((length & 0xffu64).to_u8())
+    } else {
+        fail BinaryError.LengthOverflow
+    }
+}
+
+priv fn write_list_start(mut out: Vec<u8>, size: u64) fails { BinaryError } {
+    if size == 0u64 {
+        out.push(LIST_EMPTY)
+    } else if size < 256u64 {
+        out.push(LIST_8)
+        out.push(size.to_u8())
+    } else if size < 65536u64 {
+        out.push(LIST_16)
+        out.push(((size >> 8u64) & 0xffu64).to_u8())
+        out.push((size & 0xffu64).to_u8())
+    } else {
+        fail BinaryError.LengthOverflow
+    }
+}
+
+priv fn write_packed(mut out: Vec<u8>, s: str, tag: u8) {
+    out.push(tag)
+    let n = s.len()
+    let rounded = (n + 1u64) / 2u64
+    let hdr = if (n % 2u64) != 0u64 { rounded.to_u8() | 128u8 } else { rounded.to_u8() }
+    out.push(hdr)
+    let pairs = n / 2u64
+    for i in 0u64..pairs {
+        let a = s.byte(i * 2u64)
+        let b = s.byte(i * 2u64 + 1u64)
+        let hi = if tag == NIBBLE_8 { pack_nibble(a) } else { pack_hex(a) }
+        let lo = if tag == NIBBLE_8 { pack_nibble(b) } else { pack_hex(b) }
+        out.push((hi << 4u8) | lo)
+    }
+    if (n % 2u64) != 0u64 {
+        let a = s.byte(n - 1u64)
+        let hi = if tag == NIBBLE_8 { pack_nibble(a) } else { pack_hex(a) }
+        out.push((hi << 4u8) | 15u8)
+    }
+}
+
+priv fn write_string(mut out: Vec<u8>, s: str) fails { BinaryError } {
+    if index_of_single_token(s) is .Some(idx) {
+        out.push(idx)
+        return
+    }
+    if index_of_double_token(s) is .Some((d, idx)) {
+        out.push(DICTIONARY_0 + d)
+        out.push(idx)
+        return
+    }
+    if validate_nibble(s) {
+        write_packed(mut out, s, NIBBLE_8)
+        return
+    }
+    if validate_hex(s) {
+        write_packed(mut out, s, HEX_8)
+        return
+    }
+    let raw = std.bytes.of_str(s)
+    write_byte_length(mut out, raw.len())?
+    out.push_bytes(raw.view_of())
+}
+
+priv fn write_jid(mut out: Vec<u8>, j: sangria.types.Jid) fails { BinaryError } {
+    let is_ad = ((j.server == sangria.types.DEFAULT_USER_SERVER || j.server == sangria.types.HIDDEN_USER_SERVER) && j.device > 0u16)
+        || j.server == sangria.types.HOSTED_SERVER
+        || j.server == sangria.types.HOSTED_LID_SERVER
+    if is_ad {
+        out.push(AD_JID)
+        out.push(j.actual_agent())
+        out.push(j.device.to_u8())
+        write_string(mut out, j.user)?
+    } else if j.server == sangria.types.MESSENGER_SERVER {
+        out.push(FB_JID)
+        write_string(mut out, j.user)?
+        out.push(((j.device >> 8u16) & 0xffu16).to_u8())
+        out.push((j.device & 0xffu16).to_u8())
+        write_string(mut out, j.server)?
+    } else if j.server == sangria.types.INTEROP_SERVER {
+        out.push(INTEROP_JID)
+        write_string(mut out, j.user)?
+        out.push(((j.device >> 8u16) & 0xffu16).to_u8())
+        out.push((j.device & 0xffu16).to_u8())
+        out.push(((j.integrator >> 8u16) & 0xffu16).to_u8())
+        out.push((j.integrator & 0xffu16).to_u8())
+        write_string(mut out, j.server)?
+    } else {
+        out.push(JID_PAIR)
+        if j.user.len() == 0u64 {
+            out.push(LIST_EMPTY)
+        } else {
+            write_string(mut out, j.user)?
+        }
+        write_string(mut out, j.server)?
+    }
+}
+
+priv fn write_attr_value(mut out: Vec<u8>, val: AttrValue) fails { BinaryError } {
+    match val {
+        .Text(s) => write_string(mut out, s)?,
+        .Jid(j) => write_jid(mut out, j)?,
+        .Int(v) => write_string(mut out, "$v")?,
+        .Uint(v) => write_string(mut out, "$v")?,
+        .Bool(v) => write_string(mut out, if v { "true" } else { "false" })?,
+        .Bytes(b) => {
+            write_byte_length(mut out, b.len())?
+            out.push_bytes(b.view_of())
+        },
+    }
+}
+
+priv fn attr_is_empty(val: AttrValue) -> bool {
+    if val is .Text(s) {
+        return s.len() == 0u64
+    }
+    false
+}
+
+priv fn write_node(mut out: Vec<u8>, n: Node) fails { BinaryError } {
+    if n.tag == "0" {
+        out.push(LIST_8)
+        out.push(LIST_EMPTY)
+        return
+    }
+    let attr_count: u64 = 0u64
+    for a in n.attrs {
+        if !attr_is_empty(a.value) {
+            attr_count = attr_count + 1u64
+        }
+    }
+    let has_content: u64 = if n.content is .Empty { 0u64 } else { 1u64 }
+    write_list_start(mut out, 2u64 * attr_count + 1u64 + has_content)?
+    write_string(mut out, n.tag)?
+    for a in n.attrs {
+        if !attr_is_empty(a.value) {
+            write_string(mut out, a.key)?
+            write_attr_value(mut out, a.value)?
+        }
+    }
+    match n.content {
+        .Empty => (),
+        .Bytes(b) => {
+            write_byte_length(mut out, b.len())?
+            out.push_bytes(b.view_of())
+        },
+        .Text(s) => write_string(mut out, s)?,
+        .Children(children) => {
+            write_list_start(mut out, children.len())?
+            for c in children {
+                write_node(mut out, c)?
+            }
+        },
+    }
+}
+
+pub fn encode_binary_node(node: Node) -> Vec<u8> fails { BinaryError } {
+    let out: Vec<u8> = [0u8]
+    write_node(mut out, node)?
+    out
+}
+
+priv struct Decoder {
+    pos: u64
+    depth: u64
+}
+
+priv fn Decoder.read_byte(mut d: Decoder, data: [u8]) -> u8 fails { BinaryError } {
+    if d.pos >= data.len {
+        fail BinaryError.UnexpectedEof
+    }
+    let b = data[d.pos]
+    d.pos = d.pos + 1u64
+    b
+}
+
+priv fn Decoder.read_u16_be(mut d: Decoder, data: [u8]) -> u16 fails { BinaryError } {
+    let hi = d.read_byte(data)?.to_u16()
+    let lo = d.read_byte(data)?.to_u16()
+    (hi << 8u16) | lo
+}
+
+priv fn Decoder.read_u20_be(mut d: Decoder, data: [u8]) -> u64 fails { BinaryError } {
+    let b0 = (d.read_byte(data)? & 0x0fu8).to_u64()
+    let b1 = d.read_byte(data)?.to_u64()
+    let b2 = d.read_byte(data)?.to_u64()
+    (b0 << 16u64) | (b1 << 8u64) | b2
+}
+
+priv fn Decoder.read_u32_be(mut d: Decoder, data: [u8]) -> u64 fails { BinaryError } {
+    let b0 = d.read_byte(data)?.to_u64()
+    let b1 = d.read_byte(data)?.to_u64()
+    let b2 = d.read_byte(data)?.to_u64()
+    let b3 = d.read_byte(data)?.to_u64()
+    (b0 << 24u64) | (b1 << 16u64) | (b2 << 8u64) | b3
+}
+
+priv fn Decoder.read_raw(mut d: Decoder, data: [u8], len: u64) -> Vec<u8> fails { BinaryError } {
+    if len > data.len || d.pos > data.len - len {
+        fail BinaryError.UnexpectedEof
+    }
+    let slice = data[d.pos..d.pos + len].to_vec()
+    d.pos = d.pos + len
+    slice
+}
+
+priv fn unpack_nibble(v: u8) -> u8 fails { BinaryError } {
+    if v < 10u8 { return 48u8 + v }
+    if v == 10u8 { return 45u8 }
+    if v == 11u8 { return 46u8 }
+    if v == 12u8 { return 58u8 }
+    if v == 15u8 { return 0u8 }
+    fail BinaryError.InvalidPackedValue
+}
+
+priv fn unpack_hex(v: u8) -> u8 fails { BinaryError } {
+    if v < 10u8 { return 48u8 + v }
+    if v < 16u8 { return 65u8 + v - 10u8 }
+    fail BinaryError.InvalidPackedValue
+}
+
+priv fn Decoder.read_packed(mut d: Decoder, data: [u8], tag: u8) -> str fails { BinaryError } {
+    let hdr = d.read_byte(data)?
+    let count = (hdr & 127u8).to_u64()
+    let raw: Vec<u8> = []
+    for _ in 0u64..count {
+        let b = d.read_byte(data)?
+        let hi = (b >> 4u8) & 0x0fu8
+        let lo = b & 0x0fu8
+        let c1 = if tag == NIBBLE_8 { unpack_nibble(hi)? } else { unpack_hex(hi)? }
+        let c2 = if tag == NIBBLE_8 { unpack_nibble(lo)? } else { unpack_hex(lo)? }
+        raw.push(c1)
+        raw.push(c2)
+    }
+    if (hdr >> 7u8) != 0u8 && raw.len() > 0u64 {
+        raw.truncate(raw.len() - 1u64)
+    }
+    try {
+        std.bytes.Bytes.from_vec(move raw).to_str()?
+    } catch {
+        _ => fail BinaryError.InvalidUtf8,
+    }
+}
+
+priv fn bytes_to_str_checked(move b: Vec<u8>) -> str fails { BinaryError } {
+    try {
+        std.bytes.Bytes.from_vec(move b).to_str()?
+    } catch {
+        _ => fail BinaryError.InvalidUtf8,
+    }
+}
+
+priv fn Decoder.read_string(mut d: Decoder, data: [u8]) -> str fails { BinaryError } {
+    let tag = d.read_byte(data)?
+    match tag {
+        LIST_EMPTY => "",
+        BINARY_8 => {
+            let n = d.read_byte(data)?.to_u64()
+            bytes_to_str_checked(d.read_raw(data, n)?)?
+        },
+        BINARY_20 => {
+            let n = d.read_u20_be(data)?
+            bytes_to_str_checked(d.read_raw(data, n)?)?
+        },
+        BINARY_32 => {
+            let n = d.read_u32_be(data)?
+            bytes_to_str_checked(d.read_raw(data, n)?)?
+        },
+        DICTIONARY_0 | DICTIONARY_1 | DICTIONARY_2 | DICTIONARY_3 => {
+            let idx = d.read_byte(data)?
+            get_double_token(tag - DICTIONARY_0, idx) ?? fail BinaryError.InvalidToken { token: tag }
+        },
+        NIBBLE_8 | HEX_8 => d.read_packed(data, tag)?,
+        _ => {
+            if tag >= 1u8 && tag.to_u64() < SINGLE_BYTE_TOKENS.len {
+                SINGLE_BYTE_TOKENS[tag.to_u64()].clone()
+            } else {
+                fail BinaryError.InvalidToken { token: tag }
+            }
+        },
+    }
+}
+
+priv fn Decoder.read_attr_value(mut d: Decoder, data: [u8]) -> AttrValue fails { BinaryError } {
+    if d.pos >= data.len {
+        fail BinaryError.UnexpectedEof
+    }
+    let peek = data[d.pos]
+    match peek {
+        AD_JID => {
+            let _ = d.read_byte(data)?
+            let agent = d.read_byte(data)?
+            let device = d.read_byte(data)?
+            let user = d.read_string(data)?
+            .Jid(sangria.types.Jid.new_ad(user, agent, device))
+        },
+        JID_PAIR => {
+            let _ = d.read_byte(data)?
+            let user = d.read_string(data)?
+            let server = d.read_string(data)?
+            if server.len() == 0u64 {
+                fail BinaryError.InvalidJIDType
+            }
+            .Jid(sangria.types.Jid.new(user, server))
+        },
+        FB_JID => {
+            let _ = d.read_byte(data)?
+            let user = d.read_string(data)?
+            let device = d.read_u16_be(data)?
+            let server = d.read_string(data)?
+            if server != sangria.types.MESSENGER_SERVER {
+                fail BinaryError.InvalidJIDType
+            }
+            .Jid(sangria.types.Jid { user, device, server })
+        },
+        INTEROP_JID => {
+            let _ = d.read_byte(data)?
+            let user = d.read_string(data)?
+            let device = d.read_u16_be(data)?
+            let integrator = d.read_u16_be(data)?
+            let server = d.read_string(data)?
+            if server != sangria.types.INTEROP_SERVER {
+                fail BinaryError.InvalidJIDType
+            }
+            .Jid(sangria.types.Jid { user, device, integrator, server })
+        },
+        _ => .Text(d.read_string(data)?),
+    }
+}
+
+priv fn Decoder.read_list_size(mut d: Decoder, data: [u8], tag: u8) -> u64 fails { BinaryError } {
+    match tag {
+        LIST_EMPTY => 0u64,
+        LIST_8 => d.read_byte(data)?.to_u64(),
+        LIST_16 => d.read_u16_be(data)?.to_u64(),
+        _ => fail BinaryError.InvalidToken { token: tag },
+    }
+}
+
+priv fn Decoder.read_content(mut d: Decoder, data: [u8]) -> NodeContent fails { BinaryError } {
+    if d.pos >= data.len {
+        fail BinaryError.UnexpectedEof
+    }
+    let peek = data[d.pos]
+    match peek {
+        LIST_EMPTY => {
+            let _ = d.read_byte(data)?
+            .Empty
+        },
+        LIST_8 | LIST_16 => {
+            if d.depth >= 64u64 {
+                fail BinaryError.DepthLimit
+            }
+            d.depth = d.depth + 1u64
+            let tag = d.read_byte(data)?
+            let count = d.read_list_size(data, tag)?
+            let children: Vec<Node> = Vec.with_capacity<Node>(count)
+            for _ in 0u64..count {
+                children.push(d.read_node(data)?)
+            }
+            d.depth = d.depth - 1u64
+            .Children(children)
+        },
+        BINARY_8 => {
+            let _ = d.read_byte(data)?
+            let n = d.read_byte(data)?.to_u64()
+            .Bytes(d.read_raw(data, n)?)
+        },
+        BINARY_20 => {
+            let _ = d.read_byte(data)?
+            let n = d.read_u20_be(data)?
+            .Bytes(d.read_raw(data, n)?)
+        },
+        BINARY_32 => {
+            let _ = d.read_byte(data)?
+            let n = d.read_u32_be(data)?
+            .Bytes(d.read_raw(data, n)?)
+        },
+        _ => .Text(d.read_string(data)?),
+    }
+}
+
+priv fn Decoder.read_node(mut d: Decoder, data: [u8]) -> Node fails { BinaryError } {
+    let size_tag = d.read_byte(data)?
+    let list_size = d.read_list_size(data, size_tag)?
+    if list_size == 0u64 {
+        fail BinaryError.InvalidNode
+    }
+    let tag = d.read_string(data)?
+    if tag.len() == 0u64 {
+        fail BinaryError.InvalidNode
+    }
+    let attr_count = (list_size - 1u64) / 2u64
+    let attrs: Vec<Attr> = Vec.with_capacity<Attr>(attr_count)
+    for _ in 0u64..attr_count {
+        let key = d.read_string(data)?
+        if key.len() == 0u64 {
+            fail BinaryError.NonStringKey
+        }
+        let value = d.read_attr_value(data)?
+        attrs.push(Attr { key, value })
+    }
+    let content: NodeContent = if (list_size % 2u64) == 0u64 {
+        d.read_content(data)?
+    } else {
+        .Empty
+    }
+    Node { tag, attrs, content }
+}
+
+pub fn decode_binary_node(data: [u8]) -> Node fails { BinaryError } {
+    let unpacked = unpack_binary_frame(data, 16_777_216u64)?
+    let d = Decoder { pos: 0u64, depth: 0u64 }
+    d.read_node(unpacked.view_of())?
+}
+
+pub fn decode_binary_node_raw(data: [u8]) -> Node fails { BinaryError } {
+    let d = Decoder { pos: 0u64, depth: 0u64 }
+    d.read_node(data)?
+}

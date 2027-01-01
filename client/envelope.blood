@@ -1,0 +1,329 @@
+namespace sangria.client
+
+pub const MSG_ID_PREFIX: str = "3EB0"
+pub const EDIT_ATTR_REVOKE_SENDER: str = "7"
+pub const EDIT_ATTR_REVOKE_ADMIN: str = "8"
+pub const EDIT_ATTR_MESSAGE_EDIT: str = "1"
+pub const PROTOCOL_MSG_REVOKE: i32 = 0i32
+pub const PROTOCOL_MSG_EPHEMERAL_SETTING: i32 = 3i32
+pub const PROTOCOL_MSG_MESSAGE_EDIT: i32 = 14i32
+
+priv fn env_hex_upper(data: [u8]) -> str {
+    let lut: str = "0123456789ABCDEF"
+    let out: Vec<u8> = Vec.with_capacity<u8>(data.len * 2u64)
+    for b in data {
+        out.push(lut.byte(((b >> 4u8) & 0x0fu8).to_u64()))
+        out.push(lut.byte((b & 0x0fu8).to_u64()))
+    }
+    try {
+        std.bytes.Bytes.from_vec(move out).to_str()?
+    } catch {
+        _ => "",
+    }
+}
+
+pub fn generate_message_id(now_sec: u64, own_user: str, rnd16: [u8; 16]) -> str {
+    let buf: Vec<u8> = Vec.with_capacity<u8>(48u64)
+    for shift in [56u64, 48u64, 40u64, 32u64, 24u64, 16u64, 8u64, 0u64] {
+        buf.push(((now_sec >> shift) & 0xffu64).to_u8())
+    }
+    if own_user.len() > 0u64 {
+        let user_bytes = std.bytes.of_str(own_user)
+        buf.push_bytes(user_bytes.view_of())
+        let suffix = std.bytes.of_str("@c.us")
+        buf.push_bytes(suffix.view_of())
+    }
+    buf.push_bytes(rnd16[0u64..16u64])
+    let digest = sangria.crypto.sha256(buf.view_of())
+    let hex = env_hex_upper(digest[0u64..9u64])
+    "${MSG_ID_PREFIX}${hex}"
+}
+
+pub fn classify_message_type(msg: sangria.codec.proto.WaMessage) -> str {
+    if msg.reaction_message is .Some(_) {
+        return "reaction"
+    }
+    if msg.has_image || msg.has_video || msg.has_audio || msg.has_document || msg.has_sticker {
+        return "media"
+    }
+    if msg.extended_text_message is .Some(etm) {
+        if etm.title is .Some(_) {
+            return "media"
+        }
+    }
+    "text"
+}
+
+pub fn classify_edit_attr(msg: sangria.codec.proto.WaMessage) -> str {
+    if msg.edited_message is .Some(em) {
+        if em.message_bytes is .Some(inner_b) {
+            let inner_opt: Option<sangria.codec.proto.WaMessage> = try {
+                Option.Some(sangria.codec.proto.WaMessage.decode(inner_b.view_of())?)
+            } catch {
+                _ => Option.None,
+            }
+            if inner_opt is .Some(inner) {
+                return classify_edit_attr(inner)
+            }
+        }
+    }
+    if msg.protocol_message is .Some(pm) {
+        if pm.key is .Some(k) {
+            if pm.msg_type == .Some(PROTOCOL_MSG_REVOKE) {
+                if k.from_me == .Some(true) {
+                    return EDIT_ATTR_REVOKE_SENDER.clone()
+                }
+                return EDIT_ATTR_REVOKE_ADMIN.clone()
+            }
+            if pm.msg_type == .Some(PROTOCOL_MSG_MESSAGE_EDIT) && pm.edited_message_bytes is .Some(_) {
+                return EDIT_ATTR_MESSAGE_EDIT.clone()
+            }
+        }
+    }
+    if msg.reaction_message is .Some(rm) {
+        if (rm.text ?? "") == "" {
+            return EDIT_ATTR_REVOKE_SENDER.clone()
+        }
+    }
+    ""
+}
+
+pub fn build_message_key(
+    chat: sangria.types.Jid,
+    sender: sangria.types.Jid,
+    msg_id: str,
+    own_user: str,
+    own_lid_user: str,
+) -> sangria.codec.proto.MessageKey {
+    let from_me = sender.is_empty() || sender.user == own_user || (own_lid_user.len() > 0u64 && sender.user == own_lid_user)
+    let participant: Option<str> = if !from_me
+        && chat.server != sangria.types.DEFAULT_USER_SERVER
+        && chat.server != sangria.types.HIDDEN_USER_SERVER
+        && chat.server != sangria.types.MESSENGER_SERVER
+    {
+        .Some(sender.to_non_ad().to_string())
+    } else {
+        .None
+    }
+    sangria.codec.proto.MessageKey {
+        remote_jid: .Some(chat.to_string()),
+        from_me: .Some(from_me),
+        id: .Some(msg_id.clone()),
+        participant,
+    }
+}
+
+pub fn build_reaction_message(
+    chat: sangria.types.Jid,
+    sender: sangria.types.Jid,
+    target_id: str,
+    emoji: str,
+    own_user: str,
+    own_lid_user: str,
+    ts_ms: i64,
+) -> sangria.codec.proto.WaMessage {
+    sangria.codec.proto.WaMessage {
+        reaction_message: .Some(sangria.codec.proto.ReactionMessage {
+            key: .Some(build_message_key(chat, sender, target_id, own_user, own_lid_user)),
+            text: .Some(emoji.clone()),
+            sender_timestamp_ms: .Some(ts_ms),
+        }),
+    }
+}
+
+pub fn build_revoke_message(
+    chat: sangria.types.Jid,
+    sender: sangria.types.Jid,
+    target_id: str,
+    own_user: str,
+    own_lid_user: str,
+) -> sangria.codec.proto.WaMessage {
+    sangria.codec.proto.WaMessage {
+        protocol_message: .Some(sangria.codec.proto.ProtocolMessage {
+            key: .Some(build_message_key(chat, sender, target_id, own_user, own_lid_user)),
+            msg_type: .Some(PROTOCOL_MSG_REVOKE),
+        }),
+    }
+}
+
+pub fn build_edit_message(
+    chat: sangria.types.Jid,
+    target_id: str,
+    new_text: str,
+    ts_ms: i64,
+) -> sangria.codec.proto.WaMessage {
+    let inner_content = sangria.codec.proto.WaMessage { conversation: .Some(new_text.clone()) }.encode()
+    let wrapper = sangria.codec.proto.WaMessage {
+        protocol_message: .Some(sangria.codec.proto.ProtocolMessage {
+            key: .Some(sangria.codec.proto.MessageKey {
+                remote_jid: .Some(chat.to_string()),
+                from_me: .Some(true),
+                id: .Some(target_id.clone()),
+            }),
+            msg_type: .Some(PROTOCOL_MSG_MESSAGE_EDIT),
+            edited_message_bytes: .Some(inner_content),
+            timestamp_ms: .Some(ts_ms),
+        }),
+    }.encode()
+    sangria.codec.proto.WaMessage {
+        edited_message: .Some(sangria.codec.proto.FutureProofMessage {
+            message_bytes: .Some(wrapper),
+        }),
+    }
+}
+
+pub fn marshal_dm_pair(to: sangria.types.Jid, msg: sangria.codec.proto.WaMessage) -> (Vec<u8>, Vec<u8>) {
+    let msg_bytes = msg.encode()
+    let dsm_msg = sangria.codec.proto.WaMessage {
+        device_sent_message: .Some(sangria.codec.proto.DeviceSentMessage {
+            destination_jid: .Some(to.to_string()),
+            message_bytes: .Some(msg_bytes.clone()),
+        }),
+        message_context_info: msg.message_context_info.clone(),
+    }
+    (msg_bytes, dsm_msg.encode())
+}
+
+pub fn build_device_identity_node(dev: sangria.types.DeviceRecord) -> sangria.codec.binary.Node {
+    sangria.codec.binary.Node {
+        tag: "device-identity",
+        content: .Bytes(encode_account_identity(dev)),
+    }
+}
+
+pub fn build_encrypt_node(
+    enc_type: str,
+    ciphertext: Vec<u8>,
+    retry_count: u32,
+    hide_decrypt_fail: bool,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "v", value: .Text("2") },
+        sangria.codec.binary.Attr { key: "type", value: .Text(enc_type.clone()) },
+    ]
+    if retry_count > 0u32 {
+        attrs.push(sangria.codec.binary.Attr { key: "count", value: .Uint(retry_count.to_u64()) })
+    }
+    if hide_decrypt_fail {
+        attrs.push(sangria.codec.binary.Attr { key: "decrypt-fail", value: .Text("hide") })
+    }
+    sangria.codec.binary.Node {
+        tag: "enc",
+        attrs,
+        content: .Bytes(ciphertext.clone()),
+    }
+}
+
+pub fn build_dm_stanza(
+    msg_id: str,
+    to: sangria.types.Jid,
+    msg: sangria.codec.proto.WaMessage,
+    participant_nodes: Vec<sangria.codec.binary.Node>,
+    dev: sangria.types.DeviceRecord,
+    include_identity: bool,
+    peer_recipient_pn: Option<sangria.types.Jid>,
+    tc_token: Option<Vec<u8>>,
+) -> sangria.codec.binary.Node {
+    let msg_type = classify_message_type(msg.clone())
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.codec.binary.Attr { key: "type", value: .Text(msg_type) },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+    ]
+    if peer_recipient_pn is .Some(pn) {
+        if !pn.is_empty() {
+            attrs.push(sangria.codec.binary.Attr { key: "peer_recipient_pn", value: .Jid(pn.clone()) })
+        }
+    }
+    let edit_attr = classify_edit_attr(msg)
+    if edit_attr.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "edit", value: .Text(edit_attr) })
+    }
+    let content: Vec<sangria.codec.binary.Node> = [
+        sangria.codec.binary.Node {
+            tag: "participants",
+            content: .Children(participant_nodes.clone()),
+        },
+    ]
+    if include_identity {
+        content.push(build_device_identity_node(dev))
+    }
+    if tc_token is .Some(tok) {
+        if tok.len() > 0u64 {
+            content.push(sangria.codec.binary.Node {
+                tag: "tctoken",
+                content: .Bytes(tok.clone()),
+            })
+        }
+    }
+    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+}
+
+pub fn build_group_stanza(
+    msg_id: str,
+    to: sangria.types.Jid,
+    msg: sangria.codec.proto.WaMessage,
+    participant_nodes: Vec<sangria.codec.binary.Node>,
+    skmsg_ct: Vec<u8>,
+    phash: str,
+    dev: sangria.types.DeviceRecord,
+    include_identity: bool,
+    addressing_mode: str,
+) -> sangria.codec.binary.Node {
+    let msg_type = classify_message_type(msg.clone())
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.codec.binary.Attr { key: "type", value: .Text(msg_type.clone()) },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+        sangria.codec.binary.Attr { key: "phash", value: .Text(phash.clone()) },
+    ]
+    if addressing_mode.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "addressing_mode", value: .Text(addressing_mode.clone()) })
+    }
+    let edit_attr = classify_edit_attr(msg)
+    if edit_attr.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "edit", value: .Text(edit_attr.clone()) })
+    }
+    let hide = msg_type == "reaction" || edit_attr.len() > 0u64
+    let content: Vec<sangria.codec.binary.Node> = [
+        sangria.codec.binary.Node {
+            tag: "participants",
+            content: .Children(participant_nodes.clone()),
+        },
+        build_encrypt_node("skmsg", skmsg_ct, 0u32, hide),
+    ]
+    if include_identity {
+        content.push(build_device_identity_node(dev))
+    }
+    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+}
+
+pub fn build_peer_stanza(
+    msg_id: str,
+    to: sangria.types.Jid,
+    enc_node: sangria.codec.binary.Node,
+    dev: sangria.types.DeviceRecord,
+    include_identity: bool,
+    push_priority: str,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.codec.binary.Attr { key: "type", value: .Text("text") },
+        sangria.codec.binary.Attr { key: "category", value: .Text("peer") },
+        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+    ]
+    if push_priority.len() > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "push_priority", value: .Text(push_priority.clone()) })
+    }
+    let content: Vec<sangria.codec.binary.Node> = [
+        sangria.codec.binary.Node {
+            tag: "meta",
+            attrs: [sangria.codec.binary.Attr { key: "appdata", value: .Text("default") }],
+        },
+        enc_node.clone(),
+    ]
+    if include_identity {
+        content.push(build_device_identity_node(dev))
+    }
+    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+}

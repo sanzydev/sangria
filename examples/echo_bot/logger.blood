@@ -1,0 +1,61 @@
+namespace echo_bot
+
+priv fn pad2(n: u64) -> str {
+    if n < 10u64 { "0${n}" } else { "${n}" }
+}
+
+pub fn print_line(msg: str) needs { std.sys.Stdio } {
+    let _ = try { std.sys.Stdio.write_out("${msg}\n")? } catch { _ => () }
+}
+
+pub fn log_tag(tag: str, color: str, msg: str) needs { std.sys.Stdio, std.sys.Clock } {
+    let sec: u64 = (std.sys.Clock.wall().ns / 1_000_000_000i64).to_u64()
+    let hh = pad2((sec / 3600u64) % 24u64)
+    let mm = pad2((sec / 60u64) % 60u64)
+    let ss = pad2(sec % 60u64)
+    let esc: str = "\x1b"
+    let line = "${esc}[90m${hh}:${mm}:${ss}${esc}[0m ${esc}[${color}m${tag}${esc}[0m ${msg}\n"
+    let _ = try { std.sys.Stdio.write_out(line)? } catch { _ => () }
+}
+
+pub fn short_jid(j: sangria.types.Jid) -> str {
+    if j.is_empty() { return "server" }
+    if j.user.len() == 0u64 { return j.server.clone() }
+    if j.device > 0u16 { return "${j.user}:${j.device}" }
+    j.user.clone()
+}
+
+pub fn short_id(id: str) -> str {
+    if id.len() > 8u64 { return id[0u64..8u64].clone() }
+    id.clone()
+}
+
+pub fn summarize_node(node: sangria.codec.binary.Node) -> str {
+    let out = node.tag.clone()
+    for a in node.attrs {
+        let v = match a.value {
+            .Text(s) => s.clone(),
+            .Jid(j) => j.to_string(),
+            .Int(n) => "${n}",
+            .Uint(n) => "${n}",
+            .Bool(b) => if b { "true" } else { "false" },
+            .Bytes(b) => "<${b.len()}B>",
+        }
+        out.push(" ${a.key}=${v}")
+    }
+    if node.content is .Children(children) {
+        out.push(" children=[")
+        for i in 0u64..children.len() {
+            if i > 0u64 { out.push(",") }
+            out.push(children[i].tag.clone())
+            if children[i].attr_str("code") is .Some(code) {
+                out.push("(code=${code})")
+            }
+            if children[i].attr_str("text") is .Some(txt) {
+                out.push("(text=${txt})")
+            }
+        }
+        out.push("]")
+    }
+    out
+}

@@ -1,0 +1,94 @@
+namespace echo_bot
+
+pub const DEFAULT_DB_PATH: str = "sangria.db"
+
+pub fn handle_bot_command(text: str) -> Option<str> {
+    if text == "ping" || text == ".ping" || text == "!ping" {
+        return .Some("pong")
+    }
+    if text == "help" || text == ".help" || text == "!help" {
+        return .Some("commands: ping | echo <text> | help")
+    }
+    if text.len() > 5u64 && text[0u64..5u64] == "echo " {
+        return .Some(text[5u64..text.len()].clone())
+    }
+    if text.len() > 6u64 && (text[0u64..6u64] == ".echo " || text[0u64..6u64] == "!echo ") {
+        return .Some(text[6u64..text.len()].clone())
+    }
+    .None
+}
+
+priv fn digits_only(raw: str) -> str {
+    let out: Vec<u8> = []
+    for i in 0u64..raw.len() {
+        let c = raw.byte(i)
+        if c >= 48u8 && c <= 57u8 {
+            out.push(c)
+        }
+    }
+    try {
+        std.bytes.Bytes.from_vec(move out).to_str()?
+    } catch {
+        _ => "",
+    }
+}
+
+priv fn print_usage() needs { std.sys.Stdio } {
+    print_line("sangria_bot - WhatsApp Web multi-device echo bot example")
+    print_line("")
+    print_line("usage:")
+    print_line("  sangria_bot [qr] [--db <path>] [--verbose]")
+    print_line("  sangria_bot pair <phone> [--db <path>] [--verbose]")
+    print_line("  sangria_bot --help")
+    print_line("")
+    print_line("commands:")
+    print_line("  ping | .ping | !ping          reply with pong")
+    print_line("  echo | .echo | !echo <text>   repeat text back")
+    print_line("  help | .help | !help          list commands")
+}
+
+priv fn parse_cli() -> (Option<BotConfig>, u8) needs { std.sys.Env, std.sys.Stdio } {
+    let mode: PairMode = .QrOnly
+    let phone = ""
+    let db_path = DEFAULT_DB_PATH.clone()
+    let verbose = false
+    let need_phone = false
+    let need_db = false
+    let idx: u64 = 0u64
+    while std.sys.Env.arg(idx) is .Some(a) {
+        if need_phone {
+            phone = digits_only(a)
+            need_phone = false
+        } else if need_db {
+            db_path = a.clone()
+            need_db = false
+        } else if a == "-h" || a == "--help" || a == "help" {
+            print_usage()
+            return (.None, 0u8)
+        } else if a == "-v" || a == "--verbose" || a == "verbose" {
+            verbose = true
+        } else if a == "--db" {
+            need_db = true
+        } else if a == "qr" {
+            mode = .QrOnly
+        } else if a == "pair" {
+            mode = .PairCodeOnly
+            need_phone = true
+        }
+        idx = idx + 1u64
+    }
+    if mode is .PairCodeOnly && phone.len() < 7u64 {
+        print_line("error: pair mode requires a phone number in international format (digits only)")
+        print_usage()
+        return (.None, 1u8)
+    }
+    (.Some(BotConfig { mode, phone, db_path, verbose }), 0u8)
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Fs, std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } {
+    let (cfg_opt, exit_code) = parse_cli()
+    let .Some(cfg) = cfg_opt else { return exit_code }
+    provide { tls.awslc.Sys, tls.awslc.Live, WaDns } {
+        run_bot(cfg)
+    }
+}

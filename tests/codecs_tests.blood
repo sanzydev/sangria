@@ -1,0 +1,57 @@
+namespace sangria.tests
+
+test "property jid round trip" {
+    verify.property(seed: 101u64, trials: 120u64) { mut t =>
+        let num = t.pick(999_999_999u64)
+        let dev = t.pick(100u64).to_u16()
+        let j = sangria.types.Jid { user: "$num", device: dev, server: sangria.types.DEFAULT_USER_SERVER }
+        let s = j.to_string()
+        let back = try { sangria.types.parse_jid(s)? } catch { _ => return false }
+        back == j
+    }
+}
+
+test "property malformed binary decoder never traps" {
+    verify.property(seed: 202u64, trials: 200u64) { mut t =>
+        let raw = t.vec(48u64) { mut tt => tt.draw<u8>() }
+        let _ = try {
+            let _ = sangria.codec.binary.decode_binary_node(raw.view_of())?
+            true
+        } catch {
+            _ => true,
+        }
+        true
+    }
+}
+
+test "property malformed protobuf decoders never trap" {
+    verify.property(seed: 303u64, trials: 200u64) { mut t =>
+        let raw = t.vec(48u64) { mut tt => tt.draw<u8>() }
+        let _ = try {
+            let _ = sangria.codec.proto.HandshakeMessage.decode(raw.view_of())?
+            true
+        } catch {
+            _ => true,
+        }
+        let _ = try {
+            let _ = sangria.codec.proto.WaMessage.decode(raw.view_of())?
+            true
+        } catch {
+            _ => true,
+        }
+        true
+    }
+}
+
+test "property aes 256 cbc round trip" {
+    verify.property(seed: 404u64, trials: 40u64) { mut t =>
+        let key = [0u8; 32]
+        let iv = [0u8; 16]
+        for i in 0u64..32u64 { key[i] = t.draw<u8>() }
+        for i in 0u64..16u64 { iv[i] = t.draw<u8>() }
+        let plain = t.vec(64u64) { mut tt => tt.draw<u8>() }
+        let ct = try { sangria.crypto.aes_256_cbc_encrypt(key, iv, plain.view_of())? } catch { _ => return false }
+        let back = try { sangria.crypto.aes_256_cbc_decrypt(key, iv, ct.view_of())? } catch { _ => return false }
+        back == plain
+    }
+}

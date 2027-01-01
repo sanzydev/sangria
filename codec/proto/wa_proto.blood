@@ -1,0 +1,788 @@
+namespace sangria.codec.proto
+
+@derive(Eq, Show)
+pub struct ClientHello {
+    pub ephemeral: Option<Vec<u8>> = .None
+    pub static_key: Option<Vec<u8>> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientHello.encode(m: ClientHello) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ephemeral is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.static_key is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.payload is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientHello.decode(data: [u8]) -> ClientHello fails { proto.Error } {
+    let out = ClientHello {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.ephemeral = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.static_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ServerHello {
+    pub ephemeral: Option<Vec<u8>> = .None
+    pub static_key: Option<Vec<u8>> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ServerHello.encode(m: ServerHello) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ephemeral is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.static_key is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.payload is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ServerHello.decode(data: [u8]) -> ServerHello fails { proto.Error } {
+    let out = ServerHello {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.ephemeral = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.static_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientFinish {
+    pub static_key: Option<Vec<u8>> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientFinish.encode(m: ClientFinish) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.static_key is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.payload is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientFinish.decode(data: [u8]) -> ClientFinish fails { proto.Error } {
+    let out = ClientFinish {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.static_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HandshakeMessage {
+    pub client_hello: Option<ClientHello> = .None
+    pub server_hello: Option<ServerHello> = .None
+    pub client_finish: Option<ClientFinish> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HandshakeMessage.encode(m: HandshakeMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.client_hello is .Some(h) {
+        let bytes = h.encode()
+        w.message(2u32, bytes.view_of())
+    }
+    if m.server_hello is .Some(h) {
+        let bytes = h.encode()
+        w.message(3u32, bytes.view_of())
+    }
+    if m.client_finish is .Some(h) {
+        let bytes = h.encode()
+        w.message(4u32, bytes.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HandshakeMessage.decode(data: [u8]) -> HandshakeMessage fails { proto.Error } {
+    let out = HandshakeMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.client_hello = .Some(ClientHello.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.server_hello = .Some(ServerHello.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.client_finish = .Some(ClientFinish.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CertDetails {
+    pub serial: Option<u32> = .None
+    pub issuer_serial: Option<u32> = .None
+    pub key: Option<Vec<u8>> = .None
+    pub not_before: Option<u64> = .None
+    pub not_after: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CertDetails.decode(data: [u8]) -> CertDetails fails { proto.Error } {
+    let out = CertDetails {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.serial = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.issuer_serial = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.not_before = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.not_after = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NoiseCertificate {
+    pub details: Option<Vec<u8>> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NoiseCertificate.decode(data: [u8]) -> NoiseCertificate fails { proto.Error } {
+    let out = NoiseCertificate {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CertChain {
+    pub leaf: Option<NoiseCertificate> = .None
+    pub intermediate: Option<NoiseCertificate> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CertChain.decode(data: [u8]) -> CertChain fails { proto.Error } {
+    let out = CertChain {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.leaf = .Some(NoiseCertificate.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.intermediate = .Some(NoiseCertificate.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AppVersion {
+    pub primary: Option<u32> = .None
+    pub secondary: Option<u32> = .None
+    pub tertiary: Option<u32> = .None
+}
+
+pub fn AppVersion.encode(m: AppVersion) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.primary is .Some(v) { w.present_uint32(1u32, v) }
+    if m.secondary is .Some(v) { w.present_uint32(2u32, v) }
+    if m.tertiary is .Some(v) { w.present_uint32(3u32, v) }
+    w.finish()
+}
+
+@derive(Eq, Show)
+pub struct UserAgent {
+    pub platform: Option<i32> = .None
+    pub app_version: Option<AppVersion> = .None
+    pub mcc: Option<str> = .None
+    pub mnc: Option<str> = .None
+    pub os_version: Option<str> = .None
+    pub manufacturer: Option<str> = .None
+    pub device: Option<str> = .None
+    pub os_build_number: Option<str> = .None
+    pub release_channel: Option<i32> = .None
+    pub locale_language: Option<str> = .None
+    pub locale_country: Option<str> = .None
+}
+
+pub fn UserAgent.encode(m: UserAgent) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.platform is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.app_version is .Some(av) {
+        let bytes = av.encode()
+        w.message(2u32, bytes.view_of())
+    }
+    if m.mcc is .Some(s) { w.present_string(3u32, s) }
+    if m.mnc is .Some(s) { w.present_string(4u32, s) }
+    if m.os_version is .Some(s) { w.present_string(5u32, s) }
+    if m.manufacturer is .Some(s) { w.present_string(6u32, s) }
+    if m.device is .Some(s) { w.present_string(7u32, s) }
+    if m.os_build_number is .Some(s) { w.present_string(8u32, s) }
+    if m.release_channel is .Some(v) { w.present_enum_i32(10u32, v) }
+    if m.locale_language is .Some(s) { w.present_string(11u32, s) }
+    if m.locale_country is .Some(s) { w.present_string(12u32, s) }
+    w.finish()
+}
+
+@derive(Eq, Show)
+pub struct WebInfo {
+    pub ref_token: Option<str> = .None
+    pub version: Option<str> = .None
+    pub web_sub_platform: Option<i32> = .None
+}
+
+pub fn WebInfo.encode(m: WebInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ref_token is .Some(s) { w.present_string(1u32, s) }
+    if m.version is .Some(s) { w.present_string(2u32, s) }
+    if m.web_sub_platform is .Some(v) { w.present_enum_i32(4u32, v) }
+    w.finish()
+}
+
+@derive(Eq, Show)
+pub struct DevicePairingRegistrationData {
+    pub e_regid: Option<Vec<u8>> = .None
+    pub e_keytype: Option<Vec<u8>> = .None
+    pub e_ident: Option<Vec<u8>> = .None
+    pub e_skey_id: Option<Vec<u8>> = .None
+    pub e_skey_val: Option<Vec<u8>> = .None
+    pub e_skey_sig: Option<Vec<u8>> = .None
+    pub build_hash: Option<Vec<u8>> = .None
+    pub device_props: Option<Vec<u8>> = .None
+}
+
+pub fn DevicePairingRegistrationData.encode(m: DevicePairingRegistrationData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.e_regid is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.e_keytype is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.e_ident is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    if m.e_skey_id is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    if m.e_skey_val is .Some(b) { w.present_bytes(5u32, b.view_of()) }
+    if m.e_skey_sig is .Some(b) { w.present_bytes(6u32, b.view_of()) }
+    if m.build_hash is .Some(b) { w.present_bytes(7u32, b.view_of()) }
+    if m.device_props is .Some(b) { w.present_bytes(8u32, b.view_of()) }
+    w.finish()
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload {
+    pub username: Option<u64> = .None
+    pub passive: Option<bool> = .None
+    pub user_agent: Option<UserAgent> = .None
+    pub web_info: Option<WebInfo> = .None
+    pub push_name: Option<str> = .None
+    pub session_id: Option<i32> = .None
+    pub short_connect: Option<bool> = .None
+    pub connect_type: Option<i32> = .None
+    pub connect_reason: Option<i32> = .None
+    pub device: Option<u32> = .None
+    pub device_pairing_data: Option<DevicePairingRegistrationData> = .None
+    pub pull: Option<bool> = .None
+    pub lid_db_migrated: Option<bool> = .None
+}
+
+pub fn ClientPayload.encode(m: ClientPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.username is .Some(v) { w.present_uint64(1u32, v) }
+    if m.passive is .Some(v) { w.present_bool(3u32, v) }
+    if m.user_agent is .Some(ua) {
+        let bytes = ua.encode()
+        w.message(5u32, bytes.view_of())
+    }
+    if m.web_info is .Some(wi) {
+        let bytes = wi.encode()
+        w.message(6u32, bytes.view_of())
+    }
+    if m.push_name is .Some(s) { w.present_string(7u32, s) }
+    if m.session_id is .Some(v) { w.present_sfixed32(9u32, v) }
+    if m.short_connect is .Some(v) { w.present_bool(10u32, v) }
+    if m.connect_type is .Some(v) { w.present_enum_i32(12u32, v) }
+    if m.connect_reason is .Some(v) { w.present_enum_i32(13u32, v) }
+    if m.device is .Some(v) { w.present_uint32(18u32, v) }
+    if m.device_pairing_data is .Some(dp) {
+        let bytes = dp.encode()
+        w.message(19u32, bytes.view_of())
+    }
+    if m.pull is .Some(v) { w.present_bool(33u32, v) }
+    if m.lid_db_migrated is .Some(v) { w.present_bool(41u32, v) }
+    w.finish()
+}
+
+@derive(Eq, Show)
+pub struct AdvDeviceIdentity {
+    pub raw_id: Option<u32> = .None
+    pub timestamp: Option<u64> = .None
+    pub key_index: Option<u32> = .None
+    pub account_type: Option<i32> = .None
+    pub device_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AdvDeviceIdentity.decode(data: [u8]) -> AdvDeviceIdentity fails { proto.Error } {
+    let out = AdvDeviceIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.raw_id = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.timestamp = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .Varint => out.key_index = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .Varint => out.device_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AdvSignedDeviceIdentity {
+    pub details: Option<Vec<u8>> = .None
+    pub account_signature_key: Option<Vec<u8>> = .None
+    pub account_signature: Option<Vec<u8>> = .None
+    pub device_signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AdvSignedDeviceIdentity.encode(m: AdvSignedDeviceIdentity) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.account_signature_key is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.account_signature is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    if m.device_signature is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AdvSignedDeviceIdentity.decode(data: [u8]) -> AdvSignedDeviceIdentity fails { proto.Error } {
+    let out = AdvSignedDeviceIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.account_signature_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.account_signature = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.device_signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageKey {
+    pub remote_jid: Option<str> = .None
+    pub from_me: Option<bool> = .None
+    pub id: Option<str> = .None
+    pub participant: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageKey.encode(m: MessageKey) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.remote_jid is .Some(s) { w.present_string(1u32, s) }
+    if m.from_me is .Some(v) { w.present_bool(2u32, v) }
+    if m.id is .Some(s) { w.present_string(3u32, s) }
+    if m.participant is .Some(s) { w.present_string(4u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageKey.decode(data: [u8]) -> MessageKey fails { proto.Error } {
+    let out = MessageKey {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.remote_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.from_me = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.participant = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ExtendedTextMessage {
+    pub text: Option<str> = .None
+    pub matched_text: Option<str> = .None
+    pub description: Option<str> = .None
+    pub title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ExtendedTextMessage.encode(m: ExtendedTextMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(s) { w.present_string(1u32, s) }
+    if m.matched_text is .Some(s) { w.present_string(2u32, s) }
+    if m.description is .Some(s) { w.present_string(5u32, s) }
+    if m.title is .Some(s) { w.present_string(6u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ExtendedTextMessage.decode(data: [u8]) -> ExtendedTextMessage fails { proto.Error } {
+    let out = ExtendedTextMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.matched_text = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.description = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SenderKeyDistributionMessage {
+    pub group_id: Option<str> = .None
+    pub distribution_bytes: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SenderKeyDistributionMessage.encode(m: SenderKeyDistributionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.group_id is .Some(s) { w.present_string(1u32, s) }
+    if m.distribution_bytes is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SenderKeyDistributionMessage.decode(data: [u8]) -> SenderKeyDistributionMessage fails { proto.Error } {
+    let out = SenderKeyDistributionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.group_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.distribution_bytes = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ProtocolMessage {
+    pub key: Option<MessageKey> = .None
+    pub msg_type: Option<i32> = .None
+    pub ephemeral_expiration: Option<u32> = .None
+    pub ephemeral_setting_timestamp: Option<i64> = .None
+    pub has_history_sync: bool = false
+    pub has_app_state_sync_key_share: bool = false
+    pub edited_message_bytes: Option<Vec<u8>> = .None
+    pub timestamp_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ProtocolMessage.encode(m: ProtocolMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(k) {
+        let bytes = k.encode()
+        w.message(1u32, bytes.view_of())
+    }
+    if m.msg_type is .Some(t) { w.present_enum_i32(2u32, t) }
+    if m.ephemeral_expiration is .Some(v) { w.present_uint32(4u32, v) }
+    if m.ephemeral_setting_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    if m.edited_message_bytes is .Some(b) { w.message(14u32, b.view_of()) }
+    if m.timestamp_ms is .Some(v) { w.present_int64(15u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ProtocolMessage.decode(data: [u8]) -> ProtocolMessage fails { proto.Error } {
+    let out = ProtocolMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.msg_type = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .Varint => out.ephemeral_expiration = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .Varint => out.ephemeral_setting_timestamp = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => {
+                out.has_history_sync = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            7u32 if f.wire() is .LengthDelimited => {
+                out.has_app_state_sync_key_share = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            14u32 if f.wire() is .LengthDelimited => out.edited_message_bytes = .Some(r.bytes(data, f)?),
+            15u32 if f.wire() is .Varint => out.timestamp_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceSentMessage {
+    pub destination_jid: Option<str> = .None
+    pub message_bytes: Option<Vec<u8>> = .None
+    pub phash: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceSentMessage.encode(m: DeviceSentMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.destination_jid is .Some(s) { w.present_string(1u32, s) }
+    if m.message_bytes is .Some(b) { w.message(2u32, b.view_of()) }
+    if m.phash is .Some(s) { w.present_string(3u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceSentMessage.decode(data: [u8]) -> DeviceSentMessage fails { proto.Error } {
+    let out = DeviceSentMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.destination_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.message_bytes = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.phash = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageContextInfo {
+    pub message_secret: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageContextInfo.encode(m: MessageContextInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_secret is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageContextInfo.decode(data: [u8]) -> MessageContextInfo fails { proto.Error } {
+    let out = MessageContextInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            3u32 if f.wire() is .LengthDelimited => out.message_secret = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReactionMessage {
+    pub key: Option<MessageKey> = .None
+    pub text: Option<str> = .None
+    pub grouping_key: Option<str> = .None
+    pub sender_timestamp_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReactionMessage.encode(m: ReactionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(k) {
+        let bytes = k.encode()
+        w.message(1u32, bytes.view_of())
+    }
+    if m.text is .Some(s) { w.present_string(2u32, s) }
+    if m.grouping_key is .Some(s) { w.present_string(3u32, s) }
+    if m.sender_timestamp_ms is .Some(v) { w.present_int64(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReactionMessage.decode(data: [u8]) -> ReactionMessage fails { proto.Error } {
+    let out = ReactionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.grouping_key = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.sender_timestamp_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct FutureProofMessage {
+    pub message_bytes: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn FutureProofMessage.encode(m: FutureProofMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_bytes is .Some(b) { w.message(1u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn FutureProofMessage.decode(data: [u8]) -> FutureProofMessage fails { proto.Error } {
+    let out = FutureProofMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_bytes = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WaMessage {
+    pub conversation: Option<str> = .None
+    pub sender_key_distribution_message: Option<SenderKeyDistributionMessage> = .None
+    pub extended_text_message: Option<ExtendedTextMessage> = .None
+    pub protocol_message: Option<ProtocolMessage> = .None
+    pub device_sent_message: Option<DeviceSentMessage> = .None
+    pub message_context_info: Option<MessageContextInfo> = .None
+    pub reaction_message: Option<ReactionMessage> = .None
+    pub edited_message: Option<FutureProofMessage> = .None
+    pub has_image: bool = false
+    pub has_video: bool = false
+    pub has_audio: bool = false
+    pub has_document: bool = false
+    pub has_sticker: bool = false
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WaMessage.encode(m: WaMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.conversation is .Some(s) { w.present_string(1u32, s) }
+    if m.sender_key_distribution_message is .Some(skdm) {
+        let bytes = skdm.encode()
+        w.message(2u32, bytes.view_of())
+    }
+    if m.extended_text_message is .Some(etm) {
+        let bytes = etm.encode()
+        w.message(6u32, bytes.view_of())
+    }
+    if m.protocol_message is .Some(pm) {
+        let bytes = pm.encode()
+        w.message(12u32, bytes.view_of())
+    }
+    if m.device_sent_message is .Some(dsm) {
+        let bytes = dsm.encode()
+        w.message(31u32, bytes.view_of())
+    }
+    if m.message_context_info is .Some(mci) {
+        let bytes = mci.encode()
+        w.message(35u32, bytes.view_of())
+    }
+    if m.reaction_message is .Some(rm) {
+        let bytes = rm.encode()
+        w.message(46u32, bytes.view_of())
+    }
+    if m.edited_message is .Some(em) {
+        let bytes = em.encode()
+        w.message(58u32, bytes.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WaMessage.decode(data: [u8]) -> WaMessage fails { proto.Error } {
+    let out = WaMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.conversation = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.sender_key_distribution_message = .Some(SenderKeyDistributionMessage.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => {
+                out.has_image = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            6u32 if f.wire() is .LengthDelimited => out.extended_text_message = .Some(ExtendedTextMessage.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => {
+                out.has_document = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            8u32 if f.wire() is .LengthDelimited => {
+                out.has_audio = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            9u32 if f.wire() is .LengthDelimited => {
+                out.has_video = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            12u32 if f.wire() is .LengthDelimited => out.protocol_message = .Some(ProtocolMessage.decode(f.payload(data))?),
+            26u32 if f.wire() is .LengthDelimited => {
+                out.has_sticker = true
+                r.keep_unknown(data, f, mut out.unknown)?
+            },
+            31u32 if f.wire() is .LengthDelimited => out.device_sent_message = .Some(DeviceSentMessage.decode(f.payload(data))?),
+            35u32 if f.wire() is .LengthDelimited => out.message_context_info = .Some(MessageContextInfo.decode(f.payload(data))?),
+            46u32 if f.wire() is .LengthDelimited => out.reaction_message = .Some(ReactionMessage.decode(f.payload(data))?),
+            58u32 if f.wire() is .LengthDelimited => out.edited_message = .Some(FutureProofMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+pub fn WaMessage.unwrap_device_sent(m: WaMessage) -> Option<WaMessage> {
+    if m.device_sent_message is .Some(dsm) {
+        if dsm.message_bytes is .Some(inner) {
+            return try { .Some(WaMessage.decode(inner.view_of())?) } catch { _ => .None }
+        }
+    }
+    .None
+}
+
+pub fn WaMessage.text_content(m: WaMessage) -> Option<str> {
+    if m.conversation is .Some(s) {
+        return .Some(s.clone())
+    }
+    if m.extended_text_message is .Some(etm) {
+        if etm.text is .Some(s) {
+            return .Some(s.clone())
+        }
+    }
+    if m.unwrap_device_sent() is .Some(inner) {
+        return inner.text_content()
+    }
+    if m.edited_message is .Some(em) {
+        if em.message_bytes is .Some(inner_b) {
+            let inner_opt: Option<WaMessage> = try { Option.Some(WaMessage.decode(inner_b.view_of())?) } catch { _ => Option.None }
+            if inner_opt is .Some(inner) {
+                if inner.protocol_message is .Some(pm) {
+                    if pm.edited_message_bytes is .Some(ed_b) {
+                        let ed_opt: Option<WaMessage> = try { Option.Some(WaMessage.decode(ed_b.view_of())?) } catch { _ => Option.None }
+                        if ed_opt is .Some(ed) {
+                            return ed.text_content()
+                        }
+                    }
+                }
+            }
+        }
+    }
+    .None
+}

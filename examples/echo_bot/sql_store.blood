@@ -1,0 +1,344 @@
+namespace echo_bot
+
+@derive(sql.Row)
+pub struct SessionBlobRow {
+    pub state: Vec<u8>
+}
+
+@derive(sql.Row)
+pub struct PreKeyRow {
+    pub key_id: i64
+    pub priv_key: Vec<u8>
+    pub pub_key: Vec<u8>
+    pub uploaded: i64
+}
+
+@derive(sql.Row)
+pub struct IdentityRow {
+    pub pub_key: Vec<u8>
+}
+
+@derive(sql.Row)
+pub struct LidMapRow {
+    pub pn: str
+}
+
+pub fn sql_store_init() needs { sql.Db } fails { sql.Error } {
+    sql.exec_script(sangria.store.SQL_SCHEMA_V1)?
+}
+
+pub fn sql_put_session(address: str, state: [u8]) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec(
+        "INSERT OR REPLACE INTO sangria_sessions (address, state) VALUES (?, ?)",
+        [sql.text(address), sql.bytes(state)],
+    )?
+}
+
+pub fn sql_get_session(address: str) -> Option<Vec<u8>> needs { sql.Db } fails { sql.Error } {
+    let row: Option<SessionBlobRow> = sql.query_opt<SessionBlobRow>(
+        "SELECT state FROM sangria_sessions WHERE address = ?",
+        [sql.text(address)],
+    )?
+    match move row {
+        .Some(r) => .Some(r.state),
+        .None => .None,
+    }
+}
+
+pub fn sql_put_pre_key(rec: sangria.store.PreKeyRecord) needs { sql.Db } fails { sql.Error } {
+    let up: i64 = if rec.uploaded { 1i64 } else { 0i64 }
+    let _ = sql.exec(
+        "INSERT OR REPLACE INTO sangria_pre_keys (key_id, priv_key, pub_key, uploaded) VALUES (?, ?, ?, ?)",
+        [
+            sql.int(rec.key_id.to_i64()),
+            sql.bytes(rec.priv_key[0u64..32u64]),
+            sql.bytes(rec.pub_key[0u64..32u64]),
+            sql.int(up),
+        ],
+    )?
+}
+
+pub fn sql_take_pre_key(key_id: u32) -> Option<sangria.store.PreKeyRecord> needs { sql.Db } fails { sql.Error } {
+    let row: Option<PreKeyRow> = sql.query_opt<PreKeyRow>(
+        "SELECT key_id, priv_key, pub_key, uploaded FROM sangria_pre_keys WHERE key_id = ?",
+        [sql.int(key_id.to_i64())],
+    )?
+    let .Some(r) = row else { return .None }
+    let _ = sql.exec("DELETE FROM sangria_pre_keys WHERE key_id = ?", [sql.int(key_id.to_i64())])?
+    if r.priv_key.len() != 32u64 || r.pub_key.len() != 32u64 {
+        return .None
+    }
+    let priv_key = [0u8; 32]
+    let pub_key = [0u8; 32]
+    for i in 0u64..32u64 {
+        priv_key[i] = r.priv_key[i]
+        pub_key[i] = r.pub_key[i]
+    }
+    .Some(sangria.store.PreKeyRecord {
+        key_id: r.key_id.to_u32(),
+        priv_key,
+        pub_key,
+        uploaded: r.uploaded != 0i64,
+    })
+}
+
+pub fn sql_put_identity(address: str, pub_key: [u8; 32]) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec(
+        "INSERT OR REPLACE INTO sangria_identity_keys (address, pub_key) VALUES (?, ?)",
+        [sql.text(address), sql.bytes(pub_key[0u64..32u64])],
+    )?
+}
+
+pub fn sql_get_identity(address: str) -> Option<[u8; 32]> needs { sql.Db } fails { sql.Error } {
+    let row: Option<IdentityRow> = sql.query_opt<IdentityRow>(
+        "SELECT pub_key FROM sangria_identity_keys WHERE address = ?",
+        [sql.text(address)],
+    )?
+    let .Some(r) = row else { return .None }
+    if r.pub_key.len() != 32u64 {
+        return .None
+    }
+    let out = [0u8; 32]
+    for i in 0u64..32u64 {
+        out[i] = r.pub_key[i]
+    }
+    .Some(out)
+}
+
+pub fn sql_put_lid_mapping(lid: str, pn: str) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec(
+        "INSERT OR REPLACE INTO sangria_lid_map (lid, pn) VALUES (?, ?)",
+        [sql.text(lid), sql.text(pn)],
+    )?
+}
+
+pub fn sql_get_pn_for_lid(lid: str) -> Option<str> needs { sql.Db } fails { sql.Error } {
+    let row: Option<LidMapRow> = sql.query_opt<LidMapRow>(
+        "SELECT pn FROM sangria_lid_map WHERE lid = ?",
+        [sql.text(lid)],
+    )?
+    match move row {
+        .Some(r) => .Some(r.pn),
+        .None => .None,
+    }
+}
+
+@derive(sql.Row)
+pub struct DeviceRow {
+    pub jid: str
+    pub lid: str
+    pub registration_id: i64
+    pub noise_priv: Vec<u8>
+    pub noise_pub: Vec<u8>
+    pub identity_priv: Vec<u8>
+    pub identity_pub: Vec<u8>
+    pub signed_pre_key_id: i64
+    pub signed_pre_key_priv: Vec<u8>
+    pub signed_pre_key_pub: Vec<u8>
+    pub signed_pre_key_sig: Vec<u8>
+    pub adv_secret_key: Vec<u8>
+    pub adv_details: Vec<u8>
+    pub adv_account_sig: Vec<u8>
+    pub adv_account_sig_key: Vec<u8>
+    pub adv_device_sig: Vec<u8>
+    pub platform: str
+    pub push_name: str
+}
+
+priv fn vec_to_32(v: [u8]) -> [u8; 32] {
+    let out = [0u8; 32]
+    let n = if v.len < 32u64 { v.len } else { 32u64 }
+    for i in 0u64..n { out[i] = v[i] }
+    out
+}
+
+priv fn vec_to_64(v: [u8]) -> [u8; 64] {
+    let out = [0u8; 64]
+    let n = if v.len < 64u64 { v.len } else { 64u64 }
+    for i in 0u64..n { out[i] = v[i] }
+    out
+}
+
+pub fn sql_save_device(dev: sangria.types.DeviceRecord) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec("DELETE FROM sangria_device", [])?
+    let _ = sql.exec(
+        "INSERT INTO sangria_device (jid, lid, registration_id, noise_priv, noise_pub, identity_priv, identity_pub, signed_pre_key_id, signed_pre_key_priv, signed_pre_key_pub, signed_pre_key_sig, adv_secret_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig, platform, push_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            sql.text(dev.jid.to_string()),
+            sql.text(dev.lid.to_string()),
+            sql.int(dev.registration_id.to_i64()),
+            sql.bytes(dev.noise_priv[0u64..32u64]),
+            sql.bytes(dev.noise_pub[0u64..32u64]),
+            sql.bytes(dev.identity_priv[0u64..32u64]),
+            sql.bytes(dev.identity_pub[0u64..32u64]),
+            sql.int(dev.signed_pre_key_id.to_i64()),
+            sql.bytes(dev.signed_pre_key_priv[0u64..32u64]),
+            sql.bytes(dev.signed_pre_key_pub[0u64..32u64]),
+            sql.bytes(dev.signed_pre_key_sig[0u64..64u64]),
+            sql.bytes(dev.adv_secret_key.view_of()),
+            sql.bytes(dev.adv_details.view_of()),
+            sql.bytes(dev.adv_account_sig[0u64..64u64]),
+            sql.bytes(dev.adv_account_sig_key[0u64..32u64]),
+            sql.bytes(dev.adv_device_sig[0u64..64u64]),
+            sql.text(dev.platform),
+            sql.text(dev.push_name),
+        ],
+    )?
+}
+
+pub fn sql_load_device() -> Option<sangria.types.DeviceRecord> needs { sql.Db } fails { sql.Error } {
+    let row: Option<DeviceRow> = sql.query_opt<DeviceRow>(
+        "SELECT jid, lid, registration_id, noise_priv, noise_pub, identity_priv, identity_pub, signed_pre_key_id, signed_pre_key_priv, signed_pre_key_pub, signed_pre_key_sig, adv_secret_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig, platform, push_name FROM sangria_device LIMIT 1",
+        [],
+    )?
+    let .Some(r) = row else { return .None }
+    let parsed_jid = if r.jid.len() == 0u64 {
+        sangria.types.Jid.empty()
+    } else {
+        try { sangria.types.parse_jid(r.jid)? } catch { _ => sangria.types.Jid.empty() }
+    }
+    let parsed_lid = if r.lid.len() == 0u64 {
+        sangria.types.Jid.empty()
+    } else {
+        try { sangria.types.parse_jid(r.lid)? } catch { _ => sangria.types.Jid.empty() }
+    }
+    .Some(sangria.types.DeviceRecord {
+        jid: parsed_jid,
+        lid: parsed_lid,
+        registration_id: r.registration_id.to_u32(),
+        noise_priv: vec_to_32(r.noise_priv.view_of()),
+        noise_pub: vec_to_32(r.noise_pub.view_of()),
+        identity_priv: vec_to_32(r.identity_priv.view_of()),
+        identity_pub: vec_to_32(r.identity_pub.view_of()),
+        signed_pre_key_id: r.signed_pre_key_id.to_u32(),
+        signed_pre_key_priv: vec_to_32(r.signed_pre_key_priv.view_of()),
+        signed_pre_key_pub: vec_to_32(r.signed_pre_key_pub.view_of()),
+        signed_pre_key_sig: vec_to_64(r.signed_pre_key_sig.view_of()),
+        adv_secret_key: r.adv_secret_key,
+        adv_details: r.adv_details,
+        adv_account_sig: vec_to_64(r.adv_account_sig.view_of()),
+        adv_account_sig_key: vec_to_32(r.adv_account_sig_key.view_of()),
+        adv_device_sig: vec_to_64(r.adv_device_sig.view_of()),
+        platform: r.platform,
+        push_name: r.push_name,
+    })
+}
+
+@derive(sql.Row)
+pub struct CountRow {
+    pub cnt: i64
+}
+
+pub fn sql_count_pre_keys() -> i64 needs { sql.Db } fails { sql.Error } {
+    let row: Option<CountRow> = sql.query_opt<CountRow>(
+        "SELECT COUNT(*) AS cnt FROM sangria_pre_keys",
+        [],
+    )?
+    match row {
+        .Some(r) => r.cnt,
+        .None => 0i64,
+    }
+}
+
+pub fn sql_get_pre_key(key_id: u32) -> Option<sangria.store.PreKeyRecord> needs { sql.Db } fails { sql.Error } {
+    let row: Option<PreKeyRow> = sql.query_opt<PreKeyRow>(
+        "SELECT key_id, priv_key, pub_key, uploaded FROM sangria_pre_keys WHERE key_id = ?",
+        [sql.int(key_id.to_i64())],
+    )?
+    let .Some(r) = row else { return .None }
+    if r.priv_key.len() != 32u64 || r.pub_key.len() != 32u64 {
+        return .None
+    }
+    .Some(sangria.store.PreKeyRecord {
+        key_id: r.key_id.to_u32(),
+        priv_key: vec_to_32(r.priv_key.view_of()),
+        pub_key: vec_to_32(r.pub_key.view_of()),
+        uploaded: r.uploaded != 0i64,
+    })
+}
+
+pub fn sql_delete_pre_key(key_id: u32) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec("DELETE FROM sangria_pre_keys WHERE key_id = ?", [sql.int(key_id.to_i64())])?
+}
+
+pub fn sql_max_pre_key_id() -> u32 needs { sql.Db } fails { sql.Error } {
+    let row: Option<CountRow> = sql.query_opt<CountRow>(
+        "SELECT COALESCE(MAX(key_id), 0) AS cnt FROM sangria_pre_keys",
+        [],
+    )?
+    match row {
+        .Some(r) => r.cnt.to_u32(),
+        .None => 0u32,
+    }
+}
+
+@derive(sql.Row)
+pub struct LidValueRow {
+    pub lid: str
+}
+
+@derive(sql.Row)
+pub struct RetryBlobRow {
+    pub plaintext: Vec<u8>
+}
+
+pub fn sql_get_lid_for_pn(pn: str) -> Option<str> needs { sql.Db } fails { sql.Error } {
+    let row: Option<LidValueRow> = sql.query_opt<LidValueRow>(
+        "SELECT lid FROM sangria_lid_map WHERE pn = ?",
+        [sql.text(pn)],
+    )?
+    match move row {
+        .Some(r) => .Some(r.lid),
+        .None => .None,
+    }
+}
+
+pub fn sql_delete_session(address: str) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec("DELETE FROM sangria_sessions WHERE address = ?", [sql.text(address)])?
+}
+
+pub fn sql_delete_sessions_for_user(user_prefix: str) needs { sql.Db } fails { sql.Error } {
+    let pattern = "${user_prefix}%"
+    let _ = sql.exec("DELETE FROM sangria_sessions WHERE address LIKE ?", [sql.text(pattern)])?
+}
+
+pub fn sql_delete_identities_for_user(user_prefix: str) needs { sql.Db } fails { sql.Error } {
+    let pattern = "${user_prefix}%"
+    let _ = sql.exec("DELETE FROM sangria_identity_keys WHERE address LIKE ?", [sql.text(pattern)])?
+}
+
+pub fn sql_put_retry_message(chat_jid: str, msg_id: str, plaintext: [u8], ts: i64) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec(
+        "INSERT OR REPLACE INTO sangria_retry_buffer (chat_jid, msg_id, plaintext, ts) VALUES (?, ?, ?, ?)",
+        [sql.text(chat_jid), sql.text(msg_id), sql.bytes(plaintext), sql.int(ts)],
+    )?
+}
+
+pub fn sql_get_retry_message(chat_jid: str, msg_id: str) -> Option<Vec<u8>> needs { sql.Db } fails { sql.Error } {
+    let row: Option<RetryBlobRow> = sql.query_opt<RetryBlobRow>(
+        "SELECT plaintext FROM sangria_retry_buffer WHERE chat_jid = ? AND msg_id = ?",
+        [sql.text(chat_jid), sql.text(msg_id)],
+    )?
+    match move row {
+        .Some(r) => .Some(r.plaintext),
+        .None => .None,
+    }
+}
+
+pub fn sql_put_sender_key(group_id: str, sender_id: str, state: [u8]) needs { sql.Db } fails { sql.Error } {
+    let _ = sql.exec(
+        "INSERT OR REPLACE INTO sangria_sender_keys (group_id, sender_id, state) VALUES (?, ?, ?)",
+        [sql.text(group_id), sql.text(sender_id), sql.bytes(state)],
+    )?
+}
+
+pub fn sql_get_sender_key(group_id: str, sender_id: str) -> Option<Vec<u8>> needs { sql.Db } fails { sql.Error } {
+    let row: Option<SessionBlobRow> = sql.query_opt<SessionBlobRow>(
+        "SELECT state FROM sangria_sender_keys WHERE group_id = ? AND sender_id = ?",
+        [sql.text(group_id), sql.text(sender_id)],
+    )?
+    match move row {
+        .Some(r) => .Some(r.state),
+        .None => .None,
+    }
+}

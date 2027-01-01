@@ -1,0 +1,143 @@
+namespace sangria.store
+
+pub const SQL_SCHEMA_V1: str = "CREATE TABLE IF NOT EXISTS sangria_device (jid TEXT PRIMARY KEY, lid TEXT, registration_id INTEGER NOT NULL, noise_priv BLOB NOT NULL, noise_pub BLOB NOT NULL, identity_priv BLOB NOT NULL, identity_pub BLOB NOT NULL, signed_pre_key_id INTEGER NOT NULL, signed_pre_key_priv BLOB NOT NULL, signed_pre_key_pub BLOB NOT NULL, signed_pre_key_sig BLOB NOT NULL, adv_secret_key BLOB NOT NULL, adv_details BLOB NOT NULL, adv_account_sig BLOB NOT NULL, adv_account_sig_key BLOB NOT NULL, adv_device_sig BLOB NOT NULL, platform TEXT NOT NULL DEFAULT '', push_name TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS sangria_pre_keys (key_id INTEGER PRIMARY KEY, priv_key BLOB NOT NULL, pub_key BLOB NOT NULL, uploaded INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS sangria_sessions (address TEXT PRIMARY KEY, state BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_identity_keys (address TEXT PRIMARY KEY, pub_key BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_sender_keys (group_id TEXT NOT NULL, sender_id TEXT NOT NULL, state BLOB NOT NULL, PRIMARY KEY (group_id, sender_id)); CREATE TABLE IF NOT EXISTS sangria_lid_map (lid TEXT PRIMARY KEY, pn TEXT UNIQUE NOT NULL); CREATE TABLE IF NOT EXISTS sangria_retry_buffer (chat_jid TEXT NOT NULL, msg_id TEXT NOT NULL, plaintext BLOB NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (chat_jid, msg_id));"
+
+@derive(Eq, Show)
+pub struct PreKeyRecord {
+    pub key_id: u32
+    pub priv_key: [u8; 32]
+    pub pub_key: [u8; 32]
+    pub uploaded: bool = false
+}
+
+@derive(Eq, Show)
+pub struct SessionEntry {
+    pub address: str
+    pub state: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct IdentityEntry {
+    pub address: str
+    pub pub_key: [u8; 32]
+}
+
+@derive(Eq, Show)
+pub struct SenderKeyEntry {
+    pub group_id: str
+    pub sender_id: str
+    pub state: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct MemoryStore {
+    pub device: Option<sangria.types.DeviceRecord> = .None
+    pub pre_keys: Vec<PreKeyRecord> = []
+    pub sessions: Vec<SessionEntry> = []
+    pub identities: Vec<IdentityEntry> = []
+    pub sender_keys: Vec<SenderKeyEntry> = []
+    pub next_pre_key_id: u32 = 1u32
+}
+
+pub fn MemoryStore.new() -> MemoryStore {
+    MemoryStore {}
+}
+
+pub fn MemoryStore.save_device(mut s: MemoryStore, dev: sangria.types.DeviceRecord) {
+    s.device = .Some(dev.clone())
+}
+
+pub fn MemoryStore.put_pre_key(mut s: MemoryStore, rec: PreKeyRecord) {
+    for existing in mut s.pre_keys {
+        if existing.key_id == rec.key_id {
+            existing.priv_key = rec.priv_key
+            existing.pub_key = rec.pub_key
+            existing.uploaded = rec.uploaded
+            return
+        }
+    }
+    s.pre_keys.push(rec.clone())
+}
+
+pub fn MemoryStore.take_pre_key(mut s: MemoryStore, key_id: u32) -> Option<PreKeyRecord> {
+    for i in 0u64..s.pre_keys.len() {
+        if s.pre_keys[i].key_id == key_id {
+            let rec = s.pre_keys[i].clone()
+            let last = s.pre_keys.len() - 1u64
+            if i != last {
+                let tail = s.pre_keys[last].clone()
+                s.pre_keys[i] = tail
+            }
+            s.pre_keys.truncate(last)
+            return .Some(rec)
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.count_unuploaded_pre_keys(s: MemoryStore) -> u64 {
+    let n: u64 = 0u64
+    for pk in s.pre_keys {
+        if !pk.uploaded {
+            n = n + 1u64
+        }
+    }
+    n
+}
+
+pub fn MemoryStore.put_session(mut s: MemoryStore, address: str, state: Vec<u8>) {
+    for existing in mut s.sessions {
+        if existing.address == address {
+            existing.state = state.clone()
+            return
+        }
+    }
+    s.sessions.push(SessionEntry { address: address.clone(), state: state.clone() })
+}
+
+pub fn MemoryStore.get_session(s: MemoryStore, address: str) -> Option<Vec<u8>> {
+    for existing in s.sessions {
+        if existing.address == address {
+            return .Some(existing.state.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_identity(mut s: MemoryStore, address: str, pub_key: [u8; 32]) {
+    for existing in mut s.identities {
+        if existing.address == address {
+            existing.pub_key = pub_key
+            return
+        }
+    }
+    s.identities.push(IdentityEntry { address: address.clone(), pub_key })
+}
+
+pub fn MemoryStore.is_trusted_identity(s: MemoryStore, address: str, pub_key: [u8; 32]) -> bool {
+    for existing in s.identities {
+        if existing.address == address {
+            return existing.pub_key == pub_key
+        }
+    }
+    true
+}
+
+pub fn MemoryStore.put_sender_key(mut s: MemoryStore, group_id: str, sender_id: str, state: Vec<u8>) {
+    for existing in mut s.sender_keys {
+        if existing.group_id == group_id && existing.sender_id == sender_id {
+            existing.state = state.clone()
+            return
+        }
+    }
+    s.sender_keys.push(SenderKeyEntry { group_id: group_id.clone(), sender_id: sender_id.clone(), state: state.clone() })
+}
+
+pub fn MemoryStore.get_sender_key(s: MemoryStore, group_id: str, sender_id: str) -> Option<Vec<u8>> {
+    for existing in s.sender_keys {
+        if existing.group_id == group_id && existing.sender_id == sender_id {
+            return .Some(existing.state.clone())
+        }
+    }
+    .None
+}

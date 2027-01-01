@@ -1,0 +1,412 @@
+namespace sangria.signal
+
+pub const WHISPER_TEXT_INFO: str = "WhisperText"
+pub const WHISPER_RATCHET_INFO: str = "WhisperRatchet"
+pub const WHISPER_MESSAGE_KEYS_INFO: str = "WhisperMessageKeys"
+pub const WHISPER_GROUP_INFO: str = "WhisperGroup"
+pub const MAX_SKIPPED_KEYS: u64 = 2000u64
+
+@derive(Eq, Show, Copy)
+pub enum SignalError {
+    InvalidKeyLength,
+    InvalidSignature,
+    CryptoFailed,
+    SkippedKeyLimit,
+    MissingSession,
+    InvalidMessage,
+}
+
+@derive(Eq, Show)
+pub struct KeyPair {
+    pub priv_key: [u8; 32]
+    pub pub_key: [u8; 32]
+}
+
+@derive(Eq)
+pub struct PreKeyBundle {
+    pub registration_id: u32
+    pub device_id: u32
+    pub pre_key_id: Option<u32>
+    pub pre_key_pub: Option<[u8; 32]>
+    pub signed_pre_key_id: u32
+    pub signed_pre_key_pub: [u8; 32]
+    pub signed_pre_key_sig: [u8; 64]
+    pub identity_pub: [u8; 32]
+}
+
+@derive(Eq, Show)
+pub struct MessageKeys {
+    pub cipher_key: [u8; 32]
+    pub mac_key: [u8; 32]
+    pub iv: [u8; 16]
+}
+
+@derive(Eq, Show)
+pub struct SkippedKey {
+    pub dh_pub: [u8; 32]
+    pub counter: u32
+    pub keys: MessageKeys
+}
+
+@derive(Eq, Show)
+pub struct SessionState {
+    pub root_key: [u8; 32]
+    pub send_chain_key: [u8; 32]
+    pub recv_chain_key: [u8; 32]
+    pub send_ratchet_priv: [u8; 32]
+    pub send_ratchet_pub: [u8; 32]
+    pub recv_ratchet_pub: [u8; 32]
+    pub has_recv_chain: bool = false
+    pub send_counter: u32 = 0u32
+    pub recv_counter: u32 = 0u32
+    pub prev_send_counter: u32 = 0u32
+    pub remote_identity: [u8; 32] = [0u8; 32]
+    pub skipped: Vec<SkippedKey> = []
+}
+
+@derive(Eq, Show)
+pub struct SignalEnvelope {
+    pub dh_pub: [u8; 32]
+    pub counter: u32
+    pub prev_counter: u32
+    pub ciphertext: Vec<u8>
+    pub mac: [u8; 8]
+}
+
+@derive(Eq)
+pub struct SenderKeyState {
+    pub key_id: u32
+    pub iteration: u32
+    pub chain_key: [u8; 32]
+    pub sign_priv: Option<[u8; 32]>
+    pub sign_pub: [u8; 32]
+}
+
+@derive(Eq, Show)
+pub struct SenderKeyEnvelope {
+    pub key_id: u32
+    pub iteration: u32
+    pub ciphertext: Vec<u8>
+    pub signature: [u8; 64]
+}
+
+priv fn copy_32(src: [u8]) -> [u8; 32] fails { SignalError } {
+    if src.len != 32u64 {
+        fail SignalError.InvalidKeyLength
+    }
+    let out = [0u8; 32]
+    for i in 0u64..32u64 {
+        out[i] = src[i]
+    }
+    out
+}
+
+priv fn copy_16(src: [u8]) -> [u8; 16] fails { SignalError } {
+    if src.len != 16u64 {
+        fail SignalError.InvalidKeyLength
+    }
+    let out = [0u8; 16]
+    for i in 0u64..16u64 {
+        out[i] = src[i]
+    }
+    out
+}
+
+priv fn kdf_root(root_key: [u8; 32], dh_out: [u8; 32]) -> ([u8; 32], [u8; 32]) fails { SignalError } {
+    let info = std.bytes.of_str(WHISPER_RATCHET_INFO)
+    let okm = try {
+        sangria.crypto.hkdf_sha256(dh_out[0u64..32u64], root_key[0u64..32u64], info.view_of(), 64u64)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    (copy_32(okm.view_of()[0u64..32u64])?, copy_32(okm.view_of()[32u64..64u64])?)
+}
+
+priv fn kdf_chain_step(chain_key: [u8; 32]) -> ([u8; 32], MessageKeys) fails { SignalError } {
+    let msg_seed: [u8; 1] = [1u8]
+    let next_seed: [u8; 1] = [2u8]
+    let msg_key_raw = sangria.crypto.hmac_sha256(chain_key[0u64..32u64], msg_seed[0u64..1u64])
+    let next_chain = sangria.crypto.hmac_sha256(chain_key[0u64..32u64], next_seed[0u64..1u64])
+    let salt = [0u8; 32]
+    let info = std.bytes.of_str(WHISPER_MESSAGE_KEYS_INFO)
+    let okm = try {
+        sangria.crypto.hkdf_sha256(msg_key_raw[0u64..32u64], salt[0u64..32u64], info.view_of(), 80u64)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let mk = MessageKeys {
+        cipher_key: copy_32(okm.view_of()[0u64..32u64])?,
+        mac_key: copy_32(okm.view_of()[32u64..64u64])?,
+        iv: copy_16(okm.view_of()[64u64..80u64])?,
+    }
+    (next_chain, mk)
+}
+
+priv fn compute_mac8(mac_key: [u8; 32], dh_pub: [u8; 32], counter: u32, ciphertext: [u8]) -> [u8; 8] {
+    let buf = Vec.with_capacity<u8>(36u64 + ciphertext.len)
+    buf.push_bytes(dh_pub[0u64..32u64])
+    buf.push(((counter >> 24u32) & 0xffu32).to_u8())
+    buf.push(((counter >> 16u32) & 0xffu32).to_u8())
+    buf.push(((counter >> 8u32) & 0xffu32).to_u8())
+    buf.push((counter & 0xffu32).to_u8())
+    buf.push_bytes(ciphertext)
+    let full = sangria.crypto.hmac_sha256(mac_key[0u64..32u64], buf.view_of())
+    let out = [0u8; 8]
+    for i in 0u64..8u64 {
+        out[i] = full[i]
+    }
+    out
+}
+
+pub fn x3dh_initiate(
+    our_identity: KeyPair,
+    our_base: KeyPair,
+    bundle: PreKeyBundle,
+    our_ratchet: KeyPair,
+) -> SessionState fails { SignalError } {
+    let spk_djb = encode_djb_public(bundle.signed_pre_key_pub)
+    if !sangria.crypto.xeddsa_verify(bundle.identity_pub, spk_djb[0u64..33u64], bundle.signed_pre_key_sig) {
+        fail SignalError.InvalidSignature
+    }
+    let master: Vec<u8> = []
+    for _ in 0u64..32u64 {
+        master.push(0xffu8)
+    }
+    let dh1 = try { sangria.crypto.x25519_shared(our_identity.priv_key, bundle.signed_pre_key_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    let dh2 = try { sangria.crypto.x25519_shared(our_base.priv_key, bundle.identity_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    let dh3 = try { sangria.crypto.x25519_shared(our_base.priv_key, bundle.signed_pre_key_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    master.push_bytes(dh1[0u64..32u64])
+    master.push_bytes(dh2[0u64..32u64])
+    master.push_bytes(dh3[0u64..32u64])
+    if bundle.pre_key_pub is .Some(otk) {
+        let dh4 = try { sangria.crypto.x25519_shared(our_base.priv_key, otk)? } catch { _ => fail SignalError.CryptoFailed }
+        master.push_bytes(dh4[0u64..32u64])
+    }
+    let empty: [u8; 0] = []
+    let info = std.bytes.of_str(WHISPER_TEXT_INFO)
+    let root_bytes = try {
+        sangria.crypto.hkdf_sha256(master.view_of(), empty[0u64..0u64], info.view_of(), 64u64)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let init_root = copy_32(root_bytes.view_of()[0u64..32u64])?
+    let dh_send = try { sangria.crypto.x25519_shared(our_ratchet.priv_key, bundle.signed_pre_key_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    let (root_key, send_chain_key) = kdf_root(init_root, dh_send)?
+    SessionState {
+        root_key,
+        send_chain_key,
+        recv_chain_key: [0u8; 32],
+        send_ratchet_priv: our_ratchet.priv_key,
+        send_ratchet_pub: our_ratchet.pub_key,
+        recv_ratchet_pub: bundle.signed_pre_key_pub,
+        has_recv_chain: false,
+        send_counter: 0u32,
+        recv_counter: 0u32,
+        prev_send_counter: 0u32,
+        remote_identity: bundle.identity_pub,
+    }
+}
+
+pub fn x3dh_respond(
+    our_identity: KeyPair,
+    our_signed_pre_key: KeyPair,
+    our_one_time_pre_key: Option<KeyPair>,
+    their_identity_pub: [u8; 32],
+    their_base_pub: [u8; 32],
+) -> SessionState fails { SignalError } {
+    let master: Vec<u8> = []
+    for _ in 0u64..32u64 {
+        master.push(0xffu8)
+    }
+    let dh1 = try { sangria.crypto.x25519_shared(our_signed_pre_key.priv_key, their_identity_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    let dh2 = try { sangria.crypto.x25519_shared(our_identity.priv_key, their_base_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    let dh3 = try { sangria.crypto.x25519_shared(our_signed_pre_key.priv_key, their_base_pub)? } catch { _ => fail SignalError.CryptoFailed }
+    master.push_bytes(dh1[0u64..32u64])
+    master.push_bytes(dh2[0u64..32u64])
+    master.push_bytes(dh3[0u64..32u64])
+    if our_one_time_pre_key is .Some(otk) {
+        let dh4 = try { sangria.crypto.x25519_shared(otk.priv_key, their_base_pub)? } catch { _ => fail SignalError.CryptoFailed }
+        master.push_bytes(dh4[0u64..32u64])
+    }
+    let empty: [u8; 0] = []
+    let info = std.bytes.of_str(WHISPER_TEXT_INFO)
+    let root_bytes = try {
+        sangria.crypto.hkdf_sha256(master.view_of(), empty[0u64..0u64], info.view_of(), 64u64)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let root_key = copy_32(root_bytes.view_of()[0u64..32u64])?
+    SessionState {
+        root_key,
+        send_chain_key: [0u8; 32],
+        recv_chain_key: [0u8; 32],
+        send_ratchet_priv: our_signed_pre_key.priv_key,
+        send_ratchet_pub: our_signed_pre_key.pub_key,
+        recv_ratchet_pub: [0u8; 32],
+        has_recv_chain: false,
+        send_counter: 0u32,
+        recv_counter: 0u32,
+        prev_send_counter: 0u32,
+        remote_identity: their_identity_pub,
+    }
+}
+
+pub fn ratchet_encrypt(mut session: SessionState, plaintext: [u8]) -> SignalEnvelope fails { SignalError } {
+    let (next_chain, mk) = kdf_chain_step(session.send_chain_key)?
+    session.send_chain_key = next_chain
+    let counter = session.send_counter
+    session.send_counter = session.send_counter + 1u32
+    let ciphertext = try {
+        sangria.crypto.aes_256_cbc_encrypt(mk.cipher_key, mk.iv, plaintext)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let mac = compute_mac8(mk.mac_key, session.send_ratchet_pub, counter, ciphertext.view_of())
+    SignalEnvelope {
+        dh_pub: session.send_ratchet_pub,
+        counter,
+        prev_counter: session.prev_send_counter,
+        ciphertext,
+        mac,
+    }
+}
+
+priv fn take_skipped_key(mut session: SessionState, dh_pub: [u8; 32], counter: u32) -> Option<MessageKeys> {
+    for i in 0u64..session.skipped.len() {
+        if session.skipped[i].dh_pub == dh_pub && session.skipped[i].counter == counter {
+            let found = session.skipped[i].keys.clone()
+            let last = session.skipped.len() - 1u64
+            if i != last {
+                let tail = session.skipped[last].clone()
+                session.skipped[i] = tail
+            }
+            session.skipped.truncate(last)
+            return .Some(found)
+        }
+    }
+    .None
+}
+
+priv fn skip_message_keys(mut session: SessionState, until: u32) fails { SignalError } {
+    if session.recv_counter + MAX_SKIPPED_KEYS.to_u32() < until {
+        fail SignalError.SkippedKeyLimit
+    }
+    while session.recv_counter < until {
+        if session.skipped.len() >= MAX_SKIPPED_KEYS {
+            fail SignalError.SkippedKeyLimit
+        }
+        let (next_chain, mk) = kdf_chain_step(session.recv_chain_key)?
+        session.recv_chain_key = next_chain
+        session.skipped.push(SkippedKey {
+            dh_pub: session.recv_ratchet_pub,
+            counter: session.recv_counter,
+            keys: mk,
+        })
+        session.recv_counter = session.recv_counter + 1u32
+    }
+}
+
+priv fn decrypt_with_keys(mk: MessageKeys, env: SignalEnvelope) -> Vec<u8> fails { SignalError } {
+    let expected = compute_mac8(mk.mac_key, env.dh_pub, env.counter, env.ciphertext.view_of())
+    let diff: u8 = 0u8
+    for i in 0u64..8u64 {
+        diff = diff | (expected[i] ^ env.mac[i])
+    }
+    if diff != 0u8 {
+        fail SignalError.InvalidMessage
+    }
+    try {
+        sangria.crypto.aes_256_cbc_decrypt(mk.cipher_key, mk.iv, env.ciphertext.view_of())?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+}
+
+pub fn ratchet_decrypt(mut session: SessionState, env: SignalEnvelope, next_send_ratchet: Option<KeyPair>) -> Vec<u8> fails { SignalError } {
+    if take_skipped_key(mut session, env.dh_pub, env.counter) is .Some(mk) {
+        return decrypt_with_keys(mk, env)?
+    }
+    if !session.has_recv_chain || env.dh_pub != session.recv_ratchet_pub {
+        if session.has_recv_chain {
+            skip_message_keys(mut session, env.prev_counter)?
+        }
+        let dh_recv = try { sangria.crypto.x25519_shared(session.send_ratchet_priv, env.dh_pub)? } catch { _ => fail SignalError.CryptoFailed }
+        let (r1, recv_chain) = kdf_root(session.root_key, dh_recv)?
+        session.root_key = r1
+        session.recv_chain_key = recv_chain
+        session.recv_ratchet_pub = env.dh_pub
+        session.recv_counter = 0u32
+        session.has_recv_chain = true
+        if next_send_ratchet is .Some(kp) {
+            session.prev_send_counter = session.send_counter
+            session.send_counter = 0u32
+            session.send_ratchet_priv = kp.priv_key
+            session.send_ratchet_pub = kp.pub_key
+            let dh_send = try { sangria.crypto.x25519_shared(kp.priv_key, env.dh_pub)? } catch { _ => fail SignalError.CryptoFailed }
+            let (r2, send_chain) = kdf_root(session.root_key, dh_send)?
+            session.root_key = r2
+            session.send_chain_key = send_chain
+        }
+    }
+    skip_message_keys(mut session, env.counter)?
+    let (next_chain, mk) = kdf_chain_step(session.recv_chain_key)?
+    session.recv_chain_key = next_chain
+    session.recv_counter = session.recv_counter + 1u32
+    decrypt_with_keys(mk, env)?
+}
+
+priv fn sender_message_keys(chain_key: [u8; 32]) -> ([u8; 32], [u8; 32], [u8; 16]) fails { SignalError } {
+    let msg_seed: [u8; 1] = [1u8]
+    let next_seed: [u8; 1] = [2u8]
+    let msg_raw = sangria.crypto.hmac_sha256(chain_key[0u64..32u64], msg_seed[0u64..1u64])
+    let next_chain = sangria.crypto.hmac_sha256(chain_key[0u64..32u64], next_seed[0u64..1u64])
+    let salt = [0u8; 32]
+    let info = std.bytes.of_str(WHISPER_GROUP_INFO)
+    let okm = try {
+        sangria.crypto.hkdf_sha256(msg_raw[0u64..32u64], salt[0u64..32u64], info.view_of(), 48u64)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    (next_chain, copy_32(okm.view_of()[16u64..48u64])?, copy_16(okm.view_of()[0u64..16u64])?)
+}
+
+pub fn sender_key_encrypt(mut sk: SenderKeyState, plaintext: [u8], random64: [u8; 64]) -> SenderKeyEnvelope fails { SignalError } {
+    let .Some(sign_priv) = sk.sign_priv else { fail SignalError.InvalidKeyLength }
+    let (next_chain, cipher_key, iv) = sender_message_keys(sk.chain_key)?
+    let iteration = sk.iteration
+    sk.chain_key = next_chain
+    sk.iteration = sk.iteration + 1u32
+    let ciphertext = try {
+        sangria.crypto.aes_256_cbc_encrypt(cipher_key, iv, plaintext)?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+    let signature = sangria.crypto.xeddsa_sign(sign_priv, ciphertext.view_of(), random64)
+    SenderKeyEnvelope { key_id: sk.key_id, iteration, ciphertext, signature }
+}
+
+pub fn sender_key_decrypt(mut sk: SenderKeyState, env: SenderKeyEnvelope) -> Vec<u8> fails { SignalError } {
+    if env.key_id != sk.key_id || env.iteration < sk.iteration {
+        fail SignalError.InvalidMessage
+    }
+    if !sangria.crypto.xeddsa_verify(sk.sign_pub, env.ciphertext.view_of(), env.signature) {
+        fail SignalError.InvalidSignature
+    }
+    if env.iteration - sk.iteration > MAX_SKIPPED_KEYS.to_u32() {
+        fail SignalError.SkippedKeyLimit
+    }
+    let cur = sk.chain_key
+    while sk.iteration < env.iteration {
+        let (next_c, _, _) = sender_message_keys(cur)?
+        cur = next_c
+        sk.iteration = sk.iteration + 1u32
+    }
+    let (next_c, cipher_key, iv) = sender_message_keys(cur)?
+    sk.chain_key = next_c
+    sk.iteration = sk.iteration + 1u32
+    try {
+        sangria.crypto.aes_256_cbc_decrypt(cipher_key, iv, env.ciphertext.view_of())?
+    } catch {
+        _ => fail SignalError.CryptoFailed,
+    }
+}

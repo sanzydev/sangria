@@ -1,0 +1,421 @@
+namespace sangria.client
+
+pub const WANTED_PREKEY_COUNT: u32 = 50u32
+pub const MIN_PREKEY_COUNT: u32 = 5u32
+
+@derive(Eq, Show, Copy)
+pub enum DirectoryError {
+    MissingElement,
+    InvalidPayload,
+    ServerError,
+}
+
+pub struct UserDeviceList {
+    pub user: sangria.types.Jid
+    pub devices: Vec<sangria.types.Jid>
+}
+
+pub struct LidPair {
+    pub lid: sangria.types.Jid
+    pub pn: sangria.types.Jid
+}
+
+pub struct DeviceBundleEntry {
+    pub jid: sangria.types.Jid
+    pub bundle: sangria.signal.PreKeyBundle
+}
+
+priv fn dir_u32_be(v: u32) -> [u8; 4] {
+    [
+        ((v >> 24u32) & 0xffu32).to_u8(),
+        ((v >> 16u32) & 0xffu32).to_u8(),
+        ((v >> 8u32) & 0xffu32).to_u8(),
+        (v & 0xffu32).to_u8(),
+    ]
+}
+
+priv fn dir_read_u32_be(b: [u8]) -> u32 {
+    (b[0].to_u32() << 24u32)
+        | (b[1].to_u32() << 16u32)
+        | (b[2].to_u32() << 8u32)
+        | b[3].to_u32()
+}
+
+priv fn dir_read_u24_be(b: [u8]) -> u32 {
+    (b[0].to_u32() << 16u32)
+        | (b[1].to_u32() << 8u32)
+        | b[2].to_u32()
+}
+
+priv fn dir_copy_32(src: [u8]) -> [u8; 32] fails { DirectoryError } {
+    if src.len != 32u64 {
+        fail DirectoryError.InvalidPayload
+    }
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = src[i] }
+    out
+}
+
+priv fn dir_copy_64(src: [u8]) -> [u8; 64] fails { DirectoryError } {
+    if src.len != 64u64 {
+        fail DirectoryError.InvalidPayload
+    }
+    let out = [0u8; 64]
+    for i in 0u64..64u64 { out[i] = src[i] }
+    out
+}
+
+priv fn dir_str_less(a: str, b: str) -> bool {
+    let al = a.len()
+    let bl = b.len()
+    let n = if al < bl { al } else { bl }
+    for i in 0u64..n {
+        let ab = a.byte(i)
+        let bb = b.byte(i)
+        if ab != bb {
+            return ab < bb
+        }
+    }
+    al < bl
+}
+
+priv fn dir_strip_b64_pad(s: str) -> str {
+    let end = s.len()
+    while end > 0u64 && s.byte(end - 1u64) == 61u8 {
+        end = end - 1u64
+    }
+    s[0u64..end].clone()
+}
+
+pub fn compute_participant_hash(devices: [sangria.types.Jid]) -> str {
+    let names: Vec<str> = []
+    for d in devices {
+        names.push(d.to_ad_string())
+    }
+    let n = names.len()
+    for i in 0u64..n {
+        let j = i + 1u64
+        while j < n {
+            if dir_str_less(names[j].clone(), names[i].clone()) {
+                let tmp = names[i].clone()
+                names[i] = names[j].clone()
+                names[j] = tmp
+            }
+            j = j + 1u64
+        }
+    }
+    let joined: Vec<u8> = []
+    for name in names {
+        let bytes = std.bytes.of_str(name)
+        joined.push_bytes(bytes.view_of())
+    }
+    let digest = sangria.crypto.sha256(joined.view_of())
+    let b64 = dir_strip_b64_pad(std.enc.base64_str(digest[0u64..6u64], std.enc.Base64.Standard))
+    "2:${b64}"
+}
+
+pub fn build_usync_devices_iq(
+    req_id: str,
+    sid: str,
+    jids: [sangria.types.Jid],
+) -> sangria.codec.binary.Node {
+    let user_nodes: Vec<sangria.codec.binary.Node> = []
+    for j in jids {
+        user_nodes.push(sangria.codec.binary.Node {
+            tag: "user",
+            attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(j.to_non_ad()) }],
+        })
+    }
+    let query_node = sangria.codec.binary.Node {
+        tag: "query",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "devices",
+                attrs: [sangria.codec.binary.Attr { key: "version", value: .Text("2") }],
+            },
+        ]),
+    }
+    let list_node = sangria.codec.binary.Node {
+        tag: "list",
+        content: .Children(user_nodes),
+    }
+    let usync_node = sangria.codec.binary.Node {
+        tag: "usync",
+        attrs: [
+            sangria.codec.binary.Attr { key: "sid", value: .Text(sid.clone()) },
+            sangria.codec.binary.Attr { key: "mode", value: .Text("query") },
+            sangria.codec.binary.Attr { key: "last", value: .Text("true") },
+            sangria.codec.binary.Attr { key: "index", value: .Text("0") },
+            sangria.codec.binary.Attr { key: "context", value: .Text("message") },
+        ],
+        content: .Children([query_node, list_node]),
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("usync") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([usync_node]),
+    }
+}
+
+pub fn build_usync_lid_iq(
+    req_id: str,
+    sid: str,
+    jids: [sangria.types.Jid],
+) -> sangria.codec.binary.Node {
+    let user_nodes: Vec<sangria.codec.binary.Node> = []
+    for j in jids {
+        user_nodes.push(sangria.codec.binary.Node {
+            tag: "user",
+            attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(j.to_non_ad()) }],
+        })
+    }
+    let query_node = sangria.codec.binary.Node {
+        tag: "query",
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "devices",
+                attrs: [sangria.codec.binary.Attr { key: "version", value: .Text("2") }],
+            },
+            sangria.codec.binary.Node { tag: "lid" },
+        ]),
+    }
+    let list_node = sangria.codec.binary.Node {
+        tag: "list",
+        content: .Children(user_nodes),
+    }
+    let usync_node = sangria.codec.binary.Node {
+        tag: "usync",
+        attrs: [
+            sangria.codec.binary.Attr { key: "sid", value: .Text(sid.clone()) },
+            sangria.codec.binary.Attr { key: "mode", value: .Text("full") },
+            sangria.codec.binary.Attr { key: "last", value: .Text("true") },
+            sangria.codec.binary.Attr { key: "index", value: .Text("0") },
+            sangria.codec.binary.Attr { key: "context", value: .Text("background") },
+        ],
+        content: .Children([query_node, list_node]),
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("usync") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([usync_node]),
+    }
+}
+
+pub fn parse_usync_devices_resp(node: sangria.codec.binary.Node) -> Vec<UserDeviceList> fails { DirectoryError } {
+    let .Some(usync_node) = node.child_by_tag("usync") else { fail DirectoryError.MissingElement }
+    let .Some(list_node) = usync_node.child_by_tag("list") else { fail DirectoryError.MissingElement }
+    let out: Vec<UserDeviceList> = []
+    for user in list_node.children_by_tag("user") {
+        let .Some(base_jid) = user.attr_jid("jid") else { continue }
+        let devices: Vec<sangria.types.Jid> = []
+        if user.child_by_tag("devices") is .Some(dev_node) {
+            if dev_node.child_by_tag("device-list") is .Some(dl) {
+                for dev in dl.children_by_tag("device") {
+                    let .Some(dev_id) = dev.attr_u64("id") else { continue }
+                    let hosted = dev.attr_bool("is_hosted")
+                    let server = if hosted {
+                        if base_jid.server == sangria.types.HIDDEN_USER_SERVER {
+                            sangria.types.HOSTED_LID_SERVER.clone()
+                        } else {
+                            sangria.types.HOSTED_SERVER.clone()
+                        }
+                    } else {
+                        base_jid.server.clone()
+                    }
+                    devices.push(sangria.types.Jid {
+                        user: base_jid.user.clone(),
+                        raw_agent: base_jid.raw_agent,
+                        device: dev_id.to_u16(),
+                        integrator: base_jid.integrator,
+                        server,
+                    })
+                }
+            }
+        }
+        out.push(UserDeviceList { user: base_jid, devices })
+    }
+    out
+}
+
+pub fn parse_usync_lid_mappings(node: sangria.codec.binary.Node) -> Vec<LidPair> {
+    let out: Vec<LidPair> = []
+    let .Some(usync_node) = node.child_by_tag("usync") else { return out }
+    let .Some(list_node) = usync_node.child_by_tag("list") else { return out }
+    for user in list_node.children_by_tag("user") {
+        let .Some(pn) = user.attr_jid("jid") else { continue }
+        if user.child_by_tag("lid") is .Some(lid_node) {
+            if lid_node.attr_jid("val") is .Some(lid) {
+                if !lid.is_empty() {
+                    out.push(LidPair { lid, pn })
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn build_prekey_entry_node(
+    key_id: u32,
+    pub_key: [u8; 32],
+    sig: Option<[u8; 64]>,
+) -> sangria.codec.binary.Node {
+    let id_be = dir_u32_be(key_id)
+    let children: Vec<sangria.codec.binary.Node> = [
+        sangria.codec.binary.Node { tag: "id", content: .Bytes(id_be[1u64..4u64].to_vec()) },
+        sangria.codec.binary.Node { tag: "value", content: .Bytes(pub_key[0u64..32u64].to_vec()) },
+    ]
+    let tag = if sig is .Some(s) {
+        children.push(sangria.codec.binary.Node { tag: "signature", content: .Bytes(s[0u64..64u64].to_vec()) })
+        "skey"
+    } else {
+        "key"
+    }
+    sangria.codec.binary.Node { tag, content: .Children(children) }
+}
+
+pub fn build_prekey_upload_iq(
+    dev: sangria.types.DeviceRecord,
+    req_id: str,
+    records: [sangria.store.PreKeyRecord],
+) -> sangria.codec.binary.Node {
+    let reg_be = dir_u32_be(dev.registration_id)
+    let djb: [u8; 1] = [sangria.signal.DJB_KEY_TYPE]
+    let pk_nodes: Vec<sangria.codec.binary.Node> = []
+    for rec in records {
+        pk_nodes.push(build_prekey_entry_node(rec.key_id, rec.pub_key, .None))
+    }
+    let skey = build_prekey_entry_node(dev.signed_pre_key_id, dev.signed_pre_key_pub, .Some(dev.signed_pre_key_sig))
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("encrypt") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node { tag: "registration", content: .Bytes(reg_be[0u64..4u64].to_vec()) },
+            sangria.codec.binary.Node { tag: "type", content: .Bytes(djb[0u64..1u64].to_vec()) },
+            sangria.codec.binary.Node { tag: "identity", content: .Bytes(dev.identity_pub[0u64..32u64].to_vec()) },
+            sangria.codec.binary.Node { tag: "list", content: .Children(pk_nodes) },
+            skey,
+        ]),
+    }
+}
+
+pub fn build_prekey_fetch_iq(
+    req_id: str,
+    devices: [sangria.types.Jid],
+) -> sangria.codec.binary.Node {
+    let user_nodes: Vec<sangria.codec.binary.Node> = []
+    for d in devices {
+        user_nodes.push(sangria.codec.binary.Node {
+            tag: "user",
+            attrs: [
+                sangria.codec.binary.Attr { key: "jid", value: .Jid(d.clone()) },
+                sangria.codec.binary.Attr { key: "reason", value: .Text("identity") },
+            ],
+        })
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("encrypt") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node { tag: "key", content: .Children(user_nodes) },
+        ]),
+    }
+}
+
+priv fn parse_prekey_pair(node: sangria.codec.binary.Node, expect_sig: bool) -> (u32, [u8; 32], Option<[u8; 64]>) fails { DirectoryError } {
+    let .Some(id_node) = node.child_by_tag("id") else { fail DirectoryError.MissingElement }
+    let .Some(id_bytes) = id_node.content_bytes() else { fail DirectoryError.InvalidPayload }
+    if id_bytes.len() != 3u64 {
+        fail DirectoryError.InvalidPayload
+    }
+    let key_id = dir_read_u24_be(id_bytes.view_of())
+    let .Some(val_node) = node.child_by_tag("value") else { fail DirectoryError.MissingElement }
+    let .Some(val_bytes) = val_node.content_bytes() else { fail DirectoryError.InvalidPayload }
+    let pub_key = dir_copy_32(val_bytes.view_of())?
+    let sig_opt: Option<[u8; 64]> = if expect_sig {
+        let .Some(sig_node) = node.child_by_tag("signature") else { fail DirectoryError.MissingElement }
+        let .Some(sig_bytes) = sig_node.content_bytes() else { fail DirectoryError.InvalidPayload }
+        .Some(dir_copy_64(sig_bytes.view_of())?)
+    } else {
+        .None
+    }
+    (key_id, pub_key, sig_opt)
+}
+
+pub fn parse_prekey_bundle_node(
+    device_id: u32,
+    node: sangria.codec.binary.Node,
+) -> sangria.signal.PreKeyBundle fails { DirectoryError } {
+    if node.child_by_tag("error") is .Some(_) {
+        fail DirectoryError.ServerError
+    }
+    let .Some(reg_node) = node.child_by_tag("registration") else { fail DirectoryError.MissingElement }
+    let .Some(reg_bytes) = reg_node.content_bytes() else { fail DirectoryError.InvalidPayload }
+    if reg_bytes.len() != 4u64 {
+        fail DirectoryError.InvalidPayload
+    }
+    let registration_id = dir_read_u32_be(reg_bytes.view_of())
+    let keys_node = node.clone()
+    if node.child_by_tag("keys") is .Some(kn) {
+        keys_node = kn.to_owned()
+    }
+    let .Some(id_node) = keys_node.child_by_tag("identity") else { fail DirectoryError.MissingElement }
+    let .Some(id_bytes) = id_node.content_bytes() else { fail DirectoryError.InvalidPayload }
+    let identity_pub = dir_copy_32(id_bytes.view_of())?
+    let pre_key_id: Option<u32> = .None
+    let pre_key_pub: Option<[u8; 32]> = .None
+    if keys_node.child_by_tag("key") is .Some(pk_node) {
+        let (kid, kpub, _) = parse_prekey_pair(pk_node.clone(), false)?
+        pre_key_id = .Some(kid)
+        pre_key_pub = .Some(kpub)
+    }
+    let .Some(spk_node) = keys_node.child_by_tag("skey") else { fail DirectoryError.MissingElement }
+    let (spk_id, spk_pub, spk_sig_opt) = parse_prekey_pair(spk_node.clone(), true)?
+    let .Some(signed_pre_key_sig) = spk_sig_opt else { fail DirectoryError.MissingElement }
+    sangria.signal.PreKeyBundle {
+        registration_id,
+        device_id,
+        pre_key_id,
+        pre_key_pub,
+        signed_pre_key_id: spk_id,
+        signed_pre_key_pub: spk_pub,
+        signed_pre_key_sig,
+        identity_pub,
+    }
+}
+
+pub fn parse_prekey_fetch_resp(node: sangria.codec.binary.Node) -> Vec<DeviceBundleEntry> fails { DirectoryError } {
+    let .Some(list_node) = node.child_by_tag("list") else { fail DirectoryError.MissingElement }
+    let out: Vec<DeviceBundleEntry> = []
+    for user in list_node.children_by_tag("user") {
+        let .Some(jid) = user.attr_jid("jid") else { continue }
+        let bundle_opt: Option<sangria.signal.PreKeyBundle> = try {
+            Option.Some(parse_prekey_bundle_node(jid.device.to_u32(), user.clone())?)
+        } catch {
+            _ => Option.None,
+        }
+        if bundle_opt is .Some(bundle) {
+            out.push(DeviceBundleEntry { jid, bundle })
+        }
+    }
+    out
+}

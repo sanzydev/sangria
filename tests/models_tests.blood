@@ -1,0 +1,150 @@
+namespace sangria.tests
+
+@derive(Eq, Hash, Show, Copy)
+struct ConnModelState {
+    phase: u8
+    logged_out_ever: bool
+}
+
+@derive(Eq, Show, Copy)
+enum ConnModelAction {
+    DialStart,
+    SocketOpened,
+    HandshakeOk,
+    HandshakeFail,
+    SocketClosed,
+    Logout,
+    RetryTimer,
+}
+
+struct ConnModel {}
+
+impl verify.Model<ConnModelState, ConnModelAction> for ConnModel {
+    fn init(m: ConnModel, mut out: Vec<ConnModelState>) {
+        out.push(ConnModelState { phase: 0u8, logged_out_ever: false })
+    }
+
+    fn actions(m: ConnModel, s: ConnModelState, mut out: Vec<ConnModelAction>) {
+        out.push(.DialStart)
+        out.push(.SocketOpened)
+        out.push(.HandshakeOk)
+        out.push(.HandshakeFail)
+        out.push(.SocketClosed)
+        out.push(.Logout)
+        out.push(.RetryTimer)
+    }
+
+    fn step(m: ConnModel, s: ConnModelState, a: ConnModelAction) -> Option<ConnModelState> {
+        let cur: sangria.transport.ws.ConnState = match s.phase {
+            0u8 => .Disconnected,
+            1u8 => .Connecting,
+            2u8 => .Handshaking,
+            3u8 => .Connected,
+            4u8 => .Reconnecting,
+            _ => .LoggedOut,
+        }
+        let ev: sangria.transport.ws.ConnEvent = match a {
+            .DialStart => .DialStart,
+            .SocketOpened => .SocketOpened,
+            .HandshakeOk => .HandshakeOk,
+            .HandshakeFail => .HandshakeFail,
+            .SocketClosed => .SocketClosed,
+            .Logout => .Logout,
+            .RetryTimer => .RetryTimer,
+        }
+        let .Some(next) = sangria.transport.ws.transition_conn_state(cur, ev) else { return .None }
+        let next_phase: u8 = match next {
+            .Disconnected => 0u8,
+            .Connecting => 1u8,
+            .Handshaking => 2u8,
+            .Connected => 3u8,
+            .Reconnecting => 4u8,
+            .LoggedOut => 5u8,
+        }
+        .Some(ConnModelState { phase: next_phase, logged_out_ever: s.logged_out_ever || next_phase == 5u8 })
+    }
+
+    fn check(m: ConnModel, s: ConnModelState, mut broken: Vec<verify.FailureId>) {
+        if s.logged_out_ever && s.phase != 5u8 {
+            broken.push(verify.FailureId.invariant("conn_fsm", .Custom("left_logged_out")))
+        }
+    }
+}
+
+test "verify connection state machine model" {
+    let sp = verify.spec<ConnModel, ConnModelState, ConnModelAction>(ConnModel {})
+    let _ = sp.explore(verify.ExploreOptions {})
+}
+
+@derive(Eq, Hash, Show, Copy)
+struct IqModelState {
+    next_id: u32
+    pending: u32
+    resolved: u32
+    cancelled: u32
+}
+
+@derive(Eq, Show, Copy)
+enum IqModelAction {
+    Register,
+    Resolve,
+    DisconnectAll,
+}
+
+struct IqModel {}
+
+impl verify.Model<IqModelState, IqModelAction> for IqModel {
+    fn init(m: IqModel, mut out: Vec<IqModelState>) {
+        out.push(IqModelState { next_id: 1u32, pending: 0u32, resolved: 0u32, cancelled: 0u32 })
+    }
+
+    fn actions(m: IqModel, s: IqModelState, mut out: Vec<IqModelAction>) {
+        out.push(.Register)
+        out.push(.Resolve)
+        out.push(.DisconnectAll)
+    }
+
+    fn step(m: IqModel, s: IqModelState, a: IqModelAction) -> Option<IqModelState> {
+        match a {
+            .Register if s.pending < 4u32 && s.next_id < 16u32 => {
+                .Some(IqModelState { next_id: s.next_id + 1u32, pending: s.pending + 1u32, resolved: s.resolved, cancelled: s.cancelled })
+            },
+            .Resolve if s.pending > 0u32 => {
+                .Some(IqModelState { next_id: s.next_id, pending: s.pending - 1u32, resolved: s.resolved + 1u32, cancelled: s.cancelled })
+            },
+            .DisconnectAll if s.pending > 0u32 => {
+                .Some(IqModelState { next_id: s.next_id, pending: 0u32, resolved: s.resolved, cancelled: s.cancelled + s.pending })
+            },
+            _ => .None,
+        }
+    }
+
+    fn check(m: IqModel, s: IqModelState, mut broken: Vec<verify.FailureId>) {
+        if s.pending + s.resolved + s.cancelled + 1u32 != s.next_id {
+            broken.push(verify.FailureId.invariant("iq_correlator", .Custom("count_mismatch")))
+        }
+    }
+}
+
+test "verify iq correlator conservation model" {
+    let sp = verify.spec<IqModel, IqModelState, IqModelAction>(IqModel {})
+    let _ = sp.explore(verify.ExploreOptions {})
+}
+
+test "verify iq correlator runtime and prekey single consumption" {
+    let corr = sangria.client.IqCorrelator.new()
+    let id1 = corr.register(100u64, 500u64)
+    let id2 = corr.register(100u64, 1_000u64)
+    assert id1 != id2
+    assert corr.resolve(id1)
+    assert !corr.resolve(id1)
+    assert corr.expire_timeouts(600u64) == 0u64
+    assert corr.expire_timeouts(1_100u64) == 1u64
+    assert corr.pending_count() == 0u64
+    assert corr.cancel_all() == 0u64
+
+    let st = sangria.store.MemoryStore.new()
+    st.put_pre_key(sangria.store.PreKeyRecord { key_id: 7u32, priv_key: [1u8; 32], pub_key: [2u8; 32] })
+    assert st.take_pre_key(7u32) is .Some(_)
+    assert st.take_pre_key(7u32) is .None
+}

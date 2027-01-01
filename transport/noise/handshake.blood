@@ -1,0 +1,72 @@
+namespace sangria.transport.noise
+
+pub fn run_noise_handshake(
+    ephemeral_priv: [u8; 32],
+    ephemeral_pub: [u8; 32],
+    noise_priv: [u8; 32],
+    noise_pub: [u8; 32],
+    client_payload: [u8],
+    now_unix_sec: u64,
+) -> NoiseCipher needs { sangria.transport.ws.FrameTransport } fails { NoiseError } {
+    let nh = NoiseHandshake.start(NOISE_START_PATTERN, WA_CONN_HEADER[0u64..4u64])
+    nh.authenticate(ephemeral_pub[0u64..32u64])
+    let hello = sangria.codec.proto.HandshakeMessage {
+        client_hello: .Some(sangria.codec.proto.ClientHello {
+            ephemeral: .Some(ephemeral_pub[0u64..32u64].to_vec()),
+        }),
+    }
+    let hello_bytes = hello.encode()
+    let hello_frame = encode_frame(hello_bytes.view_of(), WA_CONN_HEADER[0u64..4u64])?
+    try {
+        sangria.transport.ws.FrameTransport.send_frame(hello_frame.view_of())?
+    } catch {
+        _ => fail NoiseError.TruncatedFrame,
+    }
+
+    let resp_raw = try {
+        sangria.transport.ws.FrameTransport.recv_frame()?
+    } catch {
+        _ => fail NoiseError.TruncatedFrame,
+    }
+    let dec = FrameDecoder.new()
+    let frames = dec.push(resp_raw.view_of())?
+    if frames.len() == 0u64 {
+        fail NoiseError.TruncatedFrame
+    }
+    let resp = try {
+        sangria.codec.proto.HandshakeMessage.decode(frames[0].view_of())?
+    } catch {
+        _ => fail NoiseError.ProtoFailed,
+    }
+    let .Some(sh) = resp.server_hello else { fail NoiseError.ProtoFailed }
+    let .Some(s_eph_bytes) = sh.ephemeral else { fail NoiseError.ProtoFailed }
+    let .Some(s_static_ct) = sh.static_key else { fail NoiseError.ProtoFailed }
+    let .Some(cert_ct) = sh.payload else { fail NoiseError.ProtoFailed }
+    let s_eph = to_key_32(s_eph_bytes.view_of())?
+
+    nh.authenticate(s_eph[0u64..32u64])
+    nh.mix_shared_secret(ephemeral_priv, s_eph)?
+    let s_static_raw = nh.decrypt(s_static_ct.view_of())?
+    let s_static = to_key_32(s_static_raw.view_of())?
+    nh.mix_shared_secret(ephemeral_priv, s_static)?
+    let cert_raw = nh.decrypt(cert_ct.view_of())?
+    verify_wa_cert_chain(cert_raw.view_of(), s_static, now_unix_sec)?
+
+    let enc_static = nh.encrypt(noise_pub[0u64..32u64])?
+    nh.mix_shared_secret(noise_priv, s_eph)?
+    let enc_payload = nh.encrypt(client_payload)?
+    let finish_msg = sangria.codec.proto.HandshakeMessage {
+        client_finish: .Some(sangria.codec.proto.ClientFinish {
+            static_key: .Some(enc_static),
+            payload: .Some(enc_payload),
+        }),
+    }
+    let empty_hdr: [u8; 0] = []
+    let finish_frame = encode_frame(finish_msg.encode().view_of(), empty_hdr[0u64..0u64])?
+    try {
+        sangria.transport.ws.FrameTransport.send_frame(finish_frame.view_of())?
+    } catch {
+        _ => fail NoiseError.TruncatedFrame,
+    }
+    nh.finish()?
+}

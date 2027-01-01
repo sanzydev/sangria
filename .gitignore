@@ -1,0 +1,9 @@
+_ref/
+.archify/
+sangria_bot
+sangria.db*
+*.db
+*.db-shm
+*.db-wal
+*.log
+.DS_Store

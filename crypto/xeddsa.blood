@@ -1,0 +1,376 @@
+namespace sangria.crypto
+
+priv fn fe_zero() -> [u64; 4] { [0u64, 0u64, 0u64, 0u64] }
+priv fn fe_one() -> [u64; 4] { [1u64, 0u64, 0u64, 0u64] }
+
+priv fn fe_from_bytes(b: [u8; 32]) -> [u64; 4] {
+    let out = [0u64; 4]
+    for i in 0u64..4u64 {
+        let base = i * 8u64
+        let v: u64 = 0u64
+        for j in 0u64..8u64 {
+            v = v | (b[base + j].to_u64() << (j * 8u64))
+        }
+        out[i] = v
+    }
+    out[3] = out[3] & 0x7fff_ffff_ffff_ffffu64
+    out
+}
+
+priv fn u64_add_carry(a: u64, b: u64, carry: u64) -> (u64, u64) {
+    let s1 = a.wrapping_add(b)
+    let c1: u64 = if s1 < a { 1u64 } else { 0u64 }
+    let s2 = s1.wrapping_add(carry)
+    let c2: u64 = if s2 < s1 { 1u64 } else { 0u64 }
+    (s2, c1 + c2)
+}
+
+priv fn u64_sub_borrow(a: u64, b: u64, borrow: u64) -> (u64, u64) {
+    let d1 = a.wrapping_sub(b)
+    let b1: u64 = if a < b { 1u64 } else { 0u64 }
+    let d2 = d1.wrapping_sub(borrow)
+    let b2: u64 = if d1 < borrow { 1u64 } else { 0u64 }
+    (d2, b1 + b2)
+}
+
+priv fn fe_reduce(x: [u64; 4]) -> [u64; 4] {
+    let hi = x[3] >> 63u64
+    let r = [x[0], x[1], x[2], x[3] & 0x7fff_ffff_ffff_ffffu64]
+    let carry = hi * 19u64
+    let (r0, c0) = u64_add_carry(r[0], carry, 0u64)
+    let (r1, c1) = u64_add_carry(r[1], 0u64, c0)
+    let (r2, c2) = u64_add_carry(r[2], 0u64, c1)
+    let (r3, _) = u64_add_carry(r[3], 0u64, c2)
+    let (t0, b0) = u64_sub_borrow(r0, 0xffff_ffff_ffff_ffedu64, 0u64)
+    let (t1, b1) = u64_sub_borrow(r1, 0xffff_ffff_ffff_ffffu64, b0)
+    let (t2, b2) = u64_sub_borrow(r2, 0xffff_ffff_ffff_ffffu64, b1)
+    let (t3, b3) = u64_sub_borrow(r3, 0x7fff_ffff_ffff_ffffu64, b2)
+    if b3 == 0u64 { [t0, t1, t2, t3] } else { [r0, r1, r2, r3] }
+}
+
+priv fn fe_add(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
+    let (s0, c0) = u64_add_carry(a[0], b[0], 0u64)
+    let (s1, c1) = u64_add_carry(a[1], b[1], c0)
+    let (s2, c2) = u64_add_carry(a[2], b[2], c1)
+    let (s3, c3) = u64_add_carry(a[3], b[3], c2)
+    let carry = c3 * 38u64
+    let (r0, k0) = u64_add_carry(s0, carry, 0u64)
+    let (r1, k1) = u64_add_carry(s1, 0u64, k0)
+    let (r2, k2) = u64_add_carry(s2, 0u64, k1)
+    let (r3, _) = u64_add_carry(s3, 0u64, k2)
+    fe_reduce([r0, r1, r2, r3])
+}
+
+priv fn fe_sub(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
+    let (d0, br0) = u64_sub_borrow(a[0], b[0], 0u64)
+    let (d1, br1) = u64_sub_borrow(a[1], b[1], br0)
+    let (d2, br2) = u64_sub_borrow(a[2], b[2], br1)
+    let (d3, br3) = u64_sub_borrow(a[3], b[3], br2)
+    if br3 != 0u64 {
+        let (r0, c0) = u64_add_carry(d0, 0xffff_ffff_ffff_ffedu64, 0u64)
+        let (r1, c1) = u64_add_carry(d1, 0xffff_ffff_ffff_ffffu64, c0)
+        let (r2, c2) = u64_add_carry(d2, 0xffff_ffff_ffff_ffffu64, c1)
+        let (r3, _) = u64_add_carry(d3, 0x7fff_ffff_ffff_ffffu64, c2)
+        return fe_reduce([r0, r1, r2, r3])
+    }
+    fe_reduce([d0, d1, d2, d3])
+}
+
+priv fn fe_neg(a: [u64; 4]) -> [u64; 4] {
+    fe_sub(fe_zero(), a)
+}
+
+priv fn fe_mul(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
+    let t = [0u64; 8]
+    for i in 0u64..4u64 {
+        let carry: u64 = 0u64
+        for j in 0u64..4u64 {
+            let w = a[i].mul_wide(b[j])
+            let (s1, c1) = u64_add_carry(t[i + j], w.lo, 0u64)
+            let (s2, c2) = u64_add_carry(s1, carry, 0u64)
+            t[i + j] = s2
+            carry = w.hi + c1 + c2
+        }
+        t[i + 4u64] = carry
+    }
+    let out = [0u64; 4]
+    let carry: u64 = 0u64
+    for i in 0u64..4u64 {
+        let w = t[i + 4u64].mul_wide(38u64)
+        let (s1, c1) = u64_add_carry(t[i], w.lo, 0u64)
+        let (s2, c2) = u64_add_carry(s1, carry, 0u64)
+        out[i] = s2
+        carry = w.hi + c1 + c2
+    }
+    let w2 = carry.mul_wide(38u64)
+    let (r0, k0) = u64_add_carry(out[0], w2.lo, 0u64)
+    let (r1, k1) = u64_add_carry(out[1], w2.hi, k0)
+    let (r2, k2) = u64_add_carry(out[2], 0u64, k1)
+    let (r3, k3) = u64_add_carry(out[3], 0u64, k2)
+    let hi_fold = (k3 * 38u64) + ((r3 >> 63u64) * 19u64)
+    let (f0, fc0) = u64_add_carry(r0, hi_fold, 0u64)
+    let (f1, fc1) = u64_add_carry(r1, 0u64, fc0)
+    let (f2, fc2) = u64_add_carry(r2, 0u64, fc1)
+    let (f3, _) = u64_add_carry(r3 & 0x7fff_ffff_ffff_ffffu64, 0u64, fc2)
+    fe_reduce([f0, f1, f2, f3])
+}
+
+priv fn fe_sq(a: [u64; 4]) -> [u64; 4] {
+    fe_mul(a, a)
+}
+
+priv fn fe_invert(z: [u64; 4]) -> [u64; 4] {
+    let acc = fe_one()
+    let base = z
+    let exp: [u64; 4] = [0xffff_ffff_ffff_ffebu64, 0xffff_ffff_ffff_ffffu64, 0xffff_ffff_ffff_ffffu64, 0x7fff_ffff_ffff_ffffu64]
+    for i in 0u64..255u64 {
+        let word = exp[i / 64u64]
+        let bit = (word >> (i % 64u64)) & 1u64
+        if bit == 1u64 {
+            acc = fe_mul(acc, base)
+        }
+        base = fe_sq(base)
+    }
+    acc
+}
+
+priv fn fe_to_bytes(x: [u64; 4]) -> [u8; 32] {
+    let r = fe_reduce(fe_reduce(x))
+    let out = [0u8; 32]
+    for i in 0u64..4u64 {
+        let base = i * 8u64
+        let v = r[i]
+        for j in 0u64..8u64 {
+            out[base + j] = ((v >> (j * 8u64)) & 0xffu64).to_u8()
+        }
+    }
+    out
+}
+
+priv struct EdExtPoint {
+    x: [u64; 4]
+    y: [u64; 4]
+    z: [u64; 4]
+    t: [u64; 4]
+}
+
+priv fn ed_identity() -> EdExtPoint {
+    EdExtPoint { x: fe_zero(), y: fe_one(), z: fe_one(), t: fe_zero() }
+}
+
+priv fn ed_base_point() -> EdExtPoint {
+    let x: [u64; 4] = [0xc956_2d60_8f25_d51au64, 0x692c_c760_9525_a7b2u64, 0xc0a4_e231_fdd6_dc5cu64, 0x2169_36d3_cd6e_53feu64]
+    let y: [u64; 4] = [0x6666_6666_6666_6658u64, 0x6666_6666_6666_6666u64, 0x6666_6666_6666_6666u64, 0x6666_6666_6666_6666u64]
+    EdExtPoint { x, y, z: fe_one(), t: fe_mul(x, y) }
+}
+
+priv fn ed_d2() -> [u64; 4] {
+    [0xebd6_9b94_26b2_f159u64, 0x00e0_149a_8283_b156u64, 0x198e_80f2_eef3_d130u64, 0x2406_d9dc_56df_fce7u64]
+}
+
+priv fn ed_add(p: EdExtPoint, q: EdExtPoint) -> EdExtPoint {
+    let a = fe_mul(fe_sub(p.y, p.x), fe_sub(q.y, q.x))
+    let b = fe_mul(fe_add(p.y, p.x), fe_add(q.y, q.x))
+    let c = fe_mul(fe_mul(p.t, ed_d2()), q.t)
+    let z_sum = fe_mul(p.z, q.z)
+    let d = fe_add(z_sum, z_sum)
+    let e = fe_sub(b, a)
+    let f = fe_sub(d, c)
+    let g = fe_add(d, c)
+    let h = fe_add(b, a)
+    EdExtPoint {
+        x: fe_mul(e, f),
+        y: fe_mul(g, h),
+        z: fe_mul(f, g),
+        t: fe_mul(e, h),
+    }
+}
+
+priv fn ed_double(p: EdExtPoint) -> EdExtPoint {
+    let a = fe_sq(p.x)
+    let b = fe_sq(p.y)
+    let z2 = fe_sq(p.z)
+    let c = fe_add(z2, z2)
+    let d = fe_neg(a)
+    let e = fe_sub(fe_sub(fe_sq(fe_add(p.x, p.y)), a), b)
+    let g = fe_add(d, b)
+    let f = fe_sub(g, c)
+    let h = fe_sub(d, b)
+    EdExtPoint {
+        x: fe_mul(e, f),
+        y: fe_mul(g, h),
+        z: fe_mul(f, g),
+        t: fe_mul(e, h),
+    }
+}
+
+priv fn ed_scalar_base_mult(scalar_le: [u8; 32]) -> [u8; 32] {
+    let acc = ed_identity()
+    let base = ed_base_point()
+    for i in 0u64..256u64 {
+        let bit = (scalar_le[i / 8u64] >> ((i % 8u64).to_u8())) & 1u8
+        if bit == 1u8 {
+            acc = ed_add(acc, base)
+        }
+        base = ed_double(base)
+    }
+    let zinv = fe_invert(acc.z)
+    let x = fe_mul(acc.x, zinv)
+    let y = fe_mul(acc.y, zinv)
+    let enc = fe_to_bytes(y)
+    let xb = fe_to_bytes(x)
+    enc[31] = enc[31] | ((xb[0] & 1u8) << 7u8)
+    enc
+}
+
+priv const ORDER_L: [u64; 4] = [
+    0x5812_631a_5cf5_d3edu64,
+    0x14de_f9de_a2f7_9cd6u64,
+    0x0000_0000_0000_0000u64,
+    0x1000_0000_0000_0000u64,
+]
+
+priv fn sc_ge_l(a: [u64; 4]) -> bool {
+    let i: u64 = 4u64
+    while i > 0u64 {
+        i = i - 1u64
+        if a[i] > ORDER_L[i] { return true }
+        if a[i] < ORDER_L[i] { return false }
+    }
+    true
+}
+
+priv fn sc_sub_l(a: [u64; 4]) -> [u64; 4] {
+    let (d0, b0) = u64_sub_borrow(a[0], ORDER_L[0], 0u64)
+    let (d1, b1) = u64_sub_borrow(a[1], ORDER_L[1], b0)
+    let (d2, b2) = u64_sub_borrow(a[2], ORDER_L[2], b1)
+    let (d3, _) = u64_sub_borrow(a[3], ORDER_L[3], b2)
+    [d0, d1, d2, d3]
+}
+
+priv fn sc_add_mod_l(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
+    let (s0, c0) = u64_add_carry(a[0], b[0], 0u64)
+    let (s1, c1) = u64_add_carry(a[1], b[1], c0)
+    let (s2, c2) = u64_add_carry(a[2], b[2], c1)
+    let (s3, c3) = u64_add_carry(a[3], b[3], c2)
+    let s = [s0, s1, s2, s3]
+    if c3 != 0u64 || sc_ge_l(s) {
+        return sc_sub_l(s)
+    }
+    s
+}
+
+priv fn sc_reduce_512(h: [u8; 64]) -> [u64; 4] {
+    let acc = [0u64; 4]
+    let i: u64 = 512u64
+    while i > 0u64 {
+        i = i - 1u64
+        acc = sc_add_mod_l(acc, acc)
+        let bit = (h[i / 8u64] >> ((i % 8u64).to_u8())) & 1u8
+        if bit == 1u8 {
+            acc = sc_add_mod_l(acc, [1u64, 0u64, 0u64, 0u64])
+        }
+    }
+    acc
+}
+
+priv fn sc_from_32(b: [u8; 32]) -> [u64; 4] {
+    let out = [0u64; 4]
+    for i in 0u64..4u64 {
+        let base = i * 8u64
+        let v: u64 = 0u64
+        for j in 0u64..8u64 {
+            v = v | (b[base + j].to_u64() << (j * 8u64))
+        }
+        out[i] = v
+    }
+    out
+}
+
+priv fn sc_to_bytes(a: [u64; 4]) -> [u8; 32] {
+    let out = [0u8; 32]
+    for i in 0u64..4u64 {
+        let base = i * 8u64
+        let v = a[i]
+        for j in 0u64..8u64 {
+            out[base + j] = ((v >> (j * 8u64)) & 0xffu64).to_u8()
+        }
+    }
+    out
+}
+
+priv fn sc_mul_add(a: [u64; 4], b: [u64; 4], c: [u64; 4]) -> [u64; 4] {
+    let acc = c
+    let cur = b
+    for i in 0u64..256u64 {
+        let bit = (a[i / 64u64] >> (i % 64u64)) & 1u64
+        if bit == 1u64 {
+            acc = sc_add_mod_l(acc, cur)
+        }
+        cur = sc_add_mod_l(cur, cur)
+    }
+    acc
+}
+
+priv fn clamp_curve25519(priv_key: [u8; 32]) -> [u8; 32] {
+    let out = priv_key
+    out[0] = out[0] & 248u8
+    out[31] = (out[31] & 127u8) | 64u8
+    out
+}
+
+pub fn xeddsa_sign(priv_key: [u8; 32], message: [u8], random64: [u8; 64]) -> [u8; 64] {
+    let clamped = clamp_curve25519(priv_key)
+    let pub_ed = ed_scalar_base_mult(clamped)
+    let diversifier: [u8; 32] = [
+        0xfeu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8,
+        0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8,
+        0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8,
+        0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8, 0xffu8,
+    ]
+    let h1 = std.crypto.Sha512.new()
+    h1.update(diversifier[0u64..32u64])
+    h1.update(priv_key[0u64..32u64])
+    h1.update(message)
+    h1.update(random64[0u64..64u64])
+    let r_digest = h1.finish()
+    let r_sc = sc_reduce_512(r_digest)
+    let r_bytes = sc_to_bytes(r_sc)
+    let enc_r = ed_scalar_base_mult(r_bytes)
+
+    let h2 = std.crypto.Sha512.new()
+    h2.update(enc_r[0u64..32u64])
+    h2.update(pub_ed[0u64..32u64])
+    h2.update(message)
+    let hram = h2.finish()
+    let h_sc = sc_reduce_512(hram)
+    let a_sc = sc_from_32(clamped)
+    while sc_ge_l(a_sc) {
+        a_sc = sc_sub_l(a_sc)
+    }
+    let s_sc = sc_mul_add(h_sc, a_sc, r_sc)
+    let s_bytes = sc_to_bytes(s_sc)
+
+    let sig = [0u8; 64]
+    for i in 0u64..32u64 {
+        sig[i] = enc_r[i]
+        sig[32u64 + i] = s_bytes[i]
+    }
+    sig[63] = sig[63] | (pub_ed[31] & 0x80u8)
+    sig
+}
+
+pub fn xeddsa_verify(pub_key: [u8; 32], message: [u8], signature: [u8; 64]) -> bool {
+    let pk = pub_key
+    pk[31] = pk[31] & 0x7fu8
+    let mont_x = fe_from_bytes(pk)
+    let one = fe_one()
+    let num = fe_sub(mont_x, one)
+    let den = fe_add(mont_x, one)
+    let ed_y = fe_mul(num, fe_invert(den))
+    let a_ed = fe_to_bytes(ed_y)
+    let sig = signature
+    a_ed[31] = a_ed[31] | (sig[63] & 0x80u8)
+    sig[63] = sig[63] & 0x7fu8
+    std.crypto.ed25519_verify_bytes(a_ed, message, sig[0u64..64u64]) is .Valid
+}

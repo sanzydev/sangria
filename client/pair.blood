@@ -1,0 +1,249 @@
+namespace sangria.client
+
+pub const ADV_ACCOUNT_SIG_PREFIX: [u8; 2] = [6u8, 0u8]
+pub const ADV_DEVICE_SIG_PREFIX: [u8; 2] = [6u8, 1u8]
+pub const ADV_HOSTED_ACCOUNT_SIG_PREFIX: [u8; 2] = [6u8, 5u8]
+pub const ADV_HOSTED_DEVICE_SIG_PREFIX: [u8; 2] = [6u8, 6u8]
+
+@derive(Eq, Show)
+pub enum PairError {
+    ProtoFailed,
+    HmacMismatch,
+    SignatureMismatch,
+    MissingField,
+}
+
+@derive(Eq, Show)
+pub struct PairSuccessResult {
+    pub jid: sangria.types.Jid
+    pub lid: sangria.types.Jid
+    pub platform: str
+    pub business_name: str
+    pub adv_details: Vec<u8>
+    pub adv_account_sig: [u8; 64]
+    pub account_sig_key: [u8; 32]
+    pub adv_device_sig: [u8; 64]
+    pub reply_node: sangria.codec.binary.Node
+}
+
+pub fn encode_account_identity(dev: sangria.types.DeviceRecord) -> Vec<u8> {
+    let msg = sangria.codec.proto.AdvSignedDeviceIdentity {
+        details: .Some(dev.adv_details.clone()),
+        account_signature_key: .Some(dev.adv_account_sig_key[0u64..32u64].to_vec()),
+        account_signature: .Some(dev.adv_account_sig[0u64..64u64].to_vec()),
+        device_signature: .Some(dev.adv_device_sig[0u64..64u64].to_vec()),
+    }
+    msg.encode()
+}
+
+pub fn build_qr_data(
+    ref_bytes: [u8],
+    noise_pub: [u8; 32],
+    identity_pub: [u8; 32],
+    adv_secret: [u8],
+    client_type: str,
+) -> str {
+    let ref_str = try {
+        std.bytes.Bytes.from_vec(ref_bytes.to_vec()).to_str()?
+    } catch {
+        _ => std.enc.base64_str(ref_bytes, std.enc.Base64.Standard),
+    }
+    let noise_b64 = std.enc.base64_str(noise_pub[0u64..32u64], std.enc.Base64.Standard)
+    let ident_b64 = std.enc.base64_str(identity_pub[0u64..32u64], std.enc.Base64.Standard)
+    let adv_b64 = std.enc.base64_str(adv_secret, std.enc.Base64.Standard)
+    "https://wa.me/settings/linked_devices#${ref_str},${noise_b64},${ident_b64},${adv_b64},${client_type}"
+}
+
+priv fn put_u32_be(v: u32) -> [u8; 4] {
+    [
+        ((v >> 24u32) & 0xffu32).to_u8(),
+        ((v >> 16u32) & 0xffu32).to_u8(),
+        ((v >> 8u32) & 0xffu32).to_u8(),
+        (v & 0xffu32).to_u8(),
+    ]
+}
+
+pub fn build_registration_payload(dev: sangria.types.DeviceRecord) -> sangria.codec.proto.ClientPayload {
+    let version = "${sangria.transport.noise.WA_VERSION_PRIMARY}.${sangria.transport.noise.WA_VERSION_SECONDARY}.${sangria.transport.noise.WA_VERSION_TERTIARY}"
+    let build_hash = sangria.crypto.md5(std.bytes.of_str(version).view_of())
+    let reg_id_be = put_u32_be(dev.registration_id)
+    let spk_id_be = put_u32_be(dev.signed_pre_key_id)
+    let key_type: [u8; 1] = [sangria.signal.DJB_KEY_TYPE]
+    let props = sangria.codec.proto.DeviceProps {
+        os: .Some("sangria"),
+        version_primary: .Some(0u32),
+        version_secondary: .Some(1u32),
+        version_tertiary: .Some(0u32),
+        platform_type: .Some(1i32),
+        require_full_sync: .Some(false),
+        storage_quota_mb: .Some(10240u32),
+    }
+    sangria.codec.proto.ClientPayload {
+        passive: .Some(false),
+        pull: .Some(false),
+        user_agent: .Some(sangria.codec.proto.UserAgent {
+            platform: .Some(14i32),
+            app_version: .Some(sangria.codec.proto.AppVersion {
+                primary: .Some(sangria.transport.noise.WA_VERSION_PRIMARY),
+                secondary: .Some(sangria.transport.noise.WA_VERSION_SECONDARY),
+                tertiary: .Some(sangria.transport.noise.WA_VERSION_TERTIARY),
+            }),
+            mcc: .Some("000"),
+            mnc: .Some("000"),
+            os_version: .Some("0.1"),
+            manufacturer: .Some(""),
+            device: .Some("Desktop"),
+            os_build_number: .Some("0.1"),
+            release_channel: .Some(0i32),
+            locale_language: .Some("en"),
+            locale_country: .Some("US"),
+        }),
+        web_info: .Some(sangria.codec.proto.WebInfo {
+            version: .Some(version),
+            web_sub_platform: .Some(0i32),
+        }),
+        connect_type: .Some(1i32),
+        connect_reason: .Some(1i32),
+        device_pairing_data: .Some(sangria.codec.proto.DevicePairingRegistrationData {
+            e_regid: .Some(reg_id_be[0u64..4u64].to_vec()),
+            e_keytype: .Some(key_type[0u64..1u64].to_vec()),
+            e_ident: .Some(dev.identity_pub[0u64..32u64].to_vec()),
+            e_skey_id: .Some(spk_id_be[1u64..4u64].to_vec()),
+            e_skey_val: .Some(dev.signed_pre_key_pub[0u64..32u64].to_vec()),
+            e_skey_sig: .Some(dev.signed_pre_key_sig[0u64..64u64].to_vec()),
+            build_hash: .Some(build_hash[0u64..16u64].to_vec()),
+            device_props: .Some(props.encode()),
+        }),
+    }
+}
+
+pub fn verify_adv_account_signature(
+    details: [u8],
+    account_sig_key: [u8; 32],
+    account_sig: [u8; 64],
+    device_identity_pub: [u8; 32],
+    is_hosted: bool,
+) -> bool {
+    let buf = Vec.with_capacity<u8>(2u64 + details.len + 32u64)
+    if is_hosted {
+        buf.push_bytes(ADV_HOSTED_ACCOUNT_SIG_PREFIX[0u64..2u64])
+    } else {
+        buf.push_bytes(ADV_ACCOUNT_SIG_PREFIX[0u64..2u64])
+    }
+    buf.push_bytes(details)
+    buf.push_bytes(device_identity_pub[0u64..32u64])
+    sangria.crypto.xeddsa_verify(account_sig_key, buf.view_of(), account_sig)
+}
+
+pub fn sign_adv_device_identity(
+    details: [u8],
+    device_identity_priv: [u8; 32],
+    device_identity_pub: [u8; 32],
+    account_sig_key: [u8; 32],
+    random64: [u8; 64],
+) -> [u8; 64] {
+    let buf = Vec.with_capacity<u8>(2u64 + details.len + 64u64)
+    buf.push_bytes(ADV_DEVICE_SIG_PREFIX[0u64..2u64])
+    buf.push_bytes(details)
+    buf.push_bytes(device_identity_pub[0u64..32u64])
+    buf.push_bytes(account_sig_key[0u64..32u64])
+    sangria.crypto.xeddsa_sign(device_identity_priv, buf.view_of(), random64)
+}
+
+pub fn process_pair_success_node(
+    req_id: str,
+    device_identity_hmac_bytes: [u8],
+    jid: sangria.types.Jid,
+    lid: sangria.types.Jid,
+    platform: str,
+    business_name: str,
+    adv_secret: [u8],
+    device_identity_priv: [u8; 32],
+    device_identity_pub: [u8; 32],
+    random64: [u8; 64],
+) -> PairSuccessResult fails { PairError } {
+    let container = try {
+        sangria.codec.proto.AdvSignedDeviceIdentityHmac.decode(device_identity_hmac_bytes)?
+    } catch {
+        _ => fail PairError.ProtoFailed,
+    }
+    let .Some(hmac_details) = container.details else { fail PairError.MissingField }
+    let .Some(hmac_tag) = container.hmac else { fail PairError.MissingField }
+    let mac_input: Vec<u8> = []
+    let is_hosted = (container.account_type ?? 0i32) == 1i32
+    if is_hosted {
+        mac_input.push_bytes(ADV_HOSTED_ACCOUNT_SIG_PREFIX[0u64..2u64])
+    }
+    mac_input.push_bytes(hmac_details.view_of())
+    let expected = sangria.crypto.hmac_sha256(adv_secret, mac_input.view_of())
+    if hmac_tag.len() != 32u64 {
+        fail PairError.HmacMismatch
+    }
+    let diff: u8 = 0u8
+    for i in 0u64..32u64 { diff = diff | (expected[i] ^ hmac_tag[i]) }
+    if diff != 0u8 {
+        fail PairError.HmacMismatch
+    }
+
+    let signed_id = try {
+        sangria.codec.proto.AdvSignedDeviceIdentity.decode(hmac_details.view_of())?
+    } catch {
+        _ => fail PairError.ProtoFailed,
+    }
+    let .Some(details_bytes) = signed_id.details else { fail PairError.MissingField }
+    let .Some(acct_key_bytes) = signed_id.account_signature_key else { fail PairError.MissingField }
+    let .Some(acct_sig_bytes) = signed_id.account_signature else { fail PairError.MissingField }
+    if acct_key_bytes.len() != 32u64 || acct_sig_bytes.len() != 64u64 {
+        fail PairError.SignatureMismatch
+    }
+    let acct_key = [0u8; 32]
+    let acct_sig = [0u8; 64]
+    for i in 0u64..32u64 { acct_key[i] = acct_key_bytes[i] }
+    for i in 0u64..64u64 { acct_sig[i] = acct_sig_bytes[i] }
+
+    let dev_details = try {
+        sangria.codec.proto.AdvDeviceIdentity.decode(details_bytes.view_of())?
+    } catch {
+        _ => fail PairError.ProtoFailed,
+    }
+    let dev_hosted = (dev_details.device_type ?? 0i32) == 1i32
+    if !verify_adv_account_signature(details_bytes.view_of(), acct_key, acct_sig, device_identity_pub, dev_hosted) {
+        fail PairError.SignatureMismatch
+    }
+    let device_sig = sign_adv_device_identity(details_bytes.view_of(), device_identity_priv, device_identity_pub, acct_key, random64)
+    let reply_id = sangria.codec.proto.AdvSignedDeviceIdentity {
+        details: .Some(details_bytes.clone()),
+        account_signature: .Some(acct_sig_bytes),
+        device_signature: .Some(device_sig[0u64..64u64].to_vec()),
+    }
+    let key_index = dev_details.key_index ?? 0u32
+    let dev_node = sangria.codec.binary.Node {
+        tag: "device-identity",
+        attrs: [sangria.codec.binary.Attr { key: "key-index", value: .Uint(key_index.to_u64()) }],
+        content: .Bytes(reply_id.encode()),
+    }
+    let pair_sign = sangria.codec.binary.Node {
+        tag: "pair-device-sign",
+        content: .Children([dev_node]),
+    }
+    let reply_node = sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+            sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+        ],
+        content: .Children([pair_sign]),
+    }
+    PairSuccessResult {
+        jid: jid.clone(),
+        lid: lid.clone(),
+        platform: platform.clone(),
+        business_name: business_name.clone(),
+        adv_details: details_bytes,
+        adv_account_sig: acct_sig,
+        account_sig_key: acct_key,
+        adv_device_sig: device_sig,
+        reply_node,
+    }
+}

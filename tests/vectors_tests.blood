@@ -1,0 +1,606 @@
+namespace sangria.tests
+
+priv fn hex_val(c: u8) -> u8 {
+    if c >= 48u8 && c <= 57u8 { return c - 48u8 }
+    if c >= 97u8 && c <= 102u8 { return 10u8 + c - 97u8 }
+    10u8 + c - 65u8
+}
+
+priv fn from_hex(s: str) -> Vec<u8> {
+    let n = s.len() / 2u64
+    let out = Vec.with_capacity<u8>(n)
+    for i in 0u64..n {
+        let hi = hex_val(s.byte(i * 2u64))
+        let lo = hex_val(s.byte(i * 2u64 + 1u64))
+        out.push((hi << 4u8) | lo)
+    }
+    out
+}
+
+priv fn from_hex_32(s: str) -> [u8; 32] {
+    let v = from_hex(s)
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = v[i] }
+    out
+}
+
+priv fn from_hex_64(s: str) -> [u8; 64] {
+    let v = from_hex(s)
+    let out = [0u8; 64]
+    for i in 0u64..64u64 { out[i] = v[i] }
+    out
+}
+
+test "golden vector binary ping and double token" {
+    let ping = sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text("1") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("urn:xmpp:ping") },
+        ],
+    }
+    let encoded_ping = sangria.codec.binary.encode_binary_node(ping)?
+    let decoded_ping = sangria.codec.binary.decode_binary_node(encoded_ping.view_of())?
+    let go_ping = from_hex("00f8071908550429162b")
+    let decoded_go_ping = sangria.codec.binary.decode_binary_node(go_ping.view_of())?
+    assert decoded_ping.tag == decoded_go_ping.tag
+    assert decoded_ping.attr_str("id") == decoded_go_ping.attr_str("id")
+    assert decoded_ping.attr_str("type") == decoded_go_ping.attr_str("type")
+    assert decoded_ping.attr_str("xmlns") == decoded_go_ping.attr_str("xmlns")
+
+    let go_double = from_hex("00f8041904ec00f801f8033b0cf70005ff876281234567890f")
+    let decoded_double = sangria.codec.binary.decode_binary_node(go_double.view_of())?
+    assert decoded_double.attr_str("type") == .Some("read-self")
+    let expected_double = sangria.codec.binary.encode_binary_node(decoded_double)?
+    assert expected_double == go_double
+}
+
+test "golden vector binary message node with jid and hex pack" {
+    let go_msg = from_hex("00f8081311faff876281234567890f0308fb04abcd12340438f801f8061d044d5145fc0401020304")
+    let decoded = sangria.codec.binary.decode_binary_node(go_msg.view_of())?
+    assert decoded.tag == "message"
+    assert decoded.attr_str("id") == .Some("ABCD1234")
+    assert decoded.attr_str("type") == .Some("text")
+    assert decoded.attr_jid("to") == .Some(sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER))
+    let enc = decoded.child_by_tag("enc")
+    assert enc is .Some(_)
+    let reencoded = sangria.codec.binary.encode_binary_node(decoded)?
+    let redecoded = sangria.codec.binary.decode_binary_node(reencoded.view_of())?
+    assert redecoded.tag == "message"
+    assert redecoded.attr_str("id") == .Some("ABCD1234")
+}
+
+test "golden vector binary zlib decompress" {
+    let raw_node = sangria.codec.binary.Node { tag: "iq", attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("42") }] }
+    let enc = sangria.codec.binary.encode_binary_node(raw_node)?
+    let compressed = std.compress.deflate.deflate_zlib(enc.view_of()[1u64..enc.len()])
+    let frame: Vec<u8> = [2u8]
+    frame.push_bytes(compressed.view_of())
+    let dec = sangria.codec.binary.decode_binary_node(frame.view_of())?
+    assert dec.tag == "iq"
+    assert dec.attr_str("id") == .Some("42")
+}
+
+test "golden vector aes 256 cbc pkcs7" {
+    let key = [0u8; 32]
+    let iv = [0u8; 16]
+    for i in 0u64..32u64 { key[i] = (i + 1u64).to_u8() }
+    for i in 0u64..16u64 { iv[i] = (0xa0u64 + i).to_u8() }
+    let plain = std.bytes.of_str("hello sangria!")
+    let ct = sangria.crypto.aes_256_cbc_encrypt(key, iv, plain.view_of())?
+    let expected = from_hex("f4fa1a89f400dc01ec9483cd82463fcf")
+    assert ct == expected
+    let back = sangria.crypto.aes_256_cbc_decrypt(key, iv, ct.view_of())?
+    assert back == plain
+    let bad = ct.clone()
+    bad[15] = bad[15] ^ 1u8
+    let failed = try {
+        let _ = sangria.crypto.aes_256_cbc_decrypt(key, iv, bad.view_of())?
+        false
+    } catch {
+        _ => true,
+    }
+    assert failed
+}
+
+test "golden vector hkdf sha256" {
+    let ikm: [u8; 3] = [1u8, 2u8, 3u8]
+    let salt = std.bytes.of_str("salt")
+    let info = std.bytes.of_str("info")
+    let okm = sangria.crypto.hkdf_sha256(ikm[0u64..3u64], salt.view_of(), info.view_of(), 32u64)?
+    let expected = from_hex("d513b28091d5e59488bcf93b642554f64ae8a93d9617207b8be6a7903794fd3e")
+    assert okm == expected
+}
+
+test "golden vector xeddsa verify go sig and round trip" {
+    let priv_key = from_hex_32("1012131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f70")
+    let pub_key = from_hex_32("4d27bcee3135c4944b28d27dd809b07be10c35160d20131caa7e85575498d07c")
+    let go_sig = from_hex_64("f076c1b0ed8ec7cf8888a17df35efa1a0c2c81608124e3c7572fa4be67c0f9071305c672d33b05e11f3997d55d755fa339a10afb46e4e14ef25f35d151657b8e")
+    let msg = std.bytes.of_str("sangria-xeddsa")
+    assert sangria.crypto.xeddsa_verify(pub_key, msg.view_of(), go_sig)
+    let bad_sig = go_sig
+    bad_sig[0] = bad_sig[0] ^ 1u8
+    assert !sangria.crypto.xeddsa_verify(pub_key, msg.view_of(), bad_sig)
+    assert sangria.crypto.x25519_public(priv_key) == pub_key
+    let rnd = [0u8; 64]
+    for i in 0u64..64u64 { rnd[i] = i.to_u8() }
+    let blood_sig = sangria.crypto.xeddsa_sign(priv_key, msg.view_of(), rnd)
+    assert sangria.crypto.xeddsa_verify(pub_key, msg.view_of(), blood_sig)
+}
+
+test "golden vector lthash patch integrity" {
+    let base = [0u8; 128]
+    let sub: Vec<Vec<u8>> = [std.bytes.of_str("sub1")]
+    let add: Vec<Vec<u8>> = [std.bytes.of_str("add1"), std.bytes.of_str("add2")]
+    let got = sangria.appstate.lthash_subtract_then_add(base[0u64..128u64], sub, add)?
+    let expected = from_hex("346708d4c25c05b761734c32ac5142be17015d6c988fbb066f9b0ce9a9d69ec447934846a3694432771c4eb0d2336ba51569724fef87b567efa56e6c5397ad8eccfb440307d629326f9c61783e20b0e128854e963162e0853459c916682daffa6860d918fa56af1c8e51d731a48d354f6ccef85b9eb8b0fcade25d5f61a739fb")
+    assert got == expected
+}
+
+test "golden vector protobuf handshake and message" {
+    let key: Vec<u8> = []
+    for i in 1u64..=32u64 { key.push(i.to_u8()) }
+    let hello = sangria.codec.proto.HandshakeMessage {
+        client_hello: .Some(sangria.codec.proto.ClientHello { ephemeral: .Some(key) }),
+    }
+    let hello_bytes = hello.encode()
+    assert hello_bytes == from_hex("12220a200102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20")
+    let decoded_hello = sangria.codec.proto.HandshakeMessage.decode(hello_bytes.view_of())?
+    assert decoded_hello.client_hello is .Some(_)
+
+    let msg = sangria.codec.proto.WaMessage { conversation: .Some("ping") }
+    let msg_bytes = msg.encode()
+    assert msg_bytes == from_hex("0a0470696e67")
+    let decoded_msg = sangria.codec.proto.WaMessage.decode(msg_bytes.view_of())?
+    assert decoded_msg.text_content() == .Some("ping")
+}
+
+test "noise framing and handshake key split round trip" {
+    let c_eph_priv = [1u8; 32]
+    c_eph_priv[0] = 8u8
+    let c_eph_pub = sangria.crypto.x25519_public(c_eph_priv)
+    let s_eph_priv = [2u8; 32]
+    s_eph_priv[0] = 16u8
+    let s_eph_pub = sangria.crypto.x25519_public(s_eph_priv)
+
+    let client_nh = sangria.transport.noise.NoiseHandshake.start(
+        sangria.transport.noise.NOISE_START_PATTERN,
+        sangria.transport.noise.WA_CONN_HEADER[0u64..4u64],
+    )
+    let server_nh = sangria.transport.noise.NoiseHandshake.start(
+        sangria.transport.noise.NOISE_START_PATTERN,
+        sangria.transport.noise.WA_CONN_HEADER[0u64..4u64],
+    )
+    client_nh.authenticate(c_eph_pub[0u64..32u64])
+    server_nh.authenticate(c_eph_pub[0u64..32u64])
+    client_nh.authenticate(s_eph_pub[0u64..32u64])
+    server_nh.authenticate(s_eph_pub[0u64..32u64])
+    client_nh.mix_shared_secret(c_eph_priv, s_eph_pub)?
+    server_nh.mix_shared_secret(s_eph_priv, c_eph_pub)?
+
+    let secret_msg = std.bytes.of_str("server-static-payload")
+    let sealed = server_nh.encrypt(secret_msg.view_of())?
+    let opened = client_nh.decrypt(sealed.view_of())?
+    assert opened == secret_msg
+
+    let client_c = client_nh.finish()?
+    let server_c = server_nh.finish()?.swap_roles()
+    let wire_plain = std.bytes.of_str("hello over noise")
+    let c_sealed = client_c.encrypt_frame(wire_plain.view_of())?
+    let framed = sangria.transport.noise.encode_frame(c_sealed.view_of(), sangria.transport.noise.WA_CONN_HEADER[0u64..4u64])?
+    let dec = sangria.transport.noise.FrameDecoder.new()
+    let p1 = dec.push(framed.view_of()[4u64..6u64])?
+    assert p1.len() == 0u64
+    let p2 = dec.push(framed.view_of()[6u64..framed.len()])?
+    assert p2.len() == 1u64
+    let s_plain = server_c.decrypt_frame(p2[0].view_of())?
+    assert s_plain == wire_plain
+}
+
+test "signal x3dh double ratchet out of order and sender key" {
+    let a_id_priv = [11u8; 32]
+    let a_id = sangria.signal.KeyPair { priv_key: a_id_priv, pub_key: sangria.crypto.x25519_public(a_id_priv) }
+    let a_base_priv = [12u8; 32]
+    let a_base = sangria.signal.KeyPair { priv_key: a_base_priv, pub_key: sangria.crypto.x25519_public(a_base_priv) }
+    let a_rat_priv = [13u8; 32]
+    let a_rat = sangria.signal.KeyPair { priv_key: a_rat_priv, pub_key: sangria.crypto.x25519_public(a_rat_priv) }
+
+    let b_id_priv = [21u8; 32]
+    let b_id = sangria.signal.KeyPair { priv_key: b_id_priv, pub_key: sangria.crypto.x25519_public(b_id_priv) }
+    let b_spk_priv = [22u8; 32]
+    let b_spk = sangria.signal.KeyPair { priv_key: b_spk_priv, pub_key: sangria.crypto.x25519_public(b_spk_priv) }
+    let b_otk_priv = [23u8; 32]
+    let b_otk = sangria.signal.KeyPair { priv_key: b_otk_priv, pub_key: sangria.crypto.x25519_public(b_otk_priv) }
+    let rnd = [5u8; 64]
+    let spk_djb = sangria.signal.encode_djb_public(b_spk.pub_key)
+    let spk_sig = sangria.crypto.xeddsa_sign(b_id.priv_key, spk_djb[0u64..33u64], rnd)
+
+    let bundle = sangria.signal.PreKeyBundle {
+        registration_id: 1u32,
+        device_id: 0u32,
+        pre_key_id: .Some(7u32),
+        pre_key_pub: .Some(b_otk.pub_key),
+        signed_pre_key_id: 1u32,
+        signed_pre_key_pub: b_spk.pub_key,
+        signed_pre_key_sig: spk_sig,
+        identity_pub: b_id.pub_key,
+    }
+    let alice = sangria.signal.x3dh_initiate(a_id.clone(), a_base.clone(), bundle, a_rat)?
+    let bob = sangria.signal.x3dh_respond(b_id, b_spk, .Some(b_otk), a_id.pub_key, a_base.pub_key)?
+
+    let m1 = std.bytes.of_str("first")
+    let m2 = std.bytes.of_str("second")
+    let e1 = sangria.signal.ratchet_encrypt(mut alice, m1.view_of())?
+    let e2 = sangria.signal.ratchet_encrypt(mut alice, m2.view_of())?
+
+    let b_next_priv = [24u8; 32]
+    let b_next = sangria.signal.KeyPair { priv_key: b_next_priv, pub_key: sangria.crypto.x25519_public(b_next_priv) }
+    assert sangria.signal.ratchet_decrypt(mut bob, e2, .Some(b_next))? == m2
+    assert sangria.signal.ratchet_decrypt(mut bob, e1, .None)? == m1
+
+    let g_priv = [33u8; 32]
+    let g_pub = sangria.crypto.x25519_public(g_priv)
+    let sk_send = sangria.signal.SenderKeyState { key_id: 9u32, iteration: 0u32, chain_key: [44u8; 32], sign_priv: .Some(g_priv), sign_pub: g_pub }
+    let sk_recv = sangria.signal.SenderKeyState { key_id: 9u32, iteration: 0u32, chain_key: [44u8; 32], sign_priv: .None, sign_pub: g_pub }
+    let gm = std.bytes.of_str("group hi")
+    let ge = sangria.signal.sender_key_encrypt(mut sk_send, gm.view_of(), rnd)?
+    assert sangria.signal.sender_key_decrypt(mut sk_recv, ge)? == gm
+}
+
+test "media encrypt decrypt pair code and tamper check" {
+    let mk = [0x5au8; 32]
+    let plain = std.bytes.of_str("image payload bytes")
+    let enc = sangria.client.encrypt_media(mk, "WhatsApp Image Keys", plain.view_of())?
+    let dec = sangria.client.decrypt_media(mk, "WhatsApp Image Keys", enc.view_of())?
+    assert dec == plain
+    enc[0] = enc[0] ^ 0xffu8
+    let tampered = try {
+        let _ = sangria.client.decrypt_media(mk, "WhatsApp Image Keys", enc.view_of())?
+        false
+    } catch {
+        sangria.client.MediaError.InvalidMac => true,
+        _ => false,
+    }
+    assert tampered
+
+    let code = sangria.client.encode_pair_code([0u8, 0u8, 0u8, 0u8, 0u8])
+    assert code.len() == 8u64
+    assert code == "11111111"
+}
+
+test "signal wire codecs and pairing adv round trip" {
+    let rk = [3u8; 32]
+    let sm = sangria.signal.WireSignalMessage {
+        ratchet_key: rk,
+        counter: 2u32,
+        prev_counter: 1u32,
+        ciphertext: [9u8, 8u8, 7u8],
+        mac: [1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 7u8, 8u8],
+    }
+    let sm_raw = sm.encode()
+    assert sm_raw[0] == 0x33u8
+    assert sangria.signal.WireSignalMessage.decode(sm_raw.view_of())? == sm
+
+    let pk = sangria.signal.WirePreKeyMessage {
+        registration_id: 42u32,
+        pre_key_id: .Some(7u32),
+        signed_pre_key_id: 99u32,
+        base_key: [4u8; 32],
+        identity_key: [5u8; 32],
+        message: sm_raw,
+    }
+    let pk_raw = pk.encode()
+    assert pk_raw[0] == 0x33u8
+    assert sangria.signal.WirePreKeyMessage.decode(pk_raw.view_of())? == pk
+
+    let skm = sangria.signal.WireSenderKeyMessage {
+        id: 11u32,
+        iteration: 3u32,
+        ciphertext: [6u8, 5u8, 4u8],
+        signature: [0x22u8; 64],
+    }
+    let skm_raw = skm.encode()
+    assert sangria.signal.WireSenderKeyMessage.decode(skm_raw.view_of())? == skm
+
+    let dev_priv = [15u8; 32]
+    let dev_pub = sangria.crypto.x25519_public(dev_priv)
+    let acct_priv = [16u8; 32]
+    let acct_pub = sangria.crypto.x25519_public(acct_priv)
+    let details = std.bytes.of_str("adv-details")
+    let rnd = [1u8; 64]
+
+    let acct_msg: Vec<u8> = [6u8, 0u8]
+    acct_msg.push_bytes(details.view_of())
+    acct_msg.push_bytes(dev_pub[0u64..32u64])
+    let acct_sig = sangria.crypto.xeddsa_sign(acct_priv, acct_msg.view_of(), rnd)
+    assert sangria.client.verify_adv_account_signature(details.view_of(), acct_pub, acct_sig, dev_pub, false)
+
+    let dev_sig = sangria.client.sign_adv_device_identity(details.view_of(), dev_priv, dev_pub, acct_pub, rnd)
+    let check_msg: Vec<u8> = [6u8, 1u8]
+    check_msg.push_bytes(details.view_of())
+    check_msg.push_bytes(dev_pub[0u64..32u64])
+    check_msg.push_bytes(acct_pub[0u64..32u64])
+    assert sangria.crypto.xeddsa_verify(dev_pub, check_msg.view_of(), dev_sig)
+
+    let ref_raw = std.bytes.of_str("2@test-ref")
+    let qr = sangria.client.build_qr_data(ref_raw.view_of(), dev_pub, acct_pub, details.view_of(), "1")
+    assert qr.starts_with("https://wa.me/settings/linked_devices#2@test-ref,")
+}
+
+test "aes 256 ctr round trip" {
+    let key = [0x11u8; 32]
+    let iv = [0x22u8; 16]
+    let plain = std.bytes.of_str("pair-code-ephemeral-key-32-bytes")
+    let ct = sangria.crypto.aes_256_ctr_xor(key, iv, plain.view_of())
+    assert ct != plain
+    assert sangria.crypto.aes_256_ctr_xor(key, iv, ct.view_of()) == plain
+}
+
+test "signal v3 wire encrypt decrypt and session serialization" {
+    let a_id_priv = [11u8; 32]
+    let a_id = sangria.signal.KeyPair { priv_key: a_id_priv, pub_key: sangria.crypto.x25519_public(a_id_priv) }
+    let a_base_priv = [12u8; 32]
+    let a_base = sangria.signal.KeyPair { priv_key: a_base_priv, pub_key: sangria.crypto.x25519_public(a_base_priv) }
+    let a_rat_priv = [13u8; 32]
+    let a_rat = sangria.signal.KeyPair { priv_key: a_rat_priv, pub_key: sangria.crypto.x25519_public(a_rat_priv) }
+
+    let b_id_priv = [21u8; 32]
+    let b_id = sangria.signal.KeyPair { priv_key: b_id_priv, pub_key: sangria.crypto.x25519_public(b_id_priv) }
+    let b_spk_priv = [22u8; 32]
+    let b_spk = sangria.signal.KeyPair { priv_key: b_spk_priv, pub_key: sangria.crypto.x25519_public(b_spk_priv) }
+    let rnd = [5u8; 64]
+    let spk_djb = sangria.signal.encode_djb_public(b_spk.pub_key)
+    let spk_sig = sangria.crypto.xeddsa_sign(b_id.priv_key, spk_djb[0u64..33u64], rnd)
+    let bundle = sangria.signal.PreKeyBundle {
+        registration_id: 1u32,
+        device_id: 0u32,
+        pre_key_id: .None,
+        pre_key_pub: .None,
+        signed_pre_key_id: 1u32,
+        signed_pre_key_pub: b_spk.pub_key,
+        signed_pre_key_sig: spk_sig,
+        identity_pub: b_id.pub_key,
+    }
+    let alice = sangria.signal.x3dh_initiate(a_id.clone(), a_base.clone(), bundle, a_rat)?
+    let bob = sangria.signal.x3dh_respond(b_id, b_spk, .None, a_id.pub_key, a_base.pub_key)?
+
+    let msg = sangria.codec.proto.WaMessage { conversation: .Some("ping") }.encode()
+    let padded = sangria.signal.pad_wa_e2e(msg.view_of(), 5u8)
+    let wire_ct = sangria.signal.ratchet_encrypt_wire(mut alice, a_id.pub_key, padded.view_of())?
+
+    let b_next_priv = [24u8; 32]
+    let b_next = sangria.signal.KeyPair { priv_key: b_next_priv, pub_key: sangria.crypto.x25519_public(b_next_priv) }
+    let dec_padded = sangria.signal.ratchet_decrypt_wire(mut bob, wire_ct.view_of(), b_id.pub_key, .Some(b_next))?
+    let dec_msg = sangria.signal.unpad_wa_e2e(dec_padded.view_of(), 2u8)?
+    assert sangria.codec.proto.WaMessage.decode(dec_msg.view_of())?.text_content() == .Some("ping")
+
+    let bob_bytes = bob.encode()
+    let bob2 = sangria.signal.SessionState.decode(bob_bytes.view_of())?
+    let reply_padded = sangria.signal.pad_wa_e2e(sangria.codec.proto.WaMessage { conversation: .Some("pong") }.encode().view_of(), 3u8)
+    let reply_ct = sangria.signal.ratchet_encrypt_wire(mut bob2, b_id.pub_key, reply_padded.view_of())?
+    let a_next_priv = [14u8; 32]
+    let a_next = sangria.signal.KeyPair { priv_key: a_next_priv, pub_key: sangria.crypto.x25519_public(a_next_priv) }
+    let dec_reply = sangria.signal.unpad_wa_e2e(sangria.signal.ratchet_decrypt_wire(mut alice, reply_ct.view_of(), a_id.pub_key, .Some(a_next))?.view_of(), 2u8)?
+    assert sangria.codec.proto.WaMessage.decode(dec_reply.view_of())?.text_content() == .Some("pong")
+}
+
+test "golden vector external pkmsg decrypt" {
+    let bob_id_priv = from_hex_32("404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f")
+    let bob_id_pub = from_hex_32("79a631eede1bf9c98f12032cdeadd0e7a079398fc786b88cc846ec89af85a51a")
+    let bob_spk_priv = from_hex_32("606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f")
+    let bob_spk_pub = from_hex_32("675dd574ed7789310b3d2e7681f3790b466c773b1521fecf36577958371ea52f")
+    let bob_otk_priv = from_hex_32("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e5f")
+    let bob_otk_pub = from_hex_32("493e82fc74464a59268817623d2053c5eb8e2cc4a988b4fee179ec6b010d531d")
+    let pkmsg_raw = from_hex("330807122105903faa930d2038ef461d277d9ff8ccd013f42a3123c5c3840e6a4a8d8878ae141a2105d89e3bad79437dbed9f843418304f460ff05c7fe81fe4a9577a804cb9367ff662242330a2105cc772c380d43ffbea874906875782ff9b8dbe539a9d5766bec4366aba740c127100018002210c2fefb2bf2272bc64f8e4a3648b3ee69eb9f1a34ff9bddac28643001")
+    let pkm = sangria.signal.WirePreKeyMessage.decode(pkmsg_raw.view_of())?
+    let bob_id = sangria.signal.KeyPair { priv_key: bob_id_priv, pub_key: bob_id_pub }
+    let bob_spk = sangria.signal.KeyPair { priv_key: bob_spk_priv, pub_key: bob_spk_pub }
+    let bob_otk = sangria.signal.KeyPair { priv_key: bob_otk_priv, pub_key: bob_otk_pub }
+    let sess = sangria.signal.x3dh_respond(bob_id, bob_spk, .Some(bob_otk), pkm.identity_key, pkm.base_key)?
+    let next_priv = [0x22u8; 32]
+    let next_kp = sangria.signal.KeyPair { priv_key: next_priv, pub_key: sangria.crypto.x25519_public(next_priv) }
+    let plain_padded = sangria.signal.ratchet_decrypt_wire(mut sess, pkm.message.view_of(), bob_id_pub, .Some(next_kp))?
+    let plain = sangria.signal.unpad_wa_e2e(plain_padded.view_of(), 2u8)?
+    assert sangria.codec.proto.WaMessage.decode(plain.view_of())?.text_content() == .Some("ping")
+}
+
+test "usync devices participant hash and hosted jid parsing" {
+    let j1 = sangria.types.Jid.new_ad("100000000000002", sangria.types.LID_DOMAIN, 0u8)
+    let j2 = sangria.types.Jid.new_ad("100000000000001", sangria.types.LID_DOMAIN, 13u8)
+    assert sangria.client.compute_participant_hash([j1.clone(), j2.clone()][0u64..2u64]) == "2:zaNuwG67"
+
+    let req = sangria.client.build_usync_devices_iq("sg-10", "sg-11", [j1.clone()][0u64..1u64])
+    let enc = sangria.codec.binary.encode_binary_node(req)?
+    let dec = sangria.codec.binary.decode_binary_node(enc.view_of())?
+    assert dec.attr_str("xmlns") == .Some("usync")
+
+    let resp = sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("result") }],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "usync",
+                content: .Children([
+                    sangria.codec.binary.Node {
+                        tag: "list",
+                        content: .Children([
+                            sangria.codec.binary.Node {
+                                tag: "user",
+                                attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(j1.to_non_ad()) }],
+                                content: .Children([
+                                    sangria.codec.binary.Node {
+                                        tag: "devices",
+                                        content: .Children([
+                                            sangria.codec.binary.Node {
+                                                tag: "device-list",
+                                                content: .Children([
+                                                    sangria.codec.binary.Node {
+                                                        tag: "device",
+                                                        attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("0") }],
+                                                    },
+                                                    sangria.codec.binary.Node {
+                                                        tag: "device",
+                                                        attrs: [
+                                                            sangria.codec.binary.Attr { key: "id", value: .Text("4") },
+                                                            sangria.codec.binary.Attr { key: "is_hosted", value: .Text("true") },
+                                                        ],
+                                                    },
+                                                ]),
+                                            },
+                                        ]),
+                                    },
+                                ]),
+                            },
+                        ]),
+                    },
+                ]),
+            },
+        ]),
+    }
+    let parsed = sangria.client.parse_usync_devices_resp(resp)?
+    assert parsed.len() == 1u64
+    assert parsed[0].devices.len() == 2u64
+    assert parsed[0].devices[0].device == 0u16
+    assert parsed[0].devices[1].server == sangria.types.HOSTED_LID_SERVER
+}
+
+test "envelope dm pair message id reaction revoke edit" {
+    let rnd = [0x42u8; 16]
+    let id = sangria.client.generate_message_id(1700000000u64, "6281234567890", rnd)
+    assert id.len() == 22u64
+    assert id[0u64..4u64] == "3EB0"
+
+    let target = sangria.types.Jid.new("100000000000002", sangria.types.HIDDEN_USER_SERVER)
+    let wm = sangria.codec.proto.WaMessage { conversation: .Some("pong") }
+    let (msg_b, dsm_b) = sangria.client.marshal_dm_pair(target.clone(), wm)
+    assert sangria.codec.proto.WaMessage.decode(msg_b.view_of())?.text_content() == .Some("pong")
+    let dsm = sangria.codec.proto.WaMessage.decode(dsm_b.view_of())?
+    assert dsm.device_sent_message is .Some(_)
+    assert dsm.text_content() == .Some("pong")
+
+    let react = sangria.client.build_reaction_message(target.clone(), target.clone(), id.clone(), "ok", "6281234567890", "100000000000001", 100i64)
+    assert sangria.client.classify_message_type(react) == "reaction"
+    let revoke = sangria.client.build_revoke_message(target.clone(), sangria.types.Jid.empty(), id.clone(), "6281234567890", "100000000000001")
+    assert sangria.client.classify_edit_attr(revoke) == "7"
+    let edit = sangria.client.build_edit_message(target, id, "updated", 200i64)
+    assert sangria.client.classify_edit_attr(edit) == "1"
+    assert edit.text_content() == .Some("updated")
+}
+
+test "retry receipt with keys round trip and prekey bundle parse" {
+    let id_priv = [31u8; 32]
+    let id_pub = sangria.crypto.x25519_public(id_priv)
+    let spk_priv = [32u8; 32]
+    let spk_pub = sangria.crypto.x25519_public(spk_priv)
+    let spk_sig = sangria.crypto.xeddsa_sign(id_priv, sangria.signal.encode_djb_public(spk_pub)[0u64..33u64], [9u8; 64])
+    let dev = sangria.types.DeviceRecord {
+        jid: sangria.types.Jid.new_ad("6281234567890", sangria.types.WHATSAPP_DOMAIN, 13u8),
+        lid: sangria.types.Jid.new_ad("100000000000001", sangria.types.LID_DOMAIN, 13u8),
+        registration_id: 3170u32,
+        identity_priv: id_priv,
+        identity_pub: id_pub,
+        signed_pre_key_id: 1u32,
+        signed_pre_key_priv: spk_priv,
+        signed_pre_key_pub: spk_pub,
+        signed_pre_key_sig: spk_sig,
+        adv_details: [1u8, 2u8, 3u8].to_vec(),
+        adv_account_sig: [4u8; 64],
+        adv_account_sig_key: [5u8; 32],
+        adv_device_sig: [6u8; 64],
+    }
+    let pk_rec = sangria.store.PreKeyRecord {
+        key_id: 31u32,
+        priv_key: [33u8; 32],
+        pub_key: sangria.crypto.x25519_public([33u8; 32]),
+        uploaded: true,
+    }
+    let from = sangria.types.Jid.new_ad("100000000000002", sangria.types.LID_DOMAIN, 2u8)
+    let incoming = sangria.codec.binary.Node {
+        tag: "message",
+        attrs: [
+            sangria.codec.binary.Attr { key: "from", value: .Jid(from.clone()) },
+            sangria.codec.binary.Attr { key: "id", value: .Text("MSG99") },
+            sangria.codec.binary.Attr { key: "t", value: .Text("1798819465") },
+        ],
+    }
+    let src = sangria.client.parse_message_source(incoming.clone(), "6281234567890", "100000000000001")
+    assert src.timestamp == 1798819465u64
+    assert !src.is_from_me
+    let retry_node = sangria.client.build_full_retry_receipt(incoming, src, dev.clone(), 2u32, .Some(pk_rec), false)
+    let parsed_opt = sangria.client.parse_retry_receipt(retry_node.clone(), "6281234567890", "100000000000001")
+    assert parsed_opt is .Some(_)
+    let .Some(parsed) = parsed_opt else { fail sangria.signal.SignalError.InvalidMessage }
+    assert parsed.msg_id == "MSG99"
+    assert parsed.count == 2u32
+    assert parsed.timestamp == 1798819465u64
+    assert parsed.bundle is .Some(_)
+    let .Some(bundle) = parsed.bundle else { fail sangria.signal.SignalError.InvalidMessage }
+    assert bundle.registration_id == 3170u32
+    assert bundle.pre_key_id == .Some(31u32)
+    assert bundle.signed_pre_key_id == 1u32
+
+    let enc = sangria.client.build_encrypt_node("pkmsg", [1u8, 2u8, 3u8].to_vec(), 2u32, false)
+    let resend = sangria.client.build_retry_resend_stanza(retry_node, parsed, enc, "text", dev, true)
+    assert resend.attr_str("device_fanout") == .Some("false")
+    assert resend.child_by_tag("device-identity") is .Some(_)
+}
+
+test "session skipped key serialization and wire sender key round trip" {
+    let a_id = sangria.signal.KeyPair { priv_key: [41u8; 32], pub_key: sangria.crypto.x25519_public([41u8; 32]) }
+    let a_base = sangria.signal.KeyPair { priv_key: [42u8; 32], pub_key: sangria.crypto.x25519_public([42u8; 32]) }
+    let a_rat = sangria.signal.KeyPair { priv_key: [43u8; 32], pub_key: sangria.crypto.x25519_public([43u8; 32]) }
+    let b_id = sangria.signal.KeyPair { priv_key: [51u8; 32], pub_key: sangria.crypto.x25519_public([51u8; 32]) }
+    let b_spk = sangria.signal.KeyPair { priv_key: [52u8; 32], pub_key: sangria.crypto.x25519_public([52u8; 32]) }
+    let sig = sangria.crypto.xeddsa_sign(b_id.priv_key, sangria.signal.encode_djb_public(b_spk.pub_key)[0u64..33u64], [7u8; 64])
+    let bundle = sangria.signal.PreKeyBundle {
+        registration_id: 2u32,
+        device_id: 0u32,
+        pre_key_id: .None,
+        pre_key_pub: .None,
+        signed_pre_key_id: 1u32,
+        signed_pre_key_pub: b_spk.pub_key,
+        signed_pre_key_sig: sig,
+        identity_pub: b_id.pub_key,
+    }
+    let alice = sangria.signal.x3dh_initiate(a_id.clone(), a_base.clone(), bundle, a_rat)?
+    let bob = sangria.signal.x3dh_respond(b_id.clone(), b_spk, .None, a_id.pub_key, a_base.pub_key)?
+    let ct0 = sangria.signal.ratchet_encrypt_wire(mut alice, a_id.pub_key, sangria.signal.pad_wa_e2e(std.bytes.of_str("first").view_of(), 2u8).view_of())?
+    let ct1 = sangria.signal.ratchet_encrypt_wire(mut alice, a_id.pub_key, sangria.signal.pad_wa_e2e(std.bytes.of_str("second").view_of(), 2u8).view_of())?
+    let b_next = sangria.signal.KeyPair { priv_key: [54u8; 32], pub_key: sangria.crypto.x25519_public([54u8; 32]) }
+    let p1 = sangria.signal.unpad_wa_e2e(sangria.signal.ratchet_decrypt_wire(mut bob, ct1.view_of(), b_id.pub_key, .Some(b_next.clone()))?.view_of(), 2u8)?
+    assert p1 == std.bytes.of_str("second")
+    let bob_reloaded = sangria.signal.SessionState.decode(bob.encode().view_of())?
+    assert bob_reloaded.skipped.len() == 1u64
+    let p0 = sangria.signal.unpad_wa_e2e(sangria.signal.ratchet_decrypt_wire(mut bob_reloaded, ct0.view_of(), b_id.pub_key, .None)?.view_of(), 2u8)?
+    assert p0 == std.bytes.of_str("first")
+
+    let sign_priv = [61u8; 32]
+    let sign_pub = sangria.crypto.x25519_public(sign_priv)
+    let sk_tx = sangria.signal.SenderKeyState {
+        key_id: 77u32,
+        iteration: 0u32,
+        chain_key: [62u8; 32],
+        sign_priv: .Some(sign_priv),
+        sign_pub,
+    }
+    let skdm = sangria.signal.WireSenderKeyDistributionMessage {
+        id: 77u32,
+        iteration: 0u32,
+        chain_key: [62u8; 32],
+        signing_key: sign_pub,
+    }
+    let skdm_dec = sangria.signal.WireSenderKeyDistributionMessage.decode(skdm.encode().view_of())?
+    assert skdm_dec.id == 77u32
+    assert skdm_dec.signing_key == sign_pub
+    let sk_rx = sangria.signal.SenderKeyState {
+        key_id: skdm_dec.id,
+        iteration: skdm_dec.iteration,
+        chain_key: skdm_dec.chain_key,
+        sign_priv: .None,
+        sign_pub: skdm_dec.signing_key,
+    }
+    let wire_grp = sangria.signal.sender_key_encrypt_wire(mut sk_tx, std.bytes.of_str("group-hi").view_of(), [8u8; 64])?
+    let grp_plain = sangria.signal.sender_key_decrypt_wire(mut sk_rx, wire_grp.view_of())?
+    assert grp_plain == std.bytes.of_str("group-hi")
+}
