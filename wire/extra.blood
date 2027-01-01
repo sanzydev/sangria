@@ -1,0 +1,14 @@
+namespace sangria.wire
+
+@derive(Show)
+pub enum ApplicationPayload {
+    Consumer(sangria.wire.waConsumerApplication.ConsumerApplication),
+    Business(sangria.wire.waCommon.SubProtocol),
+    Payment(sangria.wire.waCommon.SubProtocol),
+    MultiDevice(sangria.wire.waMultiDevice.MultiDevice),
+    Voip(sangria.wire.waCommon.SubProtocol),
+    Armadillo(sangria.wire.waArmadilloApplication.Armadillo),
+    AddMessage(sangria.wire.instamadilloAddMessage.AddMessagePayload),
+    SupplementMessage(sangria.wire.instamadilloSupplementMessage.SupplementMessagePayload),
+    DeleteMessage(sangria.wire.instamadilloDeleteMessage.DeleteMessagePayload),
+}

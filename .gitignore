@@ -1,5 +1,6 @@
 _ref/
 .archify/
+AGENTS.md
 sangria_bot
 sangria.db*
 *.db

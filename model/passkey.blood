@@ -1,0 +1,33 @@
+namespace sangria.model
+
+@derive(Eq, Show)
+pub struct PasskeyCredentialRef {
+    pub id: Vec<u8>
+    pub cred_type: str = ""
+    pub transports: Vec<str> = []
+}
+
+@derive(Eq, Show)
+pub struct PasskeyChallenge {
+    pub challenge: Vec<u8>
+    pub timeout_ms: u64 = 0u64
+    pub rp_id: str = ""
+    pub allow_credentials: Vec<PasskeyCredentialRef> = []
+    pub user_verification: str = ""
+}
+
+@derive(Eq, Show)
+pub struct PasskeyAssertionData {
+    pub client_data_json: Vec<u8>
+    pub authenticator_data: Vec<u8>
+    pub signature: Vec<u8>
+    pub user_handle: Option<Vec<u8>> = .None
+}
+
+@derive(Eq, Show)
+pub struct PasskeyAssertion {
+    pub id: str
+    pub raw_id: Vec<u8>
+    pub assertion_type: str = ""
+    pub data: PasskeyAssertionData
+}

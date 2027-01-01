@@ -1,0 +1,100 @@
+namespace sangria.vault.sql
+
+pub const MUTATION_BATCH_SIZE: u64 = 400u64
+pub const CONTACT_BATCH_SIZE: u64 = 300u64
+
+pub const PUT_IDENTITY_QUERY: str = "INSERT INTO sangria_identity_keys (our_jid, their_id, identity) VALUES ($1, $2, $3) ON CONFLICT (our_jid, their_id) DO UPDATE SET identity = excluded.identity"
+pub const DELETE_ALL_IDENTITIES_QUERY: str = "DELETE FROM sangria_identity_keys WHERE our_jid = $1 AND their_id LIKE $2"
+pub const DELETE_IDENTITY_QUERY: str = "DELETE FROM sangria_identity_keys WHERE our_jid = $1 AND their_id = $2"
+pub const GET_IDENTITY_QUERY: str = "SELECT identity FROM sangria_identity_keys WHERE our_jid = $1 AND their_id = $2"
+
+pub const GET_SESSION_QUERY: str = "SELECT session FROM sangria_sessions WHERE our_jid = $1 AND their_id = $2"
+pub const HAS_SESSION_QUERY: str = "SELECT true FROM sangria_sessions WHERE our_jid = $1 AND their_id = $2"
+pub const PUT_SESSION_QUERY: str = "INSERT INTO sangria_sessions (our_jid, their_id, session) VALUES ($1, $2, $3) ON CONFLICT (our_jid, their_id) DO UPDATE SET session = excluded.session"
+pub const DELETE_ALL_SESSIONS_QUERY: str = "DELETE FROM sangria_sessions WHERE our_jid = $1 AND their_id LIKE $2"
+pub const DELETE_SESSION_QUERY: str = "DELETE FROM sangria_sessions WHERE our_jid = $1 AND their_id = $2"
+pub const MIGRATE_PN_SESSIONS_QUERY: str = "INSERT INTO sangria_sessions (our_jid, their_id, session) SELECT our_jid, replace(their_id, $2, $3), session FROM sangria_sessions WHERE our_jid = $1 AND their_id LIKE $2 || ':%' ON CONFLICT (our_jid, their_id) DO UPDATE SET session = excluded.session"
+pub const MIGRATE_PN_IDENTITIES_QUERY: str = "INSERT INTO sangria_identity_keys (our_jid, their_id, identity) SELECT our_jid, replace(their_id, $2, $3), identity FROM sangria_identity_keys WHERE our_jid = $1 AND their_id LIKE $2 || ':%' ON CONFLICT (our_jid, their_id) DO UPDATE SET identity = excluded.identity"
+pub const MIGRATE_PN_SENDER_KEYS_QUERY: str = "INSERT INTO sangria_sender_keys (our_jid, chat_id, sender_id, sender_key) SELECT our_jid, chat_id, replace(sender_id, $2, $3), sender_key FROM sangria_sender_keys WHERE our_jid = $1 AND sender_id LIKE $2 || ':%' ON CONFLICT (our_jid, chat_id, sender_id) DO UPDATE SET sender_key = excluded.sender_key"
+
+pub const GET_LAST_PRE_KEY_ID_QUERY: str = "SELECT MAX(key_id) FROM sangria_pre_keys WHERE jid = $1"
+pub const INSERT_PRE_KEY_QUERY: str = "INSERT INTO sangria_pre_keys (jid, key_id, key, uploaded) VALUES ($1, $2, $3, $4)"
+pub const GET_UNUPLOADED_PRE_KEYS_QUERY: str = "SELECT key_id, key FROM sangria_pre_keys WHERE jid = $1 AND uploaded = false ORDER BY key_id LIMIT $2"
+pub const GET_PRE_KEY_QUERY: str = "SELECT key_id, key FROM sangria_pre_keys WHERE jid = $1 AND key_id = $2"
+pub const DELETE_PRE_KEY_QUERY: str = "DELETE FROM sangria_pre_keys WHERE jid = $1 AND key_id = $2"
+pub const MARK_PRE_KEYS_UPLOADED_QUERY: str = "UPDATE sangria_pre_keys SET uploaded = true WHERE jid = $1 AND key_id <= $2"
+pub const COUNT_UPLOADED_PRE_KEYS_QUERY: str = "SELECT COUNT(*) FROM sangria_pre_keys WHERE jid = $1 AND uploaded = true"
+
+pub const GET_SENDER_KEY_QUERY: str = "SELECT sender_key FROM sangria_sender_keys WHERE our_jid = $1 AND chat_id = $2 AND sender_id = $3"
+pub const PUT_SENDER_KEY_QUERY: str = "INSERT INTO sangria_sender_keys (our_jid, chat_id, sender_id, sender_key) VALUES ($1, $2, $3, $4) ON CONFLICT (our_jid, chat_id, sender_id) DO UPDATE SET sender_key = excluded.sender_key"
+
+pub const PUT_APP_STATE_KEY_QUERY: str = "INSERT INTO sangria_app_state_sync_keys (jid, key_id, key_data, timestamp, fingerprint) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (jid, key_id) DO UPDATE SET key_data = excluded.key_data, timestamp = excluded.timestamp, fingerprint = excluded.fingerprint WHERE excluded.timestamp > sangria_app_state_sync_keys.timestamp"
+pub const GET_ALL_APP_STATE_KEYS_QUERY: str = "SELECT key_data, timestamp, fingerprint FROM sangria_app_state_sync_keys WHERE jid = $1 ORDER BY timestamp DESC"
+pub const GET_APP_STATE_KEY_QUERY: str = "SELECT key_data, timestamp, fingerprint FROM sangria_app_state_sync_keys WHERE jid = $1 AND key_id = $2"
+pub const GET_LATEST_APP_STATE_KEY_ID_QUERY: str = "SELECT key_id FROM sangria_app_state_sync_keys WHERE jid = $1 ORDER BY timestamp DESC LIMIT 1"
+
+pub const PUT_APP_STATE_VERSION_QUERY: str = "INSERT INTO sangria_app_state_version (jid, name, version, hash) VALUES ($1, $2, $3, $4) ON CONFLICT (jid, name) DO UPDATE SET version = excluded.version, hash = excluded.hash"
+pub const GET_APP_STATE_VERSION_QUERY: str = "SELECT version, hash FROM sangria_app_state_version WHERE jid = $1 AND name = $2"
+pub const DELETE_APP_STATE_VERSION_QUERY: str = "DELETE FROM sangria_app_state_version WHERE jid = $1 AND name = $2"
+pub const GET_APP_STATE_MUTATION_MAC_QUERY: str = "SELECT value_mac FROM sangria_app_state_mutation_macs WHERE jid = $1 AND name = $2 AND index_mac = $3 ORDER BY version DESC LIMIT 1"
+
+pub const PUT_CONTACT_NAME_QUERY: str = "INSERT INTO sangria_contacts (our_jid, their_jid, first_name, full_name) VALUES ($1, $2, $3, $4) ON CONFLICT (our_jid, their_jid) DO UPDATE SET first_name = excluded.first_name, full_name = excluded.full_name"
+pub const PUT_REDACTED_PHONE_QUERY: str = "INSERT INTO sangria_contacts (our_jid, their_jid, redacted_phone) VALUES ($1, $2, $3) ON CONFLICT (our_jid, their_jid) DO UPDATE SET redacted_phone = excluded.redacted_phone"
+pub const PUT_PUSH_NAME_QUERY: str = "INSERT INTO sangria_contacts (our_jid, their_jid, push_name) VALUES ($1, $2, $3) ON CONFLICT (our_jid, their_jid) DO UPDATE SET push_name = excluded.push_name"
+pub const PUT_BUSINESS_NAME_QUERY: str = "INSERT INTO sangria_contacts (our_jid, their_jid, business_name) VALUES ($1, $2, $3) ON CONFLICT (our_jid, their_jid) DO UPDATE SET business_name = excluded.business_name"
+pub const GET_CONTACT_QUERY: str = "SELECT first_name, full_name, push_name, business_name, redacted_phone FROM sangria_contacts WHERE our_jid = $1 AND their_jid = $2"
+pub const GET_ALL_CONTACTS_QUERY: str = "SELECT their_jid, first_name, full_name, push_name, business_name, redacted_phone FROM sangria_contacts WHERE our_jid = $1"
+
+pub const GET_CHAT_SETTINGS_QUERY: str = "SELECT muted_until, pinned, archived FROM sangria_chat_settings WHERE our_jid = $1 AND chat_jid = $2"
+pub const GET_WASA_ROOT_SECRET_ID_QUERY: str = "SELECT wasa_root_secret_id FROM sangria_chat_settings WHERE our_jid = $1 AND chat_jid = $2"
+
+pub const PUT_MESSAGE_SECRET_QUERY: str = "INSERT INTO sangria_message_secrets (our_jid, chat_jid, sender_jid, message_id, key) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (our_jid, chat_jid, sender_jid, message_id) DO NOTHING"
+pub const GET_MESSAGE_SECRET_QUERY: str = "SELECT key, sender_jid FROM sangria_message_secrets WHERE our_jid = $1 AND (chat_jid = $2 OR chat_jid = (CASE WHEN $2 LIKE '%@lid' THEN (SELECT pn || '@s.whatsapp.net' FROM sangria_lid_map WHERE lid = replace($2, '@lid', '')) WHEN $2 LIKE '%@s.whatsapp.net' THEN (SELECT lid || '@lid' FROM sangria_lid_map WHERE pn = replace($2, '@s.whatsapp.net', '')) END)) AND message_id = $4 AND (sender_jid = $3 OR sender_jid = (CASE WHEN $3 LIKE '%@lid' THEN (SELECT pn || '@s.whatsapp.net' FROM sangria_lid_map WHERE lid = replace($3, '@lid', '')) WHEN $3 LIKE '%@s.whatsapp.net' THEN (SELECT lid || '@lid' FROM sangria_lid_map WHERE pn = replace($3, '@s.whatsapp.net', '')) END))"
+
+pub const PUT_PRIVACY_TOKEN_QUERY: str = "INSERT INTO sangria_privacy_tokens (our_jid, their_jid, token, timestamp, sender_timestamp) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (our_jid, their_jid) DO UPDATE SET token = EXCLUDED.token, timestamp = EXCLUDED.timestamp, sender_timestamp = COALESCE(EXCLUDED.sender_timestamp, sangria_privacy_tokens.sender_timestamp) WHERE EXCLUDED.timestamp >= sangria_privacy_tokens.timestamp"
+pub const GET_PRIVACY_TOKEN_QUERY: str = "SELECT token, timestamp, sender_timestamp FROM sangria_privacy_tokens WHERE our_jid = $1 AND (their_jid = $2 OR their_jid = (CASE WHEN $2 LIKE '%@lid' THEN (SELECT pn || '@s.whatsapp.net' FROM sangria_lid_map WHERE lid = replace($2, '@lid', '')) WHEN $2 LIKE '%@s.whatsapp.net' THEN (SELECT lid || '@lid' FROM sangria_lid_map WHERE pn = replace($2, '@s.whatsapp.net', '')) ELSE $2 END)) ORDER BY timestamp DESC LIMIT 1"
+pub const DELETE_EXPIRED_PRIVACY_TOKENS_QUERY: str = "DELETE FROM sangria_privacy_tokens WHERE our_jid = $1 AND timestamp < $2"
+
+pub const PUT_NCT_SALT_QUERY: str = "INSERT INTO sangria_nct_salt (our_jid, salt) VALUES ($1, $2) ON CONFLICT (our_jid) DO UPDATE SET salt = excluded.salt"
+pub const GET_NCT_SALT_QUERY: str = "SELECT salt FROM sangria_nct_salt WHERE our_jid = $1"
+pub const DELETE_NCT_SALT_QUERY: str = "DELETE FROM sangria_nct_salt WHERE our_jid = $1"
+
+pub const GET_BUFFERED_EVENT_QUERY: str = "SELECT plaintext, server_timestamp, insert_timestamp FROM sangria_event_buffer WHERE our_jid = $1 AND ciphertext_hash = $2"
+pub const PUT_BUFFERED_EVENT_QUERY: str = "INSERT INTO sangria_event_buffer (our_jid, ciphertext_hash, plaintext, server_timestamp, insert_timestamp) VALUES ($1, $2, $3, $4, $5)"
+pub const CLEAR_BUFFERED_EVENT_QUERY: str = "UPDATE sangria_event_buffer SET plaintext = NULL WHERE our_jid = $1 AND ciphertext_hash = $2"
+pub const DELETE_OLD_BUFFERED_EVENTS_QUERY: str = "DELETE FROM sangria_event_buffer WHERE our_jid = $1 AND insert_timestamp < $2"
+
+pub const GET_OUTGOING_EVENT_QUERY: str = "SELECT format, plaintext FROM sangria_retry_buffer WHERE our_jid = $1 AND (chat_jid = $2 OR chat_jid = $3) AND message_id = $4"
+pub const PUT_OUTGOING_EVENT_QUERY: str = "INSERT INTO sangria_retry_buffer (our_jid, chat_jid, message_id, format, plaintext, timestamp) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (our_jid, chat_jid, message_id) DO UPDATE SET format = excluded.format, plaintext = excluded.plaintext, timestamp = excluded.timestamp"
+pub const DELETE_OLD_OUTGOING_EVENTS_QUERY: str = "DELETE FROM sangria_retry_buffer WHERE our_jid = $1 AND timestamp < $2"
+
+pub fn build_chat_setting_upsert(column: str) -> str {
+    "INSERT INTO sangria_chat_settings (our_jid, chat_jid, ${column}) VALUES ($1, $2, $3) ON CONFLICT (our_jid, chat_jid) DO UPDATE SET ${column} = excluded.${column}"
+}
+
+pub fn build_in_clause(count: u64, start_index: u64) -> str {
+    let out = ""
+    let dollar = "$"
+    for i in 0u64..count {
+        if i > 0u64 { out = "${out}, " }
+        let idx = start_index + i
+        out = "${out}${dollar}${idx}"
+    }
+    out
+}
+
+pub fn build_mutation_mac_insert(dialect: SqlDialect, count: u64) -> str {
+    let prefix = "INSERT INTO sangria_app_state_mutation_macs (jid, name, version, index_mac, value_mac) VALUES "
+    let marker = match dialect {
+        .Sqlite => "?",
+        .Postgres => "$",
+    }
+    let out = prefix
+    for i in 0u64..count {
+        if i > 0u64 { out = "${out}, " }
+        let idx_p = 4u64 + i * 2u64
+        let val_p = 5u64 + i * 2u64
+        out = "${out}(${marker}1, ${marker}2, ${marker}3, ${marker}${idx_p}, ${marker}${val_p})"
+    }
+    out
+}

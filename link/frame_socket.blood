@@ -1,0 +1,103 @@
+namespace sangria.link
+
+pub fn encode_frame(payload: [u8], header: [u8]) -> Vec<u8> fails { NoiseError } {
+    if payload.len >= FRAME_MAX_SIZE {
+        fail NoiseError.FrameTooLarge
+    }
+    let out = Vec.with_capacity<u8>(header.len + FRAME_LENGTH_SIZE + payload.len)
+    out.push_bytes(header)
+    out.push(((payload.len >> 16u64) & 0xffu64).to_u8())
+    out.push(((payload.len >> 8u64) & 0xffu64).to_u8())
+    out.push((payload.len & 0xffu64).to_u8())
+    out.push_bytes(payload)
+    out
+}
+
+pub struct FrameDecoder {
+    buf: Vec<u8> = []
+}
+
+pub fn FrameDecoder.new() -> FrameDecoder {
+    FrameDecoder {}
+}
+
+pub fn FrameDecoder.push(mut d: FrameDecoder, chunk: [u8]) -> Vec<Vec<u8>> fails { NoiseError } {
+    d.buf.push_bytes(chunk)
+    let frames: Vec<Vec<u8>> = []
+    let pos: u64 = 0u64
+    while d.buf.len() - pos >= FRAME_LENGTH_SIZE {
+        let len = (d.buf[pos].to_u64() << 16u64)
+            | (d.buf[pos + 1u64].to_u64() << 8u64)
+            | d.buf[pos + 2u64].to_u64()
+        if len >= FRAME_MAX_SIZE {
+            fail NoiseError.FrameTooLarge
+        }
+        if d.buf.len() - pos - FRAME_LENGTH_SIZE < len {
+            break
+        }
+        let start = pos + FRAME_LENGTH_SIZE
+        let end = start + len
+        frames.push(d.buf.view_of()[start..end].to_vec())
+        pos = end
+    }
+    if pos > 0u64 {
+        let rem = d.buf.view_of()[pos..d.buf.len()].to_vec()
+        d.buf = rem
+    }
+    frames
+}
+
+pub struct FrameSocket {
+    pub url: str = WS_URL
+    pub origin: str = WS_ORIGIN
+    pub pending_header: Vec<u8>
+    pub connected: bool = false
+    pub closed: bool = false
+    pub decoder: FrameDecoder = FrameDecoder {}
+}
+
+pub fn FrameSocket.new() -> FrameSocket {
+    FrameSocket {
+        pending_header: WA_CONN_HEADER[0u64..4u64].to_vec(),
+    }
+}
+
+pub fn FrameSocket.mark_connected(mut fs: FrameSocket) fails { TransportError } {
+    if fs.connected {
+        fail TransportError.AlreadyOpen
+    }
+    fs.connected = true
+    fs.closed = false
+}
+
+pub fn FrameSocket.close(mut fs: FrameSocket) {
+    fs.connected = false
+    fs.closed = true
+    fs.decoder = FrameDecoder.new()
+}
+
+pub fn FrameSocket.is_connected(fs: FrameSocket) -> bool {
+    fs.connected && !fs.closed
+}
+
+pub fn FrameSocket.encode_outbound(mut fs: FrameSocket, data: [u8]) -> Vec<u8> fails { TransportError } {
+    if !fs.is_connected() {
+        fail TransportError.Closed
+    }
+    if data.len >= FRAME_MAX_SIZE {
+        fail TransportError.FrameTooLarge
+    }
+    let framed = try {
+        encode_frame(data, fs.pending_header.view_of())?
+    } catch {
+        _ => fail TransportError.FrameTooLarge,
+    }
+    if fs.pending_header.len() > 0u64 {
+        fs.pending_header = []
+    }
+    framed
+}
+
+pub fn FrameSocket.receive_chunk(mut fs: FrameSocket, chunk: [u8]) -> Vec<Vec<u8>> fails { NoiseError } {
+    fs.decoder.push(chunk)?
+}

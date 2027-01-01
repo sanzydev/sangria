@@ -1,0 +1,29 @@
+namespace sangria.wire.waEphemeral
+
+@derive(Eq, Show)
+pub struct EphemeralSetting {
+    pub duration: Option<i32> = .None
+    pub timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EphemeralSetting.encode(m: EphemeralSetting) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.duration is .Some(v) { w.present_sfixed32(1u32, v) }
+    if m.timestamp is .Some(v) { w.present_sfixed64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EphemeralSetting.decode(data: [u8]) -> EphemeralSetting fails { proto.Error } {
+    let out = EphemeralSetting {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Fixed32 => out.duration = .Some(r.sfixed32(data, f)?),
+            2u32 if f.wire() is .Fixed64 => out.timestamp = .Some(r.sfixed64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

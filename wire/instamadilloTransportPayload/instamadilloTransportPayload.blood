@@ -1,0 +1,111 @@
+namespace sangria.wire.instamadilloTransportPayload
+
+@derive(Eq, Show, Copy)
+pub enum PayloadCreator {
+    PAYLOAD_CREATOR_UNSPECIFIED,
+    PAYLOAD_CREATOR_IGIOS,
+    PAYLOAD_CREATOR_IG4A,
+    PAYLOAD_CREATOR_WWW,
+    PAYLOAD_CREATOR_IGLITE,
+}
+
+pub fn PayloadCreator.to_i32(v: PayloadCreator) -> i32 {
+    match v {
+        .PAYLOAD_CREATOR_UNSPECIFIED => 0i32,
+        .PAYLOAD_CREATOR_IGIOS => 1i32,
+        .PAYLOAD_CREATOR_IG4A => 2i32,
+        .PAYLOAD_CREATOR_WWW => 3i32,
+        .PAYLOAD_CREATOR_IGLITE => 4i32,
+    }
+}
+
+pub fn PayloadCreator.from_i32(v: i32) -> Option<PayloadCreator> {
+    match v {
+        0i32 => .Some(.PAYLOAD_CREATOR_UNSPECIFIED),
+        1i32 => .Some(.PAYLOAD_CREATOR_IGIOS),
+        2i32 => .Some(.PAYLOAD_CREATOR_IG4A),
+        3i32 => .Some(.PAYLOAD_CREATOR_WWW),
+        4i32 => .Some(.PAYLOAD_CREATOR_IGLITE),
+        _ => .None,
+    }
+}
+
+@derive(Show)
+pub struct TransportPayload {
+    pub add: Option<Vec<u8>> = .None
+    pub delete: Option<sangria.wire.instamadilloDeleteMessage.DeleteMessagePayload> = .None
+    pub supplement: Option<sangria.wire.instamadilloSupplementMessage.SupplementMessagePayload> = .None
+    pub franking: Option<Franking> = .None
+    pub open_eb: Option<bool> = .None
+    pub is_e2ee_attributed: Option<bool> = .None
+    pub payload_creator: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransportPayload.encode(m: TransportPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.add is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.delete is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.supplement is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.franking is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.open_eb is .Some(v) { w.present_bool(5u32, v) }
+    if m.is_e2ee_attributed is .Some(v) { w.present_bool(6u32, v) }
+    if m.payload_creator is .Some(v) { w.present_enum_i32(7u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransportPayload.decode(data: [u8]) -> TransportPayload fails { proto.Error } {
+    let out = TransportPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.add = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.delete = .Some(sangria.wire.instamadilloDeleteMessage.DeleteMessagePayload.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.supplement = .Some(sangria.wire.instamadilloSupplementMessage.SupplementMessagePayload.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.franking = .Some(Franking.decode(f.payload(data))?),
+            5u32 if f.wire() is .Varint => out.open_eb = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .Varint => out.is_e2ee_attributed = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .Varint => out.payload_creator = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Franking {
+    pub franking_key: Option<Vec<u8>> = .None
+    pub franking_version: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Franking.encode(m: Franking) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.franking_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.franking_version is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Franking.decode(data: [u8]) -> Franking fails { proto.Error } {
+    let out = Franking {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.franking_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.franking_version = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

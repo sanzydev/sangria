@@ -1,0 +1,613 @@
+namespace sangria.wire.waAttestPolicy
+
+@derive(Eq, Show, Copy)
+pub enum NodeIdentityType {
+    NODE_IDENTITY_TYPE_UNKNOWN,
+    NODE_IDENTITY_TYPE_VCEK_HASH,
+    NODE_IDENTITY_TYPE_CHIP_ID,
+}
+
+pub fn NodeIdentityType.to_i32(v: NodeIdentityType) -> i32 {
+    match v {
+        .NODE_IDENTITY_TYPE_UNKNOWN => 0i32,
+        .NODE_IDENTITY_TYPE_VCEK_HASH => 1i32,
+        .NODE_IDENTITY_TYPE_CHIP_ID => 2i32,
+    }
+}
+
+pub fn NodeIdentityType.from_i32(v: i32) -> Option<NodeIdentityType> {
+    match v {
+        0i32 => .Some(.NODE_IDENTITY_TYPE_UNKNOWN),
+        1i32 => .Some(.NODE_IDENTITY_TYPE_VCEK_HASH),
+        2i32 => .Some(.NODE_IDENTITY_TYPE_CHIP_ID),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct MinimumTcbPolicy {
+    pub minimum_boot_loader: u32 = 0u32
+    pub minimum_tee: u32 = 0u32
+    pub minimum_snp: u32 = 0u32
+    pub minimum_microcode: u32 = 0u32
+    pub minimum_fmc: u32 = 0u32
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MinimumTcbPolicy.encode(m: MinimumTcbPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.uint32(1u32, m.minimum_boot_loader)
+    w.uint32(2u32, m.minimum_tee)
+    w.uint32(3u32, m.minimum_snp)
+    w.uint32(4u32, m.minimum_microcode)
+    w.uint32(5u32, m.minimum_fmc)
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MinimumTcbPolicy.decode(data: [u8]) -> MinimumTcbPolicy fails { proto.Error } {
+    let out = MinimumTcbPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.minimum_boot_loader = r.uint32(data, f)?,
+            2u32 if f.wire() is .Varint => out.minimum_tee = r.uint32(data, f)?,
+            3u32 if f.wire() is .Varint => out.minimum_snp = r.uint32(data, f)?,
+            4u32 if f.wire() is .Varint => out.minimum_microcode = r.uint32(data, f)?,
+            5u32 if f.wire() is .Varint => out.minimum_fmc = r.uint32(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GuestPolicy {
+    pub debug_allowed: bool = false
+    pub smt_allowed: bool = false
+    pub migrate_ma_allowed: bool = false
+    pub page_swap_disable: bool = false
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GuestPolicy.encode(m: GuestPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.bool(1u32, m.debug_allowed)
+    w.bool(2u32, m.smt_allowed)
+    w.bool(3u32, m.migrate_ma_allowed)
+    w.bool(4u32, m.page_swap_disable)
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GuestPolicy.decode(data: [u8]) -> GuestPolicy fails { proto.Error } {
+    let out = GuestPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.debug_allowed = r.bool(data, f)?,
+            2u32 if f.wire() is .Varint => out.smt_allowed = r.bool(data, f)?,
+            3u32 if f.wire() is .Varint => out.migrate_ma_allowed = r.bool(data, f)?,
+            4u32 if f.wire() is .Varint => out.page_swap_disable = r.bool(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PlatformPolicy {
+    pub alias_check_complete: bool = false
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PlatformPolicy.encode(m: PlatformPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.bool(1u32, m.alias_check_complete)
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PlatformPolicy.decode(data: [u8]) -> PlatformPolicy fails { proto.Error } {
+    let out = PlatformPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.alias_check_complete = r.bool(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AmdSevSnpPolicy {
+    pub vmpl: u32 = 0u32
+    pub guest_policy: Option<GuestPolicy> = .None
+    pub minimum_tcb_policies: Vec<AmdSevSnpPolicy_MinimumTcbPoliciesEntry> = []
+    pub platform_policy: Option<PlatformPolicy> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AmdSevSnpPolicy.encode(m: AmdSevSnpPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.uint32(1u32, m.vmpl)
+    if m.guest_policy is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for item in m.minimum_tcb_policies {
+        let eb = item.encode()
+        w.message(3u32, eb.view_of())
+    }
+    if m.platform_policy is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AmdSevSnpPolicy.decode(data: [u8]) -> AmdSevSnpPolicy fails { proto.Error } {
+    let out = AmdSevSnpPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.vmpl = r.uint32(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.guest_policy = .Some(GuestPolicy.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.minimum_tcb_policies.push(AmdSevSnpPolicy_MinimumTcbPoliciesEntry.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.platform_policy = .Some(PlatformPolicy.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AmdSevSnpPolicy_MinimumTcbPoliciesEntry {
+    pub key: str = ""
+    pub value: Option<MinimumTcbPolicy> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AmdSevSnpPolicy_MinimumTcbPoliciesEntry.encode(m: AmdSevSnpPolicy_MinimumTcbPoliciesEntry) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.string(1u32, m.key)
+    if m.value is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AmdSevSnpPolicy_MinimumTcbPoliciesEntry.decode(data: [u8]) -> AmdSevSnpPolicy_MinimumTcbPoliciesEntry fails { proto.Error } {
+    let out = AmdSevSnpPolicy_MinimumTcbPoliciesEntry {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = r.string(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.value = .Some(MinimumTcbPolicy.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransparencyPolicy {
+    pub trusted_keys: Vec<Vec<u8>> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransparencyPolicy.encode(m: TransparencyPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.trusted_keys { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransparencyPolicy.decode(data: [u8]) -> TransparencyPolicy fails { proto.Error } {
+    let out = TransparencyPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.trusted_keys.push(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RevocationPolicy {
+    pub transparency_policy: Option<TransparencyPolicy> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RevocationPolicy.encode(m: RevocationPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transparency_policy is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RevocationPolicy.decode(data: [u8]) -> RevocationPolicy fails { proto.Error } {
+    let out = RevocationPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.transparency_policy = .Some(TransparencyPolicy.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NodeIdentity {
+    pub node_identity_type: i32 = 0i32
+    pub node_identity: Vec<u8> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NodeIdentity.encode(m: NodeIdentity) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.enum_i32(1u32, m.node_identity_type)
+    w.bytes(2u32, m.node_identity.view_of())
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NodeIdentity.decode(data: [u8]) -> NodeIdentity fails { proto.Error } {
+    let out = NodeIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.node_identity_type = r.enum_i32(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.node_identity = r.bytes(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NodeToken {
+    pub node_token: Vec<u8> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NodeToken.encode(m: NodeToken) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.bytes(1u32, m.node_token.view_of())
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NodeToken.decode(data: [u8]) -> NodeToken fails { proto.Error } {
+    let out = NodeToken {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.node_token = r.bytes(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TrustedNode {
+    pub node_service_name: str = ""
+    pub node_identity: Option<NodeIdentity> = .None
+    pub node_token: Option<NodeToken> = .None
+    pub trusted_nodes: Vec<Vec<u8>> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TrustedNode.encode(m: TrustedNode) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.string(1u32, m.node_service_name)
+    if m.node_identity is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.node_token is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    for b in m.trusted_nodes { w.message(4u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TrustedNode.decode(data: [u8]) -> TrustedNode fails { proto.Error } {
+    let out = TrustedNode {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.node_service_name = r.string(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.node_identity = .Some(NodeIdentity.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.node_token = .Some(NodeToken.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.trusted_nodes.push(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TrustedNodePolicy {
+    pub request_name: str = ""
+    pub trusted_nodes: Vec<TrustedNode> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TrustedNodePolicy.encode(m: TrustedNodePolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.string(1u32, m.request_name)
+    for sub in m.trusted_nodes {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TrustedNodePolicy.decode(data: [u8]) -> TrustedNodePolicy fails { proto.Error } {
+    let out = TrustedNodePolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.request_name = r.string(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.trusted_nodes.push(TrustedNode.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Policy {
+    pub sev_snp_policy: Option<AmdSevSnpPolicy> = .None
+    pub transparency_policy: Option<TransparencyPolicy> = .None
+    pub current_time: u64 = 0u64
+    pub trusted_node_policy: Option<TrustedNodePolicy> = .None
+    pub request_transparency_report: bool = false
+    pub request_transparency_report_local_services: bool = false
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Policy.encode(m: Policy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sev_snp_policy is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.transparency_policy is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.uint64(4u32, m.current_time)
+    if m.trusted_node_policy is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.bool(6u32, m.request_transparency_report)
+    w.bool(7u32, m.request_transparency_report_local_services)
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Policy.decode(data: [u8]) -> Policy fails { proto.Error } {
+    let out = Policy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sev_snp_policy = .Some(AmdSevSnpPolicy.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.transparency_policy = .Some(TransparencyPolicy.decode(f.payload(data))?),
+            4u32 if f.wire() is .Varint => out.current_time = r.uint64(data, f)?,
+            5u32 if f.wire() is .LengthDelimited => out.trusted_node_policy = .Some(TrustedNodePolicy.decode(f.payload(data))?),
+            6u32 if f.wire() is .Varint => out.request_transparency_report = r.bool(data, f)?,
+            7u32 if f.wire() is .Varint => out.request_transparency_report_local_services = r.bool(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct LocalServiceStream {
+    pub stream_id: str = ""
+    pub payload_egress: Vec<u8> = []
+    pub payload_ingress: Vec<u8> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn LocalServiceStream.encode(m: LocalServiceStream) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.string(1u32, m.stream_id)
+    w.bytes(2u32, m.payload_egress.view_of())
+    w.bytes(3u32, m.payload_ingress.view_of())
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn LocalServiceStream.decode(data: [u8]) -> LocalServiceStream fails { proto.Error } {
+    let out = LocalServiceStream {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.stream_id = r.string(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.payload_egress = r.bytes(data, f)?,
+            3u32 if f.wire() is .LengthDelimited => out.payload_ingress = r.bytes(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransparencyReport {
+    pub attestation_bundles: Vec<Vec<u8>> = []
+    pub local_service_streams: Vec<LocalServiceStream> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransparencyReport.encode(m: TransparencyReport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.attestation_bundles { w.present_bytes(1u32, v.view_of()) }
+    for sub in m.local_service_streams {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransparencyReport.decode(data: [u8]) -> TransparencyReport fails { proto.Error } {
+    let out = TransparencyReport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.attestation_bundles.push(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.local_service_streams.push(LocalServiceStream.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ArtifactPolicy {
+    pub namespaces: Vec<str> = []
+    pub validity_time_s: u64 = 0u64
+    pub is_optional: bool = false
+    pub validator_ctx: Vec<u8> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ArtifactPolicy.encode(m: ArtifactPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.namespaces { w.present_string(1u32, v) }
+    w.uint64(2u32, m.validity_time_s)
+    w.bool(3u32, m.is_optional)
+    w.bytes(4u32, m.validator_ctx.view_of())
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ArtifactPolicy.decode(data: [u8]) -> ArtifactPolicy fails { proto.Error } {
+    let out = ArtifactPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.namespaces.push(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.validity_time_s = r.uint64(data, f)?,
+            3u32 if f.wire() is .Varint => out.is_optional = r.bool(data, f)?,
+            4u32 if f.wire() is .LengthDelimited => out.validator_ctx = r.bytes(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TeePlatformTcb {
+    pub amd_sev_snp: Option<AmdSevSnpPolicy> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TeePlatformTcb.encode(m: TeePlatformTcb) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.amd_sev_snp is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TeePlatformTcb.decode(data: [u8]) -> TeePlatformTcb fails { proto.Error } {
+    let out = TeePlatformTcb {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.amd_sev_snp = .Some(AmdSevSnpPolicy.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AppraisalPolicy {
+    pub tcbs: Vec<TeePlatformTcb> = []
+    pub artifact_policies: Vec<AppraisalPolicy_ArtifactPoliciesEntry> = []
+    pub allow_unknown_artifacts: bool = false
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AppraisalPolicy.encode(m: AppraisalPolicy) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.tcbs {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for item in m.artifact_policies {
+        let eb = item.encode()
+        w.message(2u32, eb.view_of())
+    }
+    w.bool(3u32, m.allow_unknown_artifacts)
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AppraisalPolicy.decode(data: [u8]) -> AppraisalPolicy fails { proto.Error } {
+    let out = AppraisalPolicy {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.tcbs.push(TeePlatformTcb.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.artifact_policies.push(AppraisalPolicy_ArtifactPoliciesEntry.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.allow_unknown_artifacts = r.bool(data, f)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AppraisalPolicy_ArtifactPoliciesEntry {
+    pub key: str = ""
+    pub value: Option<ArtifactPolicy> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AppraisalPolicy_ArtifactPoliciesEntry.encode(m: AppraisalPolicy_ArtifactPoliciesEntry) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.string(1u32, m.key)
+    if m.value is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AppraisalPolicy_ArtifactPoliciesEntry.decode(data: [u8]) -> AppraisalPolicy_ArtifactPoliciesEntry fails { proto.Error } {
+    let out = AppraisalPolicy_ArtifactPoliciesEntry {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = r.string(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.value = .Some(ArtifactPolicy.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

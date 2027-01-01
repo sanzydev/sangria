@@ -4,9 +4,9 @@ pub const GROUP_INVITE_PREFIX: str = "https://chat.whatsapp.com/"
 
 @derive(Eq, Show)
 pub struct GroupParticipant {
-    pub jid: sangria.types.Jid
-    pub lid: sangria.types.Jid = sangria.types.Jid.empty()
-    pub phone_number: sangria.types.Jid = sangria.types.Jid.empty()
+    pub jid: sangria.model.Jid
+    pub lid: sangria.model.Jid = sangria.model.Jid.empty()
+    pub phone_number: sangria.model.Jid = sangria.model.Jid.empty()
     pub is_admin: bool = false
     pub is_super_admin: bool = false
     pub display_name: str = ""
@@ -14,8 +14,8 @@ pub struct GroupParticipant {
 
 @derive(Eq, Show)
 pub struct GroupInfo {
-    pub jid: sangria.types.Jid
-    pub owner_jid: sangria.types.Jid = sangria.types.Jid.empty()
+    pub jid: sangria.model.Jid
+    pub owner_jid: sangria.model.Jid = sangria.model.Jid.empty()
     pub name: str = ""
     pub name_set_at: u64 = 0u64
     pub topic: str = ""
@@ -33,16 +33,16 @@ pub struct GroupInfo {
 priv fn grp_iq(
     req_id: str,
     iq_type: str,
-    to: sangria.types.Jid,
-    child: sangria.codec.binary.Node,
-) -> sangria.codec.binary.Node {
-    sangria.codec.binary.Node {
+    to: sangria.model.Jid,
+    child: sangria.stanza.Node,
+) -> sangria.stanza.Node {
+    sangria.stanza.Node {
         tag: "iq",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
-            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:g2") },
-            sangria.codec.binary.Attr { key: "type", value: .Text(iq_type.clone()) },
-            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("w:g2") },
+            sangria.stanza.Attr { key: "type", value: .Text(iq_type.clone()) },
+            sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
         ],
         content: .Children([child.clone()]),
     }
@@ -63,28 +63,28 @@ priv fn grp_strip_invite(raw: str) -> str {
     s
 }
 
-pub fn build_group_info_iq(req_id: str, group_jid: sangria.types.Jid) -> sangria.codec.binary.Node {
+pub fn build_group_info_iq(req_id: str, group_jid: sangria.model.Jid) -> sangria.stanza.Node {
     grp_iq(
         req_id,
         "get",
         group_jid,
-        sangria.codec.binary.Node {
+        sangria.stanza.Node {
             tag: "query",
-            attrs: [sangria.codec.binary.Attr { key: "request", value: .Text("interactive") }],
+            attrs: [sangria.stanza.Attr { key: "request", value: .Text("interactive") }],
         },
     )
 }
 
-pub fn build_joined_groups_iq(req_id: str) -> sangria.codec.binary.Node {
+pub fn build_joined_groups_iq(req_id: str) -> sangria.stanza.Node {
     grp_iq(
         req_id,
         "get",
-        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
-        sangria.codec.binary.Node {
+        sangria.model.Jid.new("", sangria.model.GROUP_SERVER),
+        sangria.stanza.Node {
             tag: "participating",
             content: .Children([
-                sangria.codec.binary.Node { tag: "participants" },
-                sangria.codec.binary.Node { tag: "description" },
+                sangria.stanza.Node { tag: "participants" },
+                sangria.stanza.Node { tag: "description" },
             ]),
         },
     )
@@ -93,58 +93,58 @@ pub fn build_joined_groups_iq(req_id: str) -> sangria.codec.binary.Node {
 pub fn build_create_group_iq(
     req_id: str,
     subject: str,
-    participants: [sangria.types.Jid],
+    participants: [sangria.model.Jid],
     ephemeral_sec: u32,
     join_approval: bool,
-) -> sangria.codec.binary.Node {
-    let children: Vec<sangria.codec.binary.Node> = []
+) -> sangria.stanza.Node {
+    let children: Vec<sangria.stanza.Node> = []
     for p in participants {
-        children.push(sangria.codec.binary.Node {
+        children.push(sangria.stanza.Node {
             tag: "participant",
-            attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(p.to_non_ad()) }],
+            attrs: [sangria.stanza.Attr { key: "jid", value: .Jid(p.to_non_ad()) }],
         })
     }
-    children.push(sangria.codec.binary.Node {
+    children.push(sangria.stanza.Node {
         tag: "member_add_mode",
         content: .Bytes(std.bytes.of_str("all_member_add")),
     })
-    children.push(sangria.codec.binary.Node {
+    children.push(sangria.stanza.Node {
         tag: "ephemeral",
-        attrs: [sangria.codec.binary.Attr { key: "expiration", value: .Text("${ephemeral_sec}") }],
+        attrs: [sangria.stanza.Attr { key: "expiration", value: .Text("${ephemeral_sec}") }],
     })
     let approval_state = if join_approval { "on" } else { "off" }
-    children.push(sangria.codec.binary.Node {
+    children.push(sangria.stanza.Node {
         tag: "membership_approval_mode",
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "group_join",
-                attrs: [sangria.codec.binary.Attr { key: "state", value: .Text(approval_state.clone()) }],
+                attrs: [sangria.stanza.Attr { key: "state", value: .Text(approval_state.clone()) }],
             },
         ]),
     })
-    let create_attrs: Vec<sangria.codec.binary.Attr> = []
+    let create_attrs: Vec<sangria.stanza.Attr> = []
     if subject.len() > 0u64 {
-        create_attrs.push(sangria.codec.binary.Attr { key: "subject", value: .Text(subject.clone()) })
+        create_attrs.push(sangria.stanza.Attr { key: "subject", value: .Text(subject.clone()) })
     }
     grp_iq(
         req_id,
         "set",
-        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
-        sangria.codec.binary.Node { tag: "create", attrs: create_attrs, content: .Children(children) },
+        sangria.model.Jid.new("", sangria.model.GROUP_SERVER),
+        sangria.stanza.Node { tag: "create", attrs: create_attrs, content: .Children(children) },
     )
 }
 
-pub fn build_leave_group_iq(req_id: str, group_jid: sangria.types.Jid) -> sangria.codec.binary.Node {
+pub fn build_leave_group_iq(req_id: str, group_jid: sangria.model.Jid) -> sangria.stanza.Node {
     grp_iq(
         req_id,
         "set",
-        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
-        sangria.codec.binary.Node {
+        sangria.model.Jid.new("", sangria.model.GROUP_SERVER),
+        sangria.stanza.Node {
             tag: "leave",
             content: .Children([
-                sangria.codec.binary.Node {
+                sangria.stanza.Node {
                     tag: "group",
-                    attrs: [sangria.codec.binary.Attr { key: "id", value: .Jid(group_jid.clone()) }],
+                    attrs: [sangria.stanza.Attr { key: "id", value: .Jid(group_jid.clone()) }],
                 },
             ]),
         },
@@ -153,128 +153,128 @@ pub fn build_leave_group_iq(req_id: str, group_jid: sangria.types.Jid) -> sangri
 
 pub fn build_update_participants_iq(
     req_id: str,
-    group_jid: sangria.types.Jid,
+    group_jid: sangria.model.Jid,
     action: str,
-    participants: [sangria.types.Jid],
-) -> sangria.codec.binary.Node {
-    let items: Vec<sangria.codec.binary.Node> = []
+    participants: [sangria.model.Jid],
+) -> sangria.stanza.Node {
+    let items: Vec<sangria.stanza.Node> = []
     for p in participants {
-        items.push(sangria.codec.binary.Node {
+        items.push(sangria.stanza.Node {
             tag: "participant",
-            attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(p.to_non_ad()) }],
+            attrs: [sangria.stanza.Attr { key: "jid", value: .Jid(p.to_non_ad()) }],
         })
     }
     grp_iq(
         req_id,
         "set",
         group_jid,
-        sangria.codec.binary.Node { tag: action.clone(), content: .Children(items) },
+        sangria.stanza.Node { tag: action.clone(), content: .Children(items) },
     )
 }
 
-pub fn build_group_subject_iq(req_id: str, group_jid: sangria.types.Jid, subject: str) -> sangria.codec.binary.Node {
+pub fn build_group_subject_iq(req_id: str, group_jid: sangria.model.Jid, subject: str) -> sangria.stanza.Node {
     grp_iq(
         req_id,
         "set",
         group_jid,
-        sangria.codec.binary.Node { tag: "subject", content: .Bytes(std.bytes.of_str(subject)) },
+        sangria.stanza.Node { tag: "subject", content: .Bytes(std.bytes.of_str(subject)) },
     )
 }
 
 pub fn build_group_topic_iq(
     req_id: str,
-    group_jid: sangria.types.Jid,
+    group_jid: sangria.model.Jid,
     previous_id: str,
     new_id: str,
     topic: str,
-) -> sangria.codec.binary.Node {
-    let attrs: Vec<sangria.codec.binary.Attr> = [
-        sangria.codec.binary.Attr { key: "id", value: .Text(new_id.clone()) },
+) -> sangria.stanza.Node {
+    let attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "id", value: .Text(new_id.clone()) },
     ]
     if previous_id.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "prev", value: .Text(previous_id.clone()) })
+        attrs.push(sangria.stanza.Attr { key: "prev", value: .Text(previous_id.clone()) })
     }
-    let content: sangria.codec.binary.NodeContent = if topic.len() == 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "delete", value: .Text("true") })
+    let content: sangria.stanza.NodeContent = if topic.len() == 0u64 {
+        attrs.push(sangria.stanza.Attr { key: "delete", value: .Text("true") })
         .Empty
     } else {
-        .Children([sangria.codec.binary.Node { tag: "body", content: .Bytes(std.bytes.of_str(topic)) }])
+        .Children([sangria.stanza.Node { tag: "body", content: .Bytes(std.bytes.of_str(topic)) }])
     }
-    grp_iq(req_id, "set", group_jid, sangria.codec.binary.Node { tag: "description", attrs, content })
+    grp_iq(req_id, "set", group_jid, sangria.stanza.Node { tag: "description", attrs, content })
 }
 
-pub fn build_group_locked_iq(req_id: str, group_jid: sangria.types.Jid, locked: bool) -> sangria.codec.binary.Node {
+pub fn build_group_locked_iq(req_id: str, group_jid: sangria.model.Jid, locked: bool) -> sangria.stanza.Node {
     let tag = if locked { "locked" } else { "unlocked" }
-    grp_iq(req_id, "set", group_jid, sangria.codec.binary.Node { tag: tag.clone() })
+    grp_iq(req_id, "set", group_jid, sangria.stanza.Node { tag: tag.clone() })
 }
 
-pub fn build_group_announce_iq(req_id: str, group_jid: sangria.types.Jid, announce: bool) -> sangria.codec.binary.Node {
+pub fn build_group_announce_iq(req_id: str, group_jid: sangria.model.Jid, announce: bool) -> sangria.stanza.Node {
     let tag = if announce { "announcement" } else { "not_announcement" }
-    grp_iq(req_id, "set", group_jid, sangria.codec.binary.Node { tag: tag.clone() })
+    grp_iq(req_id, "set", group_jid, sangria.stanza.Node { tag: tag.clone() })
 }
 
-pub fn build_group_ephemeral_iq(req_id: str, group_jid: sangria.types.Jid, seconds: u32) -> sangria.codec.binary.Node {
+pub fn build_group_ephemeral_iq(req_id: str, group_jid: sangria.model.Jid, seconds: u32) -> sangria.stanza.Node {
     let child = if seconds == 0u32 {
-        sangria.codec.binary.Node { tag: "not_ephemeral" }
+        sangria.stanza.Node { tag: "not_ephemeral" }
     } else {
-        sangria.codec.binary.Node {
+        sangria.stanza.Node {
             tag: "ephemeral",
-            attrs: [sangria.codec.binary.Attr { key: "expiration", value: .Text("${seconds}") }],
+            attrs: [sangria.stanza.Attr { key: "expiration", value: .Text("${seconds}") }],
         }
     }
     grp_iq(req_id, "set", group_jid, child)
 }
 
-pub fn build_group_invite_link_iq(req_id: str, group_jid: sangria.types.Jid, reset: bool) -> sangria.codec.binary.Node {
+pub fn build_group_invite_link_iq(req_id: str, group_jid: sangria.model.Jid, reset: bool) -> sangria.stanza.Node {
     let iq_type = if reset { "set" } else { "get" }
-    grp_iq(req_id, iq_type.clone(), group_jid, sangria.codec.binary.Node { tag: "invite" })
+    grp_iq(req_id, iq_type.clone(), group_jid, sangria.stanza.Node { tag: "invite" })
 }
 
-pub fn parse_group_invite_link_resp(node: sangria.codec.binary.Node) -> Option<str> {
+pub fn parse_group_invite_link_resp(node: sangria.stanza.Node) -> Option<str> {
     let .Some(inv) = node.child_by_tag("invite") else { return .None }
     let .Some(code) = inv.attr_text("code") else { return .None }
     if code.len() == 0u64 { return .None }
     .Some("${GROUP_INVITE_PREFIX}${code}")
 }
 
-pub fn build_group_info_from_link_iq(req_id: str, link_or_code: str) -> sangria.codec.binary.Node {
+pub fn build_group_info_from_link_iq(req_id: str, link_or_code: str) -> sangria.stanza.Node {
     grp_iq(
         req_id,
         "get",
-        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
-        sangria.codec.binary.Node {
+        sangria.model.Jid.new("", sangria.model.GROUP_SERVER),
+        sangria.stanza.Node {
             tag: "invite",
-            attrs: [sangria.codec.binary.Attr { key: "code", value: .Text(grp_strip_invite(link_or_code)) }],
+            attrs: [sangria.stanza.Attr { key: "code", value: .Text(grp_strip_invite(link_or_code)) }],
         },
     )
 }
 
-pub fn build_join_group_link_iq(req_id: str, link_or_code: str) -> sangria.codec.binary.Node {
+pub fn build_join_group_link_iq(req_id: str, link_or_code: str) -> sangria.stanza.Node {
     grp_iq(
         req_id,
         "set",
-        sangria.types.Jid.new("", sangria.types.GROUP_SERVER),
-        sangria.codec.binary.Node {
+        sangria.model.Jid.new("", sangria.model.GROUP_SERVER),
+        sangria.stanza.Node {
             tag: "invite",
-            attrs: [sangria.codec.binary.Attr { key: "code", value: .Text(grp_strip_invite(link_or_code)) }],
+            attrs: [sangria.stanza.Attr { key: "code", value: .Text(grp_strip_invite(link_or_code)) }],
         },
     )
 }
 
-priv fn parse_group_participant(node: sangria.codec.binary.Node) -> Option<GroupParticipant> {
+priv fn parse_group_participant(node: sangria.stanza.Node) -> Option<GroupParticipant> {
     let .Some(jid) = node.attr_jid("jid") else { return .None }
     let role = node.attr_text("type") ?? ""
     let is_super_admin = role == "superadmin"
     let is_admin = is_super_admin || role == "admin"
-    let lid = if jid.server == sangria.types.HIDDEN_USER_SERVER {
+    let lid = if jid.server == sangria.model.HIDDEN_USER_SERVER {
         jid.clone()
     } else {
-        node.attr_jid("lid") ?? sangria.types.Jid.empty()
+        node.attr_jid("lid") ?? sangria.model.Jid.empty()
     }
-    let phone_number = if jid.server == sangria.types.DEFAULT_USER_SERVER {
+    let phone_number = if jid.server == sangria.model.DEFAULT_USER_SERVER {
         jid.clone()
     } else {
-        node.attr_jid("phone_number") ?? sangria.types.Jid.empty()
+        node.attr_jid("phone_number") ?? sangria.model.Jid.empty()
     }
     .Some(GroupParticipant {
         jid,
@@ -286,16 +286,16 @@ priv fn parse_group_participant(node: sangria.codec.binary.Node) -> Option<Group
     })
 }
 
-pub fn parse_group_node(node: sangria.codec.binary.Node) -> Option<GroupInfo> {
+pub fn parse_group_node(node: sangria.stanza.Node) -> Option<GroupInfo> {
     let id = node.attr_text("id") ?? ""
     let jid = if id.len() > 0u64 {
-        sangria.types.Jid.new(id, sangria.types.GROUP_SERVER)
+        sangria.model.Jid.new(id, sangria.model.GROUP_SERVER)
     } else {
         node.attr_jid("jid") ?? return .None
     }
     let info = GroupInfo {
         jid,
-        owner_jid: node.attr_jid("creator") ?? sangria.types.Jid.empty(),
+        owner_jid: node.attr_jid("creator") ?? sangria.model.Jid.empty(),
         name: node.attr_text("subject") ?? "",
         name_set_at: node.attr_u64("s_t") ?? 0u64,
         addressing_mode: node.attr_text("addressing_mode") ?? "",
@@ -335,23 +335,23 @@ pub struct GroupSendPlan {
     pub skdm_message_bytes: Vec<u8>
     pub skmsg_ciphertext: Vec<u8>
     pub phash: str
-    pub devices: Vec<sangria.types.Jid>
-    pub skdm_targets: Vec<sangria.types.Jid>
+    pub devices: Vec<sangria.model.Jid>
+    pub skdm_targets: Vec<sangria.model.Jid>
     pub next_sender_key: sangria.signal.SenderKeyState
 }
 
 pub fn prepare_group_send(
-    group_jid: sangria.types.Jid,
+    group_jid: sangria.model.Jid,
     mut sender_key: sangria.signal.SenderKeyState,
     msg: sangria.codec.proto.WaMessage,
-    all_devices: [sangria.types.Jid],
-    skdm_targets: [sangria.types.Jid],
+    all_devices: [sangria.model.Jid],
+    skdm_targets: [sangria.model.Jid],
     pad_seed: u8,
     random64: [u8; 64],
 ) -> GroupSendPlan fails { sangria.signal.SignalError } {
-    let filtered: Vec<sangria.types.Jid> = []
+    let filtered: Vec<sangria.model.Jid> = []
     for d in all_devices {
-        if d.server != sangria.types.HOSTED_SERVER && d.server != sangria.types.HOSTED_LID_SERVER {
+        if d.server != sangria.model.HOSTED_SERVER && d.server != sangria.model.HOSTED_LID_SERVER {
             filtered.push(d.clone())
         }
     }
@@ -365,9 +365,9 @@ pub fn prepare_group_send(
     let padded = sangria.signal.pad_wa_e2e(msg.encode().view_of(), pad_seed)
     let skmsg_ciphertext = sangria.signal.sender_key_encrypt_wire(mut sender_key, padded.view_of(), random64)?
     let phash = compute_participant_hash(filtered.view_of())
-    let need_skdm: Vec<sangria.types.Jid> = []
+    let need_skdm: Vec<sangria.model.Jid> = []
     for t in skdm_targets {
-        if t.server != sangria.types.HOSTED_SERVER && t.server != sangria.types.HOSTED_LID_SERVER {
+        if t.server != sangria.model.HOSTED_SERVER && t.server != sangria.model.HOSTED_LID_SERVER {
             need_skdm.push(t.clone())
         }
     }
@@ -381,7 +381,7 @@ pub fn prepare_group_send(
     }
 }
 
-pub fn parse_joined_groups_resp(node: sangria.codec.binary.Node) -> Vec<GroupInfo> {
+pub fn parse_joined_groups_resp(node: sangria.stanza.Node) -> Vec<GroupInfo> {
     let out: Vec<GroupInfo> = []
     let .Some(groups) = node.child_by_tag("groups") else { return out }
     for g in groups.children_by_tag("group") {

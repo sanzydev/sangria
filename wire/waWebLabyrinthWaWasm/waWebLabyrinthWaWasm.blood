@@ -1,0 +1,2052 @@
+namespace sangria.wire.waWebLabyrinthWaWasm
+
+@derive(Eq, Show)
+pub struct CreateBackupInput {
+    pub recovery_code: Option<str> = .None
+    pub user_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CreateBackupInput.encode(m: CreateBackupInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.recovery_code is .Some(v) { w.present_string(1u32, v) }
+    if m.user_id is .Some(v) { w.present_uint64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CreateBackupInput.decode(data: [u8]) -> CreateBackupInput fails { proto.Error } {
+    let out = CreateBackupInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.recovery_code = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.user_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EncryptMessageInput {
+    pub epoch_root_key: Option<Vec<u8>> = .None
+    pub mailbox_root_key: Option<Vec<u8>> = .None
+    pub orf_client_state: Option<Vec<u8>> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub epoch_id: Option<u64> = .None
+    pub thread_id: Option<str> = .None
+    pub wa_canonical_user_fbid: Option<u64> = .None
+    pub timestamp_ms: Option<u64> = .None
+    pub backup_id: Option<u64> = .None
+    pub plaintext_payload: Option<Vec<u8>> = .None
+    pub stanza_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EncryptMessageInput.encode(m: EncryptMessageInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_root_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.mailbox_root_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.orf_client_state is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(4u32, v) }
+    if m.epoch_id is .Some(v) { w.present_uint64(5u32, v) }
+    if m.thread_id is .Some(v) { w.present_string(6u32, v) }
+    if m.wa_canonical_user_fbid is .Some(v) { w.present_uint64(7u32, v) }
+    if m.timestamp_ms is .Some(v) { w.present_uint64(8u32, v) }
+    if m.backup_id is .Some(v) { w.present_uint64(9u32, v) }
+    if m.plaintext_payload is .Some(v) { w.present_bytes(10u32, v.view_of()) }
+    if m.stanza_id is .Some(v) { w.present_string(11u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EncryptMessageInput.decode(data: [u8]) -> EncryptMessageInput fails { proto.Error } {
+    let out = EncryptMessageInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.epoch_root_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mailbox_root_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.orf_client_state = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            5u32 if f.wire() is .Varint => out.epoch_id = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .Varint => out.wa_canonical_user_fbid = .Some(r.uint64(data, f)?),
+            8u32 if f.wire() is .Varint => out.timestamp_ms = .Some(r.uint64(data, f)?),
+            9u32 if f.wire() is .Varint => out.backup_id = .Some(r.uint64(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.plaintext_payload = .Some(r.bytes(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.stanza_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DecryptMessageInput {
+    pub epoch_root_key: Option<Vec<u8>> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub thread_id: Option<str> = .None
+    pub encryption_version: Option<i32> = .None
+    pub ciphertext: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DecryptMessageInput.encode(m: DecryptMessageInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_root_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.thread_id is .Some(v) { w.present_string(3u32, v) }
+    if m.encryption_version is .Some(v) { w.present_int32(4u32, v) }
+    if m.ciphertext is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DecryptMessageInput.decode(data: [u8]) -> DecryptMessageInput fails { proto.Error } {
+    let out = DecryptMessageInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.epoch_root_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.encryption_version = .Some(r.int32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.ciphertext = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OrfThreadIdInput {
+    pub orf_client_state: Option<Vec<u8>> = .None
+    pub thread_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OrfThreadIdInput.encode(m: OrfThreadIdInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.orf_client_state is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.thread_id is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OrfThreadIdInput.decode(data: [u8]) -> OrfThreadIdInput fails { proto.Error } {
+    let out = OrfThreadIdInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.orf_client_state = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveMessageKeyInput {
+    pub epoch_root_key: Option<Vec<u8>> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub thread_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveMessageKeyInput.encode(m: DeriveMessageKeyInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_root_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.thread_id is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveMessageKeyInput.decode(data: [u8]) -> DeriveMessageKeyInput fails { proto.Error } {
+    let out = DeriveMessageKeyInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.epoch_root_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveVirtualDeviceIdInput {
+    pub recovery_code: Option<str> = .None
+    pub user_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveVirtualDeviceIdInput.encode(m: DeriveVirtualDeviceIdInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.recovery_code is .Some(v) { w.present_string(1u32, v) }
+    if m.user_id is .Some(v) { w.present_uint64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveVirtualDeviceIdInput.decode(data: [u8]) -> DeriveVirtualDeviceIdInput fails { proto.Error } {
+    let out = DeriveVirtualDeviceIdInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.recovery_code = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.user_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AddDeviceSyncEpochInput {
+    pub epoch_id: Option<u64> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub encrypted_epoch_key: Option<Vec<u8>> = .None
+    pub sender_auth_pub_key: Option<Vec<u8>> = .None
+    pub next_epoch_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AddDeviceSyncEpochInput.encode(m: AddDeviceSyncEpochInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.encrypted_epoch_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.sender_auth_pub_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.next_epoch_id is .Some(v) { w.present_uint64(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AddDeviceSyncEpochInput.decode(data: [u8]) -> AddDeviceSyncEpochInput fails { proto.Error } {
+    let out = AddDeviceSyncEpochInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.epoch_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.encrypted_epoch_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.sender_auth_pub_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.next_epoch_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrepareAddDeviceInput {
+    pub recovery_code: Option<str> = .None
+    pub user_id: Option<u64> = .None
+    pub encrypted_secret_values_json: Option<str> = .None
+    pub virtual_device_base_epoch_id: Option<u64> = .None
+    pub active_epoch_id: Option<u64> = .None
+    pub sync_epochs: Vec<AddDeviceSyncEpochInput> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrepareAddDeviceInput.encode(m: PrepareAddDeviceInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.recovery_code is .Some(v) { w.present_string(1u32, v) }
+    if m.user_id is .Some(v) { w.present_uint64(2u32, v) }
+    if m.encrypted_secret_values_json is .Some(v) { w.present_string(3u32, v) }
+    if m.virtual_device_base_epoch_id is .Some(v) { w.present_uint64(4u32, v) }
+    if m.active_epoch_id is .Some(v) { w.present_uint64(5u32, v) }
+    for sub in m.sync_epochs {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrepareAddDeviceInput.decode(data: [u8]) -> PrepareAddDeviceInput fails { proto.Error } {
+    let out = PrepareAddDeviceInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.recovery_code = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.user_id = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.encrypted_secret_values_json = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.virtual_device_base_epoch_id = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.active_epoch_id = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.sync_epochs.push(AddDeviceSyncEpochInput.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceOutput {
+    pub public_key: Option<Vec<u8>> = .None
+    pub epoch_auth_public_key: Option<Vec<u8>> = .None
+    pub epoch_auth_public_key_sig: Option<Vec<u8>> = .None
+    pub epoch_storage_public_key: Option<Vec<u8>> = .None
+    pub epoch_storage_public_key_sig: Option<Vec<u8>> = .None
+    pub supported_encryption_versions: Vec<i32> = []
+    pub encryption_version_signature: Option<Vec<u8>> = .None
+    pub client_version: Option<i32> = .None
+    pub ocmf_client_state: Option<Vec<u8>> = .None
+    pub epoch_storage_private_key: Option<Vec<u8>> = .None
+    pub epoch_auth_private_key: Option<Vec<u8>> = .None
+    pub device_epoch_hmac: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceOutput.encode(m: DeviceOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.public_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.epoch_auth_public_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.epoch_auth_public_key_sig is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.epoch_storage_public_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.epoch_storage_public_key_sig is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    for v in m.supported_encryption_versions { w.present_int32(6u32, v) }
+    if m.encryption_version_signature is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    if m.client_version is .Some(v) { w.present_int32(8u32, v) }
+    if m.ocmf_client_state is .Some(v) { w.present_bytes(9u32, v.view_of()) }
+    if m.epoch_storage_private_key is .Some(v) { w.present_bytes(10u32, v.view_of()) }
+    if m.epoch_auth_private_key is .Some(v) { w.present_bytes(11u32, v.view_of()) }
+    if m.device_epoch_hmac is .Some(v) { w.present_bytes(12u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceOutput.decode(data: [u8]) -> DeviceOutput fails { proto.Error } {
+    let out = DeviceOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.public_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.epoch_auth_public_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.epoch_auth_public_key_sig = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.epoch_storage_public_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.epoch_storage_public_key_sig = .Some(r.bytes(data, f)?),
+            6u32 => r.read_repeated_int32(data, f, mut out.supported_encryption_versions)?,
+            7u32 if f.wire() is .LengthDelimited => out.encryption_version_signature = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .Varint => out.client_version = .Some(r.int32(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.ocmf_client_state = .Some(r.bytes(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.epoch_storage_private_key = .Some(r.bytes(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.epoch_auth_private_key = .Some(r.bytes(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.device_epoch_hmac = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EncryptedSecretValuesOutput {
+    pub encrypted_device_private_key: Option<Vec<u8>> = .None
+    pub encrypted_oblivious_validation_token_blob: Option<Vec<u8>> = .None
+    pub encrypted_epoch_storage_private_key: Option<Vec<u8>> = .None
+    pub encrypted_ocmf_client_state: Option<Vec<u8>> = .None
+    pub encrypted_mailbox_root_key_blob: Option<Vec<u8>> = .None
+    pub encrypted_epoch_anon_id: Option<Vec<u8>> = .None
+    pub encrypted_epoch_root_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EncryptedSecretValuesOutput.encode(m: EncryptedSecretValuesOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_device_private_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.encrypted_oblivious_validation_token_blob is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.encrypted_epoch_storage_private_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.encrypted_ocmf_client_state is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.encrypted_mailbox_root_key_blob is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.encrypted_epoch_anon_id is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    if m.encrypted_epoch_root_key is .Some(v) { w.present_bytes(8u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EncryptedSecretValuesOutput.decode(data: [u8]) -> EncryptedSecretValuesOutput fails { proto.Error } {
+    let out = EncryptedSecretValuesOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_device_private_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.encrypted_oblivious_validation_token_blob = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.encrypted_epoch_storage_private_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.encrypted_ocmf_client_state = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.encrypted_mailbox_root_key_blob = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.encrypted_epoch_anon_id = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.encrypted_epoch_root_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VirtualDeviceOutput {
+    pub vd_id: Option<Vec<u8>> = .None
+    pub vd_public_key: Option<Vec<u8>> = .None
+    pub vd_epoch_storage_public_key: Option<Vec<u8>> = .None
+    pub vd_epoch_storage_public_key_sig: Option<Vec<u8>> = .None
+    pub ocmf_rotation_token: Option<Vec<u8>> = .None
+    pub device_epoch_hmac: Option<Vec<u8>> = .None
+    pub encrypted_secret_values: Option<EncryptedSecretValuesOutput> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VirtualDeviceOutput.encode(m: VirtualDeviceOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.vd_id is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.vd_public_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.vd_epoch_storage_public_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.vd_epoch_storage_public_key_sig is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.ocmf_rotation_token is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.device_epoch_hmac is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.encrypted_secret_values is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VirtualDeviceOutput.decode(data: [u8]) -> VirtualDeviceOutput fails { proto.Error } {
+    let out = VirtualDeviceOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.vd_id = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.vd_public_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.vd_epoch_storage_public_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.vd_epoch_storage_public_key_sig = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.ocmf_rotation_token = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.device_epoch_hmac = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.encrypted_secret_values = .Some(EncryptedSecretValuesOutput.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Epoch0Output {
+    pub epoch_anon_id: Option<i32> = .None
+    pub epoch_root_key_fingerprint: Option<Vec<u8>> = .None
+    pub epoch_root_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Epoch0Output.encode(m: Epoch0Output) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.epoch_root_key_fingerprint is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.epoch_root_key is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Epoch0Output.decode(data: [u8]) -> Epoch0Output fails { proto.Error } {
+    let out = Epoch0Output {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.epoch_root_key_fingerprint = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.epoch_root_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CreateBackupOutput {
+    pub success: Option<CreateBackupSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CreateBackupOutput.encode(m: CreateBackupOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CreateBackupOutput.decode(data: [u8]) -> CreateBackupOutput fails { proto.Error } {
+    let out = CreateBackupOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(CreateBackupSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CreateBackupSuccess {
+    pub device: Option<DeviceOutput> = .None
+    pub virtual_device: Option<VirtualDeviceOutput> = .None
+    pub epoch0: Option<Epoch0Output> = .None
+    pub mailbox_root_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CreateBackupSuccess.encode(m: CreateBackupSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.virtual_device is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.epoch0 is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.mailbox_root_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CreateBackupSuccess.decode(data: [u8]) -> CreateBackupSuccess fails { proto.Error } {
+    let out = CreateBackupSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.device = .Some(DeviceOutput.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.virtual_device = .Some(VirtualDeviceOutput.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.epoch0 = .Some(Epoch0Output.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.mailbox_root_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EncryptMessageOutput {
+    pub success: Option<EncryptMessageSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EncryptMessageOutput.encode(m: EncryptMessageOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EncryptMessageOutput.decode(data: [u8]) -> EncryptMessageOutput fails { proto.Error } {
+    let out = EncryptMessageOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(EncryptMessageSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EncryptMessageSuccess {
+    pub encrypted_protobuf: Option<Vec<u8>> = .None
+    pub orf_thread_id: Option<Vec<u8>> = .None
+    pub value_secret_ref: Option<str> = .None
+    pub offline_threading_id: Option<u64> = .None
+    pub timestamp_ms: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EncryptMessageSuccess.encode(m: EncryptMessageSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_protobuf is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.orf_thread_id is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.value_secret_ref is .Some(v) { w.present_string(3u32, v) }
+    if m.offline_threading_id is .Some(v) { w.present_uint64(4u32, v) }
+    if m.timestamp_ms is .Some(v) { w.present_uint64(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EncryptMessageSuccess.decode(data: [u8]) -> EncryptMessageSuccess fails { proto.Error } {
+    let out = EncryptMessageSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_protobuf = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.orf_thread_id = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.value_secret_ref = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.offline_threading_id = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.timestamp_ms = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DecryptMessageOutput {
+    pub success: Option<DecryptMessageSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DecryptMessageOutput.encode(m: DecryptMessageOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DecryptMessageOutput.decode(data: [u8]) -> DecryptMessageOutput fails { proto.Error } {
+    let out = DecryptMessageOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(DecryptMessageSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DecryptMessageSuccess {
+    pub plaintext_payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DecryptMessageSuccess.encode(m: DecryptMessageSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.plaintext_payload is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DecryptMessageSuccess.decode(data: [u8]) -> DecryptMessageSuccess fails { proto.Error } {
+    let out = DecryptMessageSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.plaintext_payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OrfThreadIdOutput {
+    pub success: Option<OrfThreadIdSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OrfThreadIdOutput.encode(m: OrfThreadIdOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OrfThreadIdOutput.decode(data: [u8]) -> OrfThreadIdOutput fails { proto.Error } {
+    let out = OrfThreadIdOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(OrfThreadIdSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OrfThreadIdSuccess {
+    pub orf_thread_id: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OrfThreadIdSuccess.encode(m: OrfThreadIdSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.orf_thread_id is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OrfThreadIdSuccess.decode(data: [u8]) -> OrfThreadIdSuccess fails { proto.Error } {
+    let out = OrfThreadIdSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.orf_thread_id = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveMessageKeyOutput {
+    pub success: Option<DeriveMessageKeySuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveMessageKeyOutput.encode(m: DeriveMessageKeyOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveMessageKeyOutput.decode(data: [u8]) -> DeriveMessageKeyOutput fails { proto.Error } {
+    let out = DeriveMessageKeyOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(DeriveMessageKeySuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveMessageKeySuccess {
+    pub message_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveMessageKeySuccess.encode(m: DeriveMessageKeySuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveMessageKeySuccess.decode(data: [u8]) -> DeriveMessageKeySuccess fails { proto.Error } {
+    let out = DeriveMessageKeySuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveVirtualDeviceIdOutput {
+    pub success: Option<DeriveVirtualDeviceIdSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveVirtualDeviceIdOutput.encode(m: DeriveVirtualDeviceIdOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveVirtualDeviceIdOutput.decode(data: [u8]) -> DeriveVirtualDeviceIdOutput fails { proto.Error } {
+    let out = DeriveVirtualDeviceIdOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(DeriveVirtualDeviceIdSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveVirtualDeviceIdSuccess {
+    pub virtual_device_id: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveVirtualDeviceIdSuccess.encode(m: DeriveVirtualDeviceIdSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.virtual_device_id is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveVirtualDeviceIdSuccess.decode(data: [u8]) -> DeriveVirtualDeviceIdSuccess fails { proto.Error } {
+    let out = DeriveVirtualDeviceIdSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.virtual_device_id = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AddDeviceKeysOutput {
+    pub device_public_key: Option<Vec<u8>> = .None
+    pub epoch_auth_public_key: Option<Vec<u8>> = .None
+    pub epoch_auth_public_key_sig: Option<Vec<u8>> = .None
+    pub epoch_storage_public_key: Option<Vec<u8>> = .None
+    pub epoch_storage_public_key_sig: Option<Vec<u8>> = .None
+    pub epoch_storage_private_key: Option<Vec<u8>> = .None
+    pub orf_client_state: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AddDeviceKeysOutput.encode(m: AddDeviceKeysOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_public_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.epoch_auth_public_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.epoch_auth_public_key_sig is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.epoch_storage_public_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.epoch_storage_public_key_sig is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.epoch_storage_private_key is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.orf_client_state is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AddDeviceKeysOutput.decode(data: [u8]) -> AddDeviceKeysOutput fails { proto.Error } {
+    let out = AddDeviceKeysOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.device_public_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.epoch_auth_public_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.epoch_auth_public_key_sig = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.epoch_storage_public_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.epoch_storage_public_key_sig = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.epoch_storage_private_key = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.orf_client_state = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EpochKey {
+    pub server_epoch_id: Option<u64> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub epoch_root_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EpochKey.encode(m: EpochKey) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.server_epoch_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.epoch_root_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EpochKey.decode(data: [u8]) -> EpochKey fails { proto.Error } {
+    let out = EpochKey {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.server_epoch_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.epoch_root_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrepareAddDeviceOutput {
+    pub success: Option<PrepareAddDeviceSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrepareAddDeviceOutput.encode(m: PrepareAddDeviceOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrepareAddDeviceOutput.decode(data: [u8]) -> PrepareAddDeviceOutput fails { proto.Error } {
+    let out = PrepareAddDeviceOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(PrepareAddDeviceSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrepareAddDeviceSuccess {
+    pub device_keys: Option<AddDeviceKeysOutput> = .None
+    pub current_epoch: Option<EpochKey> = .None
+    pub mailbox_root_salt: Option<Vec<u8>> = .None
+    pub orf_rotation_token: Option<Vec<u8>> = .None
+    pub device_epoch_hmac: Option<Vec<u8>> = .None
+    pub epoch_root_key_fingerprint: Option<Vec<u8>> = .None
+    pub supported_encryption_versions: Vec<i32> = []
+    pub encryption_version_signature: Option<Vec<u8>> = .None
+    pub client_version: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrepareAddDeviceSuccess.encode(m: PrepareAddDeviceSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_keys is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.current_epoch is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.mailbox_root_salt is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.orf_rotation_token is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.device_epoch_hmac is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.epoch_root_key_fingerprint is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    for v in m.supported_encryption_versions { w.present_int32(7u32, v) }
+    if m.encryption_version_signature is .Some(v) { w.present_bytes(8u32, v.view_of()) }
+    if m.client_version is .Some(v) { w.present_int32(9u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrepareAddDeviceSuccess.decode(data: [u8]) -> PrepareAddDeviceSuccess fails { proto.Error } {
+    let out = PrepareAddDeviceSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.device_keys = .Some(AddDeviceKeysOutput.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.current_epoch = .Some(EpochKey.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.mailbox_root_salt = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.orf_rotation_token = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.device_epoch_hmac = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.epoch_root_key_fingerprint = .Some(r.bytes(data, f)?),
+            7u32 => r.read_repeated_int32(data, f, mut out.supported_encryption_versions)?,
+            8u32 if f.wire() is .LengthDelimited => out.encryption_version_signature = .Some(r.bytes(data, f)?),
+            9u32 if f.wire() is .Varint => out.client_version = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RotateEpochMemberInput {
+    pub device_id: Option<u64> = .None
+    pub epoch_storage_public_key: Option<Vec<u8>> = .None
+    pub device_public_key: Option<Vec<u8>> = .None
+    pub prev_device_epoch_hmac: Option<Vec<u8>> = .None
+    pub epoch_storage_public_key_sig: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RotateEpochMemberInput.encode(m: RotateEpochMemberInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.epoch_storage_public_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.device_public_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.prev_device_epoch_hmac is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.epoch_storage_public_key_sig is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RotateEpochMemberInput.decode(data: [u8]) -> RotateEpochMemberInput fails { proto.Error } {
+    let out = RotateEpochMemberInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.device_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.epoch_storage_public_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.device_public_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.prev_device_epoch_hmac = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.epoch_storage_public_key_sig = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RotateEpochInput {
+    pub current_epoch_root_key: Option<Vec<u8>> = .None
+    pub current_epoch_anon_id: Option<i32> = .None
+    pub current_epoch_fbid: Option<u64> = .None
+    pub epoch_storage_auth_private_key: Option<Vec<u8>> = .None
+    pub members: Vec<RotateEpochMemberInput> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RotateEpochInput.encode(m: RotateEpochInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.current_epoch_root_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.current_epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.current_epoch_fbid is .Some(v) { w.present_uint64(3u32, v) }
+    if m.epoch_storage_auth_private_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    for sub in m.members {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RotateEpochInput.decode(data: [u8]) -> RotateEpochInput fails { proto.Error } {
+    let out = RotateEpochInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.current_epoch_root_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.current_epoch_anon_id = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.current_epoch_fbid = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.epoch_storage_auth_private_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.members.push(RotateEpochMemberInput.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RotateEpochMemberEdge {
+    pub device_id: Option<u64> = .None
+    pub encrypted_epoch_key: Option<Vec<u8>> = .None
+    pub device_epoch_hmac: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RotateEpochMemberEdge.encode(m: RotateEpochMemberEdge) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.encrypted_epoch_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.device_epoch_hmac is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RotateEpochMemberEdge.decode(data: [u8]) -> RotateEpochMemberEdge fails { proto.Error } {
+    let out = RotateEpochMemberEdge {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.device_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.encrypted_epoch_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.device_epoch_hmac = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BackwardEdge {
+    pub encrypted_prev_epoch_anon_id: Option<Vec<u8>> = .None
+    pub encrypted_prev_epoch_root_key: Option<Vec<u8>> = .None
+    pub prev_epoch_root_key_fingerprint: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BackwardEdge.encode(m: BackwardEdge) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_prev_epoch_anon_id is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.encrypted_prev_epoch_root_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.prev_epoch_root_key_fingerprint is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BackwardEdge.decode(data: [u8]) -> BackwardEdge fails { proto.Error } {
+    let out = BackwardEdge {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_prev_epoch_anon_id = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.encrypted_prev_epoch_root_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.prev_epoch_root_key_fingerprint = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RotateEpochOutput {
+    pub success: Option<RotateEpochSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RotateEpochOutput.encode(m: RotateEpochOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RotateEpochOutput.decode(data: [u8]) -> RotateEpochOutput fails { proto.Error } {
+    let out = RotateEpochOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(RotateEpochSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RotateEpochSuccess {
+    pub new_epoch_root_key: Option<Vec<u8>> = .None
+    pub new_epoch_anon_id: Option<i32> = .None
+    pub backward_edge: Option<BackwardEdge> = .None
+    pub member_edges: Vec<RotateEpochMemberEdge> = []
+    pub epoch_root_key_fingerprint: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RotateEpochSuccess.encode(m: RotateEpochSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.new_epoch_root_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.new_epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.backward_edge is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    for sub in m.member_edges {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.epoch_root_key_fingerprint is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RotateEpochSuccess.decode(data: [u8]) -> RotateEpochSuccess fails { proto.Error } {
+    let out = RotateEpochSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.new_epoch_root_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.new_epoch_anon_id = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.backward_edge = .Some(BackwardEdge.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.member_edges.push(RotateEpochMemberEdge.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.epoch_root_key_fingerprint = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ComputeClientSealTokenInput {
+    pub orf_client_state: Option<Vec<u8>> = .None
+    pub backup_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ComputeClientSealTokenInput.encode(m: ComputeClientSealTokenInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.orf_client_state is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.backup_id is .Some(v) { w.present_uint64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ComputeClientSealTokenInput.decode(data: [u8]) -> ComputeClientSealTokenInput fails { proto.Error } {
+    let out = ComputeClientSealTokenInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.orf_client_state = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.backup_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ComputeClientSealTokenOutput {
+    pub success: Option<ComputeClientSealTokenSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ComputeClientSealTokenOutput.encode(m: ComputeClientSealTokenOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ComputeClientSealTokenOutput.decode(data: [u8]) -> ComputeClientSealTokenOutput fails { proto.Error } {
+    let out = ComputeClientSealTokenOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(ComputeClientSealTokenSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ComputeClientSealTokenSuccess {
+    pub client_seal_token: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ComputeClientSealTokenSuccess.encode(m: ComputeClientSealTokenSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.client_seal_token is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ComputeClientSealTokenSuccess.decode(data: [u8]) -> ComputeClientSealTokenSuccess fails { proto.Error } {
+    let out = ComputeClientSealTokenSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.client_seal_token = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SealThreadIdInput {
+    pub epoch_root_key: Option<Vec<u8>> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub backup_id: Option<u64> = .None
+    pub thread_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SealThreadIdInput.encode(m: SealThreadIdInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_root_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    if m.backup_id is .Some(v) { w.present_uint64(3u32, v) }
+    if m.thread_id is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SealThreadIdInput.decode(data: [u8]) -> SealThreadIdInput fails { proto.Error } {
+    let out = SealThreadIdInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.epoch_root_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.backup_id = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SealThreadIdOutput {
+    pub success: Option<SealThreadIdSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SealThreadIdOutput.encode(m: SealThreadIdOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SealThreadIdOutput.decode(data: [u8]) -> SealThreadIdOutput fails { proto.Error } {
+    let out = SealThreadIdOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(SealThreadIdSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SealThreadIdSuccess {
+    pub sealed_thread_id: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SealThreadIdSuccess.encode(m: SealThreadIdSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sealed_thread_id is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SealThreadIdSuccess.decode(data: [u8]) -> SealThreadIdSuccess fails { proto.Error } {
+    let out = SealThreadIdSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sealed_thread_id = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OpenSealedThreadIdInput {
+    pub backup_id: Option<u64> = .None
+    pub sealed_thread_id: Option<Vec<u8>> = .None
+    pub epochs: Vec<EpochKey> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OpenSealedThreadIdInput.encode(m: OpenSealedThreadIdInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.backup_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.sealed_thread_id is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    for sub in m.epochs {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OpenSealedThreadIdInput.decode(data: [u8]) -> OpenSealedThreadIdInput fails { proto.Error } {
+    let out = OpenSealedThreadIdInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.backup_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.sealed_thread_id = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.epochs.push(EpochKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OpenSealedThreadIdOutput {
+    pub success: Option<OpenSealedThreadIdSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OpenSealedThreadIdOutput.encode(m: OpenSealedThreadIdOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OpenSealedThreadIdOutput.decode(data: [u8]) -> OpenSealedThreadIdOutput fails { proto.Error } {
+    let out = OpenSealedThreadIdOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(OpenSealedThreadIdSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OpenSealedThreadIdSuccess {
+    pub thread_id: Option<str> = .None
+    pub seal_epoch_anon_id: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OpenSealedThreadIdSuccess.encode(m: OpenSealedThreadIdSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.thread_id is .Some(v) { w.present_string(1u32, v) }
+    if m.seal_epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OpenSealedThreadIdSuccess.decode(data: [u8]) -> OpenSealedThreadIdSuccess fails { proto.Error } {
+    let out = OpenSealedThreadIdSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.seal_epoch_anon_id = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EpochIds {
+    pub server_epoch_id: Option<u64> = .None
+    pub epoch_anon_id: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EpochIds.encode(m: EpochIds) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.server_epoch_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.epoch_anon_id is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EpochIds.decode(data: [u8]) -> EpochIds fails { proto.Error } {
+    let out = EpochIds {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.server_epoch_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .Varint => out.epoch_anon_id = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ForwardEdgeInput {
+    pub encrypted_entropy: Option<Vec<u8>> = .None
+    pub auth_public_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ForwardEdgeInput.encode(m: ForwardEdgeInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_entropy is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.auth_public_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ForwardEdgeInput.decode(data: [u8]) -> ForwardEdgeInput fails { proto.Error } {
+    let out = ForwardEdgeInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_entropy = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.auth_public_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EpochDerivationEdge {
+    pub from_epoch: Option<EpochIds> = .None
+    pub to_epoch: Option<EpochIds> = .None
+    pub forward_edge: Option<ForwardEdgeInput> = .None
+    pub backward_edge: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EpochDerivationEdge.encode(m: EpochDerivationEdge) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.from_epoch is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.to_epoch is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.forward_edge is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.backward_edge is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EpochDerivationEdge.decode(data: [u8]) -> EpochDerivationEdge fails { proto.Error } {
+    let out = EpochDerivationEdge {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.from_epoch = .Some(EpochIds.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.to_epoch = .Some(EpochIds.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.forward_edge = .Some(ForwardEdgeInput.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.backward_edge = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveEpochsInput {
+    pub epoch_storage_private_key: Option<Vec<u8>> = .None
+    pub epochs: Vec<EpochKey> = []
+    pub edges: Vec<EpochDerivationEdge> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveEpochsInput.encode(m: DeriveEpochsInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.epoch_storage_private_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    for sub in m.epochs {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for sub in m.edges {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveEpochsInput.decode(data: [u8]) -> DeriveEpochsInput fails { proto.Error } {
+    let out = DeriveEpochsInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.epoch_storage_private_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.epochs.push(EpochKey.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.edges.push(EpochDerivationEdge.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveEpochsOutput {
+    pub success: Option<DeriveEpochsSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveEpochsOutput.encode(m: DeriveEpochsOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveEpochsOutput.decode(data: [u8]) -> DeriveEpochsOutput fails { proto.Error } {
+    let out = DeriveEpochsOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(DeriveEpochsSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeriveEpochsSuccess {
+    pub epochs: Vec<EpochKey> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeriveEpochsSuccess.encode(m: DeriveEpochsSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.epochs {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeriveEpochsSuccess.decode(data: [u8]) -> DeriveEpochsSuccess fails { proto.Error } {
+    let out = DeriveEpochsSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.epochs.push(EpochKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrepareAddPeerDeviceInput {
+    pub adv_secret: Option<Vec<u8>> = .None
+    pub sealed_payload: Option<Vec<u8>> = .None
+    pub backup_id: Option<u64> = .None
+    pub user_id: Option<u64> = .None
+    pub companion_identity_pub: Option<Vec<u8>> = .None
+    pub active_epoch_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrepareAddPeerDeviceInput.encode(m: PrepareAddPeerDeviceInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.adv_secret is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.sealed_payload is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.backup_id is .Some(v) { w.present_uint64(3u32, v) }
+    if m.user_id is .Some(v) { w.present_uint64(4u32, v) }
+    if m.companion_identity_pub is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.active_epoch_id is .Some(v) { w.present_uint64(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrepareAddPeerDeviceInput.decode(data: [u8]) -> PrepareAddPeerDeviceInput fails { proto.Error } {
+    let out = PrepareAddPeerDeviceInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.adv_secret = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.sealed_payload = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.backup_id = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .Varint => out.user_id = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.companion_identity_pub = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .Varint => out.active_epoch_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrepareAddPeerDeviceOutput {
+    pub success: Option<PrepareAddPeerDeviceSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrepareAddPeerDeviceOutput.encode(m: PrepareAddPeerDeviceOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrepareAddPeerDeviceOutput.decode(data: [u8]) -> PrepareAddPeerDeviceOutput fails { proto.Error } {
+    let out = PrepareAddPeerDeviceOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(PrepareAddPeerDeviceSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrepareAddPeerDeviceSuccess {
+    pub enrolment: Option<PrepareAddDeviceSuccess> = .None
+    pub server_data_id: Option<u64> = .None
+    pub companion_device_binding: Option<Vec<u8>> = .None
+    pub history_start_time: Option<u64> = .None
+    pub identity_binding_blob: Option<Vec<u8>> = .None
+    pub binding_sig_by_labyrinth_device: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrepareAddPeerDeviceSuccess.encode(m: PrepareAddPeerDeviceSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.enrolment is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.server_data_id is .Some(v) { w.present_uint64(2u32, v) }
+    if m.companion_device_binding is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.history_start_time is .Some(v) { w.present_uint64(4u32, v) }
+    if m.identity_binding_blob is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.binding_sig_by_labyrinth_device is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrepareAddPeerDeviceSuccess.decode(data: [u8]) -> PrepareAddPeerDeviceSuccess fails { proto.Error } {
+    let out = PrepareAddPeerDeviceSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.enrolment = .Some(PrepareAddDeviceSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.server_data_id = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.companion_device_binding = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.history_start_time = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.identity_binding_blob = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.binding_sig_by_labyrinth_device = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CompanionTestMessageThreadIdInput {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CompanionTestMessageThreadIdInput.encode(m: CompanionTestMessageThreadIdInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CompanionTestMessageThreadIdInput.decode(data: [u8]) -> CompanionTestMessageThreadIdInput fails { proto.Error } {
+    let out = CompanionTestMessageThreadIdInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CompanionTestMessageThreadIdOutput {
+    pub success: Option<CompanionTestMessageThreadIdSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CompanionTestMessageThreadIdOutput.encode(m: CompanionTestMessageThreadIdOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CompanionTestMessageThreadIdOutput.decode(data: [u8]) -> CompanionTestMessageThreadIdOutput fails { proto.Error } {
+    let out = CompanionTestMessageThreadIdOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(CompanionTestMessageThreadIdSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CompanionTestMessageThreadIdSuccess {
+    pub thread_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CompanionTestMessageThreadIdSuccess.encode(m: CompanionTestMessageThreadIdSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.thread_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CompanionTestMessageThreadIdSuccess.decode(data: [u8]) -> CompanionTestMessageThreadIdSuccess fails { proto.Error } {
+    let out = CompanionTestMessageThreadIdSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ParseCompanionTestMessageInput {
+    pub plaintext: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ParseCompanionTestMessageInput.encode(m: ParseCompanionTestMessageInput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.plaintext is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ParseCompanionTestMessageInput.decode(data: [u8]) -> ParseCompanionTestMessageInput fails { proto.Error } {
+    let out = ParseCompanionTestMessageInput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.plaintext = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ParseCompanionTestMessageOutput {
+    pub success: Option<ParseCompanionTestMessageSuccess> = .None
+    pub error: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ParseCompanionTestMessageOutput.encode(m: ParseCompanionTestMessageOutput) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.success is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.error is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ParseCompanionTestMessageOutput.decode(data: [u8]) -> ParseCompanionTestMessageOutput fails { proto.Error } {
+    let out = ParseCompanionTestMessageOutput {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.success = .Some(ParseCompanionTestMessageSuccess.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.error = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ParseCompanionTestMessageSuccess {
+    pub created_at_ms: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ParseCompanionTestMessageSuccess.encode(m: ParseCompanionTestMessageSuccess) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.created_at_ms is .Some(v) { w.present_uint64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ParseCompanionTestMessageSuccess.decode(data: [u8]) -> ParseCompanionTestMessageSuccess fails { proto.Error } {
+    let out = ParseCompanionTestMessageSuccess {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.created_at_ms = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct LabyrinthWaCommand {
+    pub create_backup_input: Option<CreateBackupInput> = .None
+    pub encrypt_message_input: Option<EncryptMessageInput> = .None
+    pub decrypt_message_input: Option<DecryptMessageInput> = .None
+    pub orf_thread_id_input: Option<OrfThreadIdInput> = .None
+    pub derive_message_key_input: Option<DeriveMessageKeyInput> = .None
+    pub rotate_epoch_input: Option<RotateEpochInput> = .None
+    pub derive_virtual_device_id_input: Option<DeriveVirtualDeviceIdInput> = .None
+    pub prepare_add_device_input: Option<PrepareAddDeviceInput> = .None
+    pub compute_client_seal_token_input: Option<ComputeClientSealTokenInput> = .None
+    pub open_sealed_thread_id_input: Option<OpenSealedThreadIdInput> = .None
+    pub derive_epochs_input: Option<DeriveEpochsInput> = .None
+    pub seal_thread_id_input: Option<SealThreadIdInput> = .None
+    pub prepare_add_peer_device_input: Option<PrepareAddPeerDeviceInput> = .None
+    pub companion_test_message_thread_id_input: Option<CompanionTestMessageThreadIdInput> = .None
+    pub parse_companion_test_message_input: Option<ParseCompanionTestMessageInput> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn LabyrinthWaCommand.encode(m: LabyrinthWaCommand) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.create_backup_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.encrypt_message_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.decrypt_message_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.orf_thread_id_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.derive_message_key_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.rotate_epoch_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.derive_virtual_device_id_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.prepare_add_device_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.compute_client_seal_token_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.open_sealed_thread_id_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.derive_epochs_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    if m.seal_thread_id_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.prepare_add_peer_device_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.companion_test_message_thread_id_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.parse_companion_test_message_input is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn LabyrinthWaCommand.decode(data: [u8]) -> LabyrinthWaCommand fails { proto.Error } {
+    let out = LabyrinthWaCommand {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.create_backup_input = .Some(CreateBackupInput.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.encrypt_message_input = .Some(EncryptMessageInput.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.decrypt_message_input = .Some(DecryptMessageInput.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.orf_thread_id_input = .Some(OrfThreadIdInput.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.derive_message_key_input = .Some(DeriveMessageKeyInput.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.rotate_epoch_input = .Some(RotateEpochInput.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.derive_virtual_device_id_input = .Some(DeriveVirtualDeviceIdInput.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.prepare_add_device_input = .Some(PrepareAddDeviceInput.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.compute_client_seal_token_input = .Some(ComputeClientSealTokenInput.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.open_sealed_thread_id_input = .Some(OpenSealedThreadIdInput.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.derive_epochs_input = .Some(DeriveEpochsInput.decode(f.payload(data))?),
+            12u32 if f.wire() is .LengthDelimited => out.seal_thread_id_input = .Some(SealThreadIdInput.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.prepare_add_peer_device_input = .Some(PrepareAddPeerDeviceInput.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.companion_test_message_thread_id_input = .Some(CompanionTestMessageThreadIdInput.decode(f.payload(data))?),
+            15u32 if f.wire() is .LengthDelimited => out.parse_companion_test_message_input = .Some(ParseCompanionTestMessageInput.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

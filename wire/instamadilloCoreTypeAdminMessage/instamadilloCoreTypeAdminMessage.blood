@@ -1,0 +1,84 @@
+namespace sangria.wire.instamadilloCoreTypeAdminMessage
+
+@derive(Eq, Show, Copy)
+pub enum DeviceAdminMessage_Type {
+    DEVICE_ADMIN_MESSAGE_TYPE_NONE,
+    DEVICE_ADMIN_MESSAGE_TYPE_LOCAL_USER_CHANGED_IDENTITY_KEY_NAMED_DEVICE,
+    DEVICE_ADMIN_MESSAGE_TYPE_SECURITY_ALERT_PARTICIPANT_KEY_CHANGE,
+    DEVICE_ADMIN_MESSAGE_TYPE_SECURITY_ALERT_PARTICIPANT_NEW_LOGIN,
+}
+
+pub fn DeviceAdminMessage_Type.to_i32(v: DeviceAdminMessage_Type) -> i32 {
+    match v {
+        .DEVICE_ADMIN_MESSAGE_TYPE_NONE => 0i32,
+        .DEVICE_ADMIN_MESSAGE_TYPE_LOCAL_USER_CHANGED_IDENTITY_KEY_NAMED_DEVICE => 1i32,
+        .DEVICE_ADMIN_MESSAGE_TYPE_SECURITY_ALERT_PARTICIPANT_KEY_CHANGE => 2i32,
+        .DEVICE_ADMIN_MESSAGE_TYPE_SECURITY_ALERT_PARTICIPANT_NEW_LOGIN => 3i32,
+    }
+}
+
+pub fn DeviceAdminMessage_Type.from_i32(v: i32) -> Option<DeviceAdminMessage_Type> {
+    match v {
+        0i32 => .Some(.DEVICE_ADMIN_MESSAGE_TYPE_NONE),
+        1i32 => .Some(.DEVICE_ADMIN_MESSAGE_TYPE_LOCAL_USER_CHANGED_IDENTITY_KEY_NAMED_DEVICE),
+        2i32 => .Some(.DEVICE_ADMIN_MESSAGE_TYPE_SECURITY_ALERT_PARTICIPANT_KEY_CHANGE),
+        3i32 => .Some(.DEVICE_ADMIN_MESSAGE_TYPE_SECURITY_ALERT_PARTICIPANT_NEW_LOGIN),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct AdminMessage {
+    pub device_admin_message: Option<DeviceAdminMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AdminMessage.encode(m: AdminMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_admin_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AdminMessage.decode(data: [u8]) -> AdminMessage fails { proto.Error } {
+    let out = AdminMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.device_admin_message = .Some(DeviceAdminMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceAdminMessage {
+    pub device_admin_message_type: Option<i32> = .None
+    pub device_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceAdminMessage.encode(m: DeviceAdminMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_admin_message_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.device_name is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceAdminMessage.decode(data: [u8]) -> DeviceAdminMessage fails { proto.Error } {
+    let out = DeviceAdminMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.device_admin_message_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.device_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

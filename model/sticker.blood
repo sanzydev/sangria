@@ -1,0 +1,35 @@
+namespace sangria.model
+
+@derive(Eq, Show)
+pub struct StickerItem {
+    pub media_key: Vec<u8> = []
+    pub enc_file_hash: Vec<u8> = []
+    pub file_hash: Vec<u8> = []
+    pub direct_path: str = ""
+    pub url: str = ""
+    pub file_size: i64 = 0i64
+    pub mime_type: str = ""
+    pub height: i32 = 0i32
+    pub width: i32 = 0i32
+    pub emojis: Vec<str> = []
+    pub accessibility_text: str = ""
+    pub handle: str = ""
+    pub hash_without_meta: Vec<u8> = []
+    pub preview_webp_id: str = ""
+}
+
+@derive(Eq, Show)
+pub struct StickerPackRecord {
+    pub pack_id: str
+    pub name: str = ""
+    pub publisher: str = ""
+    pub description: str = ""
+    pub file_size: str = ""
+    pub image_data_hash: str = ""
+    pub stickers: Vec<StickerItem> = []
+    pub animated: i32 = 0i32
+    pub lottie: i32 = 0i32
+    pub preview_image_ids: Vec<str> = []
+    pub tray_image_id: str = ""
+    pub tray_image_preview: str = ""
+}

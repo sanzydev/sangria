@@ -1,0 +1,396 @@
+namespace sangria.wire.waMsgTransport
+
+@derive(Eq, Show, Copy)
+pub enum MessageTransport_Protocol_Ancillary_BackupDirective_ActionType {
+    NOOP,
+    UPSERT,
+    DELETE,
+    UPSERT_AND_DELETE,
+}
+
+pub fn MessageTransport_Protocol_Ancillary_BackupDirective_ActionType.to_i32(v: MessageTransport_Protocol_Ancillary_BackupDirective_ActionType) -> i32 {
+    match v {
+        .NOOP => 0i32,
+        .UPSERT => 1i32,
+        .DELETE => 2i32,
+        .UPSERT_AND_DELETE => 3i32,
+    }
+}
+
+pub fn MessageTransport_Protocol_Ancillary_BackupDirective_ActionType.from_i32(v: i32) -> Option<MessageTransport_Protocol_Ancillary_BackupDirective_ActionType> {
+    match v {
+        0i32 => .Some(.NOOP),
+        1i32 => .Some(.UPSERT),
+        2i32 => .Some(.DELETE),
+        3i32 => .Some(.UPSERT_AND_DELETE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport {
+    pub payload: Option<MessageTransport_Payload> = .None
+    pub protocol: Option<MessageTransport_Protocol> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport.encode(m: MessageTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.protocol is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport.decode(data: [u8]) -> MessageTransport fails { proto.Error } {
+    let out = MessageTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(MessageTransport_Payload.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.protocol = .Some(MessageTransport_Protocol.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Payload {
+    pub application_payload: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub future_proof: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Payload.encode(m: MessageTransport_Payload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.application_payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.future_proof is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Payload.decode(data: [u8]) -> MessageTransport_Payload fails { proto.Error } {
+    let out = MessageTransport_Payload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.application_payload = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.future_proof = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol {
+    pub integral: Option<MessageTransport_Protocol_Integral> = .None
+    pub ancillary: Option<MessageTransport_Protocol_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol.encode(m: MessageTransport_Protocol) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol.decode(data: [u8]) -> MessageTransport_Protocol fails { proto.Error } {
+    let out = MessageTransport_Protocol {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(MessageTransport_Protocol_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(MessageTransport_Protocol_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Ancillary {
+    pub skdm: Option<MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage> = .None
+    pub device_list_metadata: Option<DeviceListMetadata> = .None
+    pub icdc: Option<MessageTransport_Protocol_Ancillary_ICDCParticipantDevices> = .None
+    pub backup_directive: Option<MessageTransport_Protocol_Ancillary_BackupDirective> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Ancillary.encode(m: MessageTransport_Protocol_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.skdm is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.device_list_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.icdc is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.backup_directive is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Ancillary.decode(data: [u8]) -> MessageTransport_Protocol_Ancillary fails { proto.Error } {
+    let out = MessageTransport_Protocol_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.skdm = .Some(MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.device_list_metadata = .Some(DeviceListMetadata.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.icdc = .Some(MessageTransport_Protocol_Ancillary_ICDCParticipantDevices.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.backup_directive = .Some(MessageTransport_Protocol_Ancillary_BackupDirective.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Ancillary_BackupDirective {
+    pub message_id: Option<str> = .None
+    pub action_type: Option<i32> = .None
+    pub supplemental_key: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_BackupDirective.encode(m: MessageTransport_Protocol_Ancillary_BackupDirective) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_id is .Some(v) { w.present_string(1u32, v) }
+    if m.action_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.supplemental_key is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_BackupDirective.decode(data: [u8]) -> MessageTransport_Protocol_Ancillary_BackupDirective fails { proto.Error } {
+    let out = MessageTransport_Protocol_Ancillary_BackupDirective {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.action_type = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.supplemental_key = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Ancillary_ICDCParticipantDevices {
+    pub sender_identity: Option<MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription> = .None
+    pub recipient_identities: Vec<MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription> = []
+    pub recipient_user_ji_ds: Vec<str> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_ICDCParticipantDevices.encode(m: MessageTransport_Protocol_Ancillary_ICDCParticipantDevices) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sender_identity is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for sub in m.recipient_identities {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for v in m.recipient_user_ji_ds { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_ICDCParticipantDevices.decode(data: [u8]) -> MessageTransport_Protocol_Ancillary_ICDCParticipantDevices fails { proto.Error } {
+    let out = MessageTransport_Protocol_Ancillary_ICDCParticipantDevices {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sender_identity = .Some(MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.recipient_identities.push(MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.recipient_user_ji_ds.push(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription {
+    pub seq: Option<i32> = .None
+    pub signing_device: Option<Vec<u8>> = .None
+    pub unknown_devices: Vec<Vec<u8>> = []
+    pub unknown_device_i_ds: Vec<i32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription.encode(m: MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.seq is .Some(v) { w.present_int32(1u32, v) }
+    if m.signing_device is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    for v in m.unknown_devices { w.present_bytes(3u32, v.view_of()) }
+    for v in m.unknown_device_i_ds { w.present_int32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription.decode(data: [u8]) -> MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription fails { proto.Error } {
+    let out = MessageTransport_Protocol_Ancillary_ICDCParticipantDevices_ICDCIdentityListDescription {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.seq = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.signing_device = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.unknown_devices.push(r.bytes(data, f)?),
+            4u32 => r.read_repeated_int32(data, f, mut out.unknown_device_i_ds)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage {
+    pub group_id: Option<str> = .None
+    pub axolotl_sender_key_distribution_message: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage.encode(m: MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.group_id is .Some(v) { w.present_string(1u32, v) }
+    if m.axolotl_sender_key_distribution_message is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage.decode(data: [u8]) -> MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage fails { proto.Error } {
+    let out = MessageTransport_Protocol_Ancillary_SenderKeyDistributionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.group_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.axolotl_sender_key_distribution_message = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Integral {
+    pub padding: Option<Vec<u8>> = .None
+    pub dsm: Option<MessageTransport_Protocol_Integral_DeviceSentMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Integral.encode(m: MessageTransport_Protocol_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.padding is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.dsm is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Integral.decode(data: [u8]) -> MessageTransport_Protocol_Integral fails { proto.Error } {
+    let out = MessageTransport_Protocol_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.padding = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.dsm = .Some(MessageTransport_Protocol_Integral_DeviceSentMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageTransport_Protocol_Integral_DeviceSentMessage {
+    pub destination_jid: Option<str> = .None
+    pub phash: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageTransport_Protocol_Integral_DeviceSentMessage.encode(m: MessageTransport_Protocol_Integral_DeviceSentMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.destination_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.phash is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageTransport_Protocol_Integral_DeviceSentMessage.decode(data: [u8]) -> MessageTransport_Protocol_Integral_DeviceSentMessage fails { proto.Error } {
+    let out = MessageTransport_Protocol_Integral_DeviceSentMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.destination_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.phash = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceListMetadata {
+    pub sender_key_hash: Option<Vec<u8>> = .None
+    pub sender_timestamp: Option<u64> = .None
+    pub recipient_key_hash: Option<Vec<u8>> = .None
+    pub recipient_timestamp: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceListMetadata.encode(m: DeviceListMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sender_key_hash is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.sender_timestamp is .Some(v) { w.present_uint64(2u32, v) }
+    if m.recipient_key_hash is .Some(v) { w.present_bytes(8u32, v.view_of()) }
+    if m.recipient_timestamp is .Some(v) { w.present_uint64(9u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceListMetadata.decode(data: [u8]) -> DeviceListMetadata fails { proto.Error } {
+    let out = DeviceListMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sender_key_hash = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.sender_timestamp = .Some(r.uint64(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.recipient_key_hash = .Some(r.bytes(data, f)?),
+            9u32 if f.wire() is .Varint => out.recipient_timestamp = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

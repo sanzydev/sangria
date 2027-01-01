@@ -1,0 +1,51 @@
+namespace sangria.vault.sql
+
+@derive(Eq, Show, Copy)
+pub enum SqlDialect {
+    Sqlite,
+    Postgres,
+}
+
+@derive(Eq, Show)
+pub struct ContainerConfig {
+    pub dialect: SqlDialect = .Sqlite
+    pub version_table: str = "sangria_version"
+    pub foreign_keys_required: bool = true
+}
+
+pub const SELECT_ALL_DEVICES_QUERY: str = "SELECT jid, lid, registration_id, noise_key, identity_key, signed_pre_key, signed_pre_key_id, signed_pre_key_sig, adv_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig, platform, business_name, push_name, facebook_uuid, lid_migration_ts, companion_meta_nonce FROM sangria_device"
+pub const SELECT_DEVICE_QUERY: str = "SELECT jid, lid, registration_id, noise_key, identity_key, signed_pre_key, signed_pre_key_id, signed_pre_key_sig, adv_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig, platform, business_name, push_name, facebook_uuid, lid_migration_ts, companion_meta_nonce FROM sangria_device WHERE jid = $1"
+pub const UPSERT_DEVICE_QUERY: str = "INSERT INTO sangria_device (jid, lid, registration_id, noise_key, identity_key, signed_pre_key, signed_pre_key_id, signed_pre_key_sig, adv_key, adv_details, adv_account_sig, adv_account_sig_key, adv_device_sig, platform, business_name, push_name, facebook_uuid, lid_migration_ts, companion_meta_nonce) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) ON CONFLICT (jid) DO UPDATE SET lid = excluded.lid, platform = excluded.platform, business_name = excluded.business_name, push_name = excluded.push_name, lid_migration_ts = excluded.lid_migration_ts, companion_meta_nonce = excluded.companion_meta_nonce"
+pub const DELETE_DEVICE_QUERY: str = "DELETE FROM sangria_device WHERE jid = $1"
+pub const SQLITE_FK_CHECK_QUERY: str = "PRAGMA foreign_keys"
+
+pub fn validate_device_key_lengths(noise_len: u64, identity_len: u64, spk_len: u64, sig_len: u64) fails { sangria.vault.StoreError } {
+    if noise_len != 32u64 || identity_len != 32u64 || spk_len != 32u64 || sig_len != 64u64 {
+        fail sangria.vault.StoreError.InvalidLength
+    }
+}
+
+pub fn create_device_record(
+    noise_seed: [u8; 32],
+    identity_seed: [u8; 32],
+    registration_id: u32,
+    adv_secret: Vec<u8>,
+    spk_seed: [u8; 32],
+    sig_random64: [u8; 64],
+) -> sangria.model.DeviceRecord {
+    let noise_pair = sangria.kit.CurveKeyPair.from_seed(noise_seed)
+    let id_pair = sangria.kit.CurveKeyPair.from_seed(identity_seed)
+    let spk = id_pair.mint_signed_pre_key(1u32, spk_seed, sig_random64)
+    sangria.model.DeviceRecord {
+        registration_id,
+        noise_priv: noise_pair.priv_key,
+        noise_pub: noise_pair.pub_key,
+        identity_priv: id_pair.priv_key,
+        identity_pub: id_pair.pub_key,
+        signed_pre_key_id: spk.key_id,
+        signed_pre_key_priv: spk.key_pair.priv_key,
+        signed_pre_key_pub: spk.key_pair.pub_key,
+        signed_pre_key_sig: spk.signature,
+        adv_secret_key: adv_secret.clone(),
+    }
+}

@@ -1,0 +1,220 @@
+namespace sangria.vault
+
+pub const DEFAULT_CLIENT_MAJOR: u32 = 2u32
+pub const DEFAULT_CLIENT_MINOR: u32 = 3000u32
+pub const DEFAULT_CLIENT_BUILD: u32 = 1060380832u32
+pub const DEFAULT_CLIENT_OS_NAME: str = "sangria"
+pub const DEFAULT_LOCALE_LANG: str = "en"
+pub const DEFAULT_LOCALE_COUNTRY: str = "US"
+pub const DEFAULT_DEVICE_LABEL: str = "Desktop"
+pub const DEFAULT_STORAGE_QUOTA_MB: u32 = 10240u32
+pub const DJB_KEY_TYPE_BYTE: u8 = 5u8
+
+@derive(Eq, Show, Copy)
+pub enum VersionError {
+    WrongPartCount,
+    InvalidPart,
+}
+
+@derive(Eq, Show, Copy)
+pub struct ClientVersion {
+    pub major: u32 = DEFAULT_CLIENT_MAJOR
+    pub minor: u32 = DEFAULT_CLIENT_MINOR
+    pub build: u32 = DEFAULT_CLIENT_BUILD
+}
+
+pub fn ClientVersion.default() -> ClientVersion {
+    ClientVersion {}
+}
+
+pub fn ClientVersion.is_zero(v: ClientVersion) -> bool {
+    v.major == 0u32 && v.minor == 0u32 && v.build == 0u32
+}
+
+pub fn ClientVersion.less_than(a: ClientVersion, b: ClientVersion) -> bool {
+    if a.major != b.major { return a.major < b.major }
+    if a.minor != b.minor { return a.minor < b.minor }
+    a.build < b.build
+}
+
+pub fn ClientVersion.to_string(v: ClientVersion) -> str {
+    "${v.major}.${v.minor}.${v.build}"
+}
+
+pub fn ClientVersion.md5_hash(v: ClientVersion) -> [u8; 16] {
+    let text = v.to_string()
+    let raw = std.bytes.of_str(text)
+    sangria.crypto.md5(raw.view_of())
+}
+
+pub fn ClientVersion.to_proto(v: ClientVersion) -> sangria.codec.proto.AppVersion {
+    sangria.codec.proto.AppVersion {
+        primary: .Some(v.major),
+        secondary: .Some(v.minor),
+        tertiary: .Some(v.build),
+    }
+}
+
+priv fn parse_u32_part(s: view str) -> u32 fails { VersionError } {
+    if s.len() == 0u64 { fail VersionError.InvalidPart }
+    let acc: u64 = 0u64
+    for i in 0u64..s.len() {
+        let c = s.byte(i)
+        if c < 48u8 || c > 57u8 { fail VersionError.InvalidPart }
+        acc = acc * 10u64 + (c - 48u8).to_u64()
+        if acc > 4294967295u64 { fail VersionError.InvalidPart }
+    }
+    acc.to_u32()
+}
+
+pub fn parse_client_version(raw: str) -> ClientVersion fails { VersionError } {
+    let parts = std.text.split_views(raw, ".")
+    if parts.len() != 3u64 { fail VersionError.WrongPartCount }
+    ClientVersion {
+        major: parse_u32_part(parts[0])?,
+        minor: parse_u32_part(parts[1])?,
+        build: parse_u32_part(parts[2])?,
+    }
+}
+
+@derive(Eq, Show)
+pub struct ClientProfile {
+    pub version: ClientVersion = ClientVersion {}
+    pub os_name: str = DEFAULT_CLIENT_OS_NAME
+    pub os_version: ClientVersion = ClientVersion { major: 0u32, minor: 1u32, build: 0u32 }
+    pub ua_os_version: str = "0.1"
+    pub device_label: str = DEFAULT_DEVICE_LABEL
+    pub mcc: str = "000"
+    pub mnc: str = "000"
+    pub locale_lang: str = DEFAULT_LOCALE_LANG
+    pub locale_country: str = DEFAULT_LOCALE_COUNTRY
+    pub storage_quota_mb: u32 = DEFAULT_STORAGE_QUOTA_MB
+    pub require_full_sync: bool = false
+    pub web_sub_platform: i32 = 0i32
+    pub release_channel: i32 = 0i32
+    pub platform: i32 = 14i32
+    pub connect_type: i32 = 1i32
+    pub connect_reason: i32 = 1i32
+}
+
+pub fn ClientProfile.default() -> ClientProfile {
+    ClientProfile {}
+}
+
+pub fn ClientProfile.with_os(p: ClientProfile, os_name: str, os_version: ClientVersion) -> ClientProfile {
+    let ver_str = os_version.to_string()
+    ClientProfile {
+        version: p.version,
+        os_name: os_name.clone(),
+        os_version,
+        ua_os_version: ver_str,
+        device_label: p.device_label.clone(),
+        mcc: p.mcc.clone(),
+        mnc: p.mnc.clone(),
+        locale_lang: p.locale_lang.clone(),
+        locale_country: p.locale_country.clone(),
+        storage_quota_mb: p.storage_quota_mb,
+        require_full_sync: p.require_full_sync,
+        web_sub_platform: p.web_sub_platform,
+        release_channel: p.release_channel,
+        platform: p.platform,
+        connect_type: p.connect_type,
+        connect_reason: p.connect_reason,
+    }
+}
+
+priv fn u32_be(v: u32) -> [u8; 4] {
+    [
+        ((v >> 24u32) & 0xffu32).to_u8(),
+        ((v >> 16u32) & 0xffu32).to_u8(),
+        ((v >> 8u32) & 0xffu32).to_u8(),
+        (v & 0xffu32).to_u8(),
+    ]
+}
+
+priv fn parse_user_u64(user: str) -> u64 fails { StoreError } {
+    if user.len() == 0u64 { fail StoreError.InvalidDeviceJid }
+    let acc: u64 = 0u64
+    for i in 0u64..user.len() {
+        let c = user.byte(i)
+        if c < 48u8 || c > 57u8 { fail StoreError.InvalidDeviceJid }
+        if acc > (std.u64.MAX - (c - 48u8).to_u64()) / 10u64 { fail StoreError.InvalidDeviceJid }
+        acc = acc * 10u64 + (c - 48u8).to_u64()
+    }
+    acc
+}
+
+priv fn base_client_payload(p: ClientProfile) -> sangria.codec.proto.ClientPayload {
+    sangria.codec.proto.ClientPayload {
+        user_agent: .Some(sangria.codec.proto.UserAgent {
+            platform: .Some(p.platform),
+            release_channel: .Some(p.release_channel),
+            app_version: .Some(p.version.to_proto()),
+            mcc: .Some(p.mcc.clone()),
+            mnc: .Some(p.mnc.clone()),
+            os_version: .Some(p.ua_os_version.clone()),
+            manufacturer: .Some(""),
+            device: .Some(p.device_label.clone()),
+            os_build_number: .Some(p.ua_os_version.clone()),
+            locale_language: .Some(p.locale_lang.clone()),
+            locale_country: .Some(p.locale_country.clone()),
+        }),
+        web_info: .Some(sangria.codec.proto.WebInfo {
+            web_sub_platform: .Some(p.web_sub_platform),
+        }),
+        connect_type: .Some(p.connect_type),
+        connect_reason: .Some(p.connect_reason),
+    }
+}
+
+pub fn build_device_props(p: ClientProfile) -> sangria.codec.proto.DeviceProps {
+    sangria.codec.proto.DeviceProps {
+        os: .Some(p.os_name.clone()),
+        version_primary: .Some(p.os_version.major),
+        version_secondary: .Some(p.os_version.minor),
+        version_tertiary: .Some(p.os_version.build),
+        platform_type: .Some(0i32),
+        require_full_sync: .Some(p.require_full_sync),
+        storage_quota_mb: .Some(p.storage_quota_mb),
+    }
+}
+
+pub fn build_registration_payload(dev: sangria.model.DeviceRecord, p: ClientProfile) -> sangria.codec.proto.ClientPayload {
+    let payload = base_client_payload(p)
+    let reg_id = u32_be(dev.registration_id)
+    let skey_id = u32_be(dev.signed_pre_key_id)
+    let build_hash = p.version.md5_hash()
+    let props_bytes = build_device_props(p).encode()
+    payload.device_pairing_data = .Some(sangria.codec.proto.DevicePairingRegistrationData {
+        e_regid: .Some(reg_id[0u64..4u64].to_vec()),
+        e_keytype: .Some([DJB_KEY_TYPE_BYTE].to_vec()),
+        e_ident: .Some(dev.identity_pub[0u64..32u64].to_vec()),
+        e_skey_id: .Some(skey_id[1u64..4u64].to_vec()),
+        e_skey_val: .Some(dev.signed_pre_key_pub[0u64..32u64].to_vec()),
+        e_skey_sig: .Some(dev.signed_pre_key_sig[0u64..64u64].to_vec()),
+        build_hash: .Some(build_hash[0u64..16u64].to_vec()),
+        device_props: .Some(props_bytes),
+    })
+    payload.passive = .Some(false)
+    payload.pull = .Some(false)
+    payload
+}
+
+pub fn build_login_payload(dev: sangria.model.DeviceRecord, p: ClientProfile) -> sangria.codec.proto.ClientPayload fails { StoreError } {
+    if dev.jid.is_empty() { fail StoreError.InvalidDeviceJid }
+    let username = parse_user_u64(dev.jid.user)?
+    let payload = base_client_payload(p)
+    payload.username = .Some(username)
+    payload.device = .Some(dev.jid.device.to_u32())
+    payload.passive = .Some(true)
+    payload.pull = .Some(true)
+    payload.lid_db_migrated = .Some(true)
+    payload
+}
+
+pub fn build_client_payload(dev: sangria.model.DeviceRecord, p: ClientProfile) -> sangria.codec.proto.ClientPayload fails { StoreError } {
+    if dev.jid.is_empty() {
+        return build_registration_payload(dev, p)
+    }
+    build_login_payload(dev, p)?
+}

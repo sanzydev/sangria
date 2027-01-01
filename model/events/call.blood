@@ -1,0 +1,14 @@
+namespace sangria.model.events
+
+@derive(Eq, Show)
+pub enum CallNotice {
+    Offer { meta: sangria.model.CallMeta, remote: sangria.model.CallEndpointMeta, data: sangria.stanza.Node },
+    OfferNotice { meta: sangria.model.CallMeta, media: str, kind: str, data: sangria.stanza.Node },
+    RelayLatency { meta: sangria.model.CallMeta, data: sangria.stanza.Node },
+    Accept { meta: sangria.model.CallMeta, remote: sangria.model.CallEndpointMeta, data: sangria.stanza.Node },
+    PreAccept { meta: sangria.model.CallMeta, remote: sangria.model.CallEndpointMeta, data: sangria.stanza.Node },
+    Transport { meta: sangria.model.CallMeta, remote: sangria.model.CallEndpointMeta, data: sangria.stanza.Node },
+    Terminate { meta: sangria.model.CallMeta, reason: str, data: sangria.stanza.Node },
+    Reject { meta: sangria.model.CallMeta, data: sangria.stanza.Node },
+    Unknown { node: sangria.stanza.Node },
+}

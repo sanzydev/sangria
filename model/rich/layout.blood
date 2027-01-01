@@ -1,0 +1,51 @@
+namespace sangria.model.rich
+
+@derive(Eq, Show, Copy)
+pub enum LayoutKind {
+    Single,
+    Grid,
+    HScroll,
+    VStack,
+    Unknown,
+}
+
+@derive(Eq, Show)
+pub struct RichSection {
+    pub layout: LayoutKind = .Single
+    pub blocks: Vec<RichBlock> = []
+    pub raw_payload: Vec<u8> = []
+}
+
+pub fn RichSection.plain_text(s: RichSection) -> str {
+    let out = ""
+    for i in 0u64..s.blocks.len() {
+        if i > 0u64 { out = "${out}\n" }
+        out = "${out}${s.blocks[i].plain_text()}"
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RichDocument {
+    pub response_id: str = ""
+    pub sections: Vec<RichSection> = []
+}
+
+pub fn RichDocument.flatten_blocks(doc: RichDocument) -> Vec<RichBlock> {
+    let out: Vec<RichBlock> = []
+    for sec in doc.sections {
+        for blk in sec.blocks {
+            out.push(blk.clone())
+        }
+    }
+    out
+}
+
+pub fn RichDocument.plain_text(doc: RichDocument) -> str {
+    let out = ""
+    for i in 0u64..doc.sections.len() {
+        if i > 0u64 { out = "${out}\n" }
+        out = "${out}${doc.sections[i].plain_text()}"
+    }
+    out
+}

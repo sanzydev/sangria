@@ -101,11 +101,11 @@ pub fn classify_media_type(msg: sangria.codec.proto.WaMessage) -> str {
     ""
 }
 
-pub fn build_button_biz_node(msg: sangria.codec.proto.WaMessage) -> Option<sangria.codec.binary.Node> {
+pub fn build_button_biz_node(msg: sangria.codec.proto.WaMessage) -> Option<sangria.stanza.Node> {
     if msg.buttons_message is .Some(_) {
-        return .Some(sangria.codec.binary.Node {
+        return .Some(sangria.stanza.Node {
             tag: "biz",
-            content: .Children([sangria.codec.binary.Node { tag: "buttons" }]),
+            content: .Children([sangria.stanza.Node { tag: "buttons" }]),
         })
     }
     if msg.list_message is .Some(lm) {
@@ -114,14 +114,14 @@ pub fn build_button_biz_node(msg: sangria.codec.proto.WaMessage) -> Option<sangr
             .Some(2i32) => "product_list",
             _ => "unknown",
         }
-        return .Some(sangria.codec.binary.Node {
+        return .Some(sangria.stanza.Node {
             tag: "biz",
             content: .Children([
-                sangria.codec.binary.Node {
+                sangria.stanza.Node {
                     tag: "list",
                     attrs: [
-                        sangria.codec.binary.Attr { key: "v", value: .Text("2") },
-                        sangria.codec.binary.Attr { key: "type", value: .Text(lt) },
+                        sangria.stanza.Attr { key: "v", value: .Text("2") },
+                        sangria.stanza.Attr { key: "type", value: .Text(lt) },
                     ],
                 },
             ]),
@@ -165,17 +165,17 @@ pub fn classify_edit_attr(msg: sangria.codec.proto.WaMessage) -> str {
 }
 
 pub fn build_message_key(
-    chat: sangria.types.Jid,
-    sender: sangria.types.Jid,
+    chat: sangria.model.Jid,
+    sender: sangria.model.Jid,
     msg_id: str,
     own_user: str,
     own_lid_user: str,
 ) -> sangria.codec.proto.MessageKey {
     let from_me = sender.is_empty() || sender.user == own_user || (own_lid_user.len() > 0u64 && sender.user == own_lid_user)
     let participant: Option<str> = if !from_me
-        && chat.server != sangria.types.DEFAULT_USER_SERVER
-        && chat.server != sangria.types.HIDDEN_USER_SERVER
-        && chat.server != sangria.types.MESSENGER_SERVER
+        && chat.server != sangria.model.DEFAULT_USER_SERVER
+        && chat.server != sangria.model.HIDDEN_USER_SERVER
+        && chat.server != sangria.model.MESSENGER_SERVER
     {
         .Some(sender.to_non_ad().to_string())
     } else {
@@ -190,8 +190,8 @@ pub fn build_message_key(
 }
 
 pub fn build_reaction_message(
-    chat: sangria.types.Jid,
-    sender: sangria.types.Jid,
+    chat: sangria.model.Jid,
+    sender: sangria.model.Jid,
     target_id: str,
     emoji: str,
     own_user: str,
@@ -208,8 +208,8 @@ pub fn build_reaction_message(
 }
 
 pub fn build_revoke_message(
-    chat: sangria.types.Jid,
-    sender: sangria.types.Jid,
+    chat: sangria.model.Jid,
+    sender: sangria.model.Jid,
     target_id: str,
     own_user: str,
     own_lid_user: str,
@@ -223,7 +223,7 @@ pub fn build_revoke_message(
 }
 
 pub fn build_edit_message(
-    chat: sangria.types.Jid,
+    chat: sangria.model.Jid,
     target_id: str,
     new_text: str,
     ts_ms: i64,
@@ -248,7 +248,7 @@ pub fn build_edit_message(
     }
 }
 
-pub fn marshal_dm_pair(to: sangria.types.Jid, msg: sangria.codec.proto.WaMessage) -> (Vec<u8>, Vec<u8>) {
+pub fn marshal_dm_pair(to: sangria.model.Jid, msg: sangria.codec.proto.WaMessage) -> (Vec<u8>, Vec<u8>) {
     let msg_bytes = msg.encode()
     let dsm_msg = sangria.codec.proto.WaMessage {
         device_sent_message: .Some(sangria.codec.proto.DeviceSentMessage {
@@ -260,8 +260,8 @@ pub fn marshal_dm_pair(to: sangria.types.Jid, msg: sangria.codec.proto.WaMessage
     (msg_bytes, dsm_msg.encode())
 }
 
-pub fn build_device_identity_node(dev: sangria.types.DeviceRecord) -> sangria.codec.binary.Node {
-    sangria.codec.binary.Node {
+pub fn build_device_identity_node(dev: sangria.model.DeviceRecord) -> sangria.stanza.Node {
+    sangria.stanza.Node {
         tag: "device-identity",
         content: .Bytes(encode_account_identity(dev)),
     }
@@ -273,21 +273,21 @@ pub fn build_encrypt_node_with_media(
     retry_count: u32,
     hide_decrypt_fail: bool,
     media_type: str,
-) -> sangria.codec.binary.Node {
-    let attrs: Vec<sangria.codec.binary.Attr> = [
-        sangria.codec.binary.Attr { key: "v", value: .Text("2") },
-        sangria.codec.binary.Attr { key: "type", value: .Text(enc_type.clone()) },
+) -> sangria.stanza.Node {
+    let attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "v", value: .Text("2") },
+        sangria.stanza.Attr { key: "type", value: .Text(enc_type.clone()) },
     ]
     if retry_count > 0u32 {
-        attrs.push(sangria.codec.binary.Attr { key: "count", value: .Uint(retry_count.to_u64()) })
+        attrs.push(sangria.stanza.Attr { key: "count", value: .Uint(retry_count.to_u64()) })
     }
     if hide_decrypt_fail {
-        attrs.push(sangria.codec.binary.Attr { key: "decrypt-fail", value: .Text("hide") })
+        attrs.push(sangria.stanza.Attr { key: "decrypt-fail", value: .Text("hide") })
     }
     if media_type.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "mediatype", value: .Text(media_type.clone()) })
+        attrs.push(sangria.stanza.Attr { key: "mediatype", value: .Text(media_type.clone()) })
     }
-    sangria.codec.binary.Node {
+    sangria.stanza.Node {
         tag: "enc",
         attrs,
         content: .Bytes(ciphertext.clone()),
@@ -299,47 +299,47 @@ pub fn build_encrypt_node(
     ciphertext: Vec<u8>,
     retry_count: u32,
     hide_decrypt_fail: bool,
-) -> sangria.codec.binary.Node {
+) -> sangria.stanza.Node {
     build_encrypt_node_with_media(enc_type, ciphertext, retry_count, hide_decrypt_fail, "")
 }
 
 pub fn build_dm_stanza(
     msg_id: str,
-    to: sangria.types.Jid,
+    to: sangria.model.Jid,
     msg: sangria.codec.proto.WaMessage,
-    participant_nodes: Vec<sangria.codec.binary.Node>,
-    dev: sangria.types.DeviceRecord,
+    participant_nodes: Vec<sangria.stanza.Node>,
+    dev: sangria.model.DeviceRecord,
     include_identity: bool,
-    peer_recipient_pn: Option<sangria.types.Jid>,
+    peer_recipient_pn: Option<sangria.model.Jid>,
     tc_token: Option<Vec<u8>>,
-) -> sangria.codec.binary.Node {
+) -> sangria.stanza.Node {
     let msg_type = classify_message_type(msg.clone())
     let is_poll = msg_type == "poll"
     let biz_opt = build_button_biz_node(msg.clone())
-    let attrs: Vec<sangria.codec.binary.Attr> = [
-        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
-        sangria.codec.binary.Attr { key: "type", value: .Text(msg_type) },
-        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+    let attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.stanza.Attr { key: "type", value: .Text(msg_type) },
+        sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
     ]
     if peer_recipient_pn is .Some(pn) {
         if !pn.is_empty() {
-            attrs.push(sangria.codec.binary.Attr { key: "peer_recipient_pn", value: .Jid(pn.clone()) })
+            attrs.push(sangria.stanza.Attr { key: "peer_recipient_pn", value: .Jid(pn.clone()) })
         }
     }
     let edit_attr = classify_edit_attr(msg)
     if edit_attr.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "edit", value: .Text(edit_attr) })
+        attrs.push(sangria.stanza.Attr { key: "edit", value: .Text(edit_attr) })
     }
-    let content: Vec<sangria.codec.binary.Node> = [
-        sangria.codec.binary.Node {
+    let content: Vec<sangria.stanza.Node> = [
+        sangria.stanza.Node {
             tag: "participants",
             content: .Children(participant_nodes.clone()),
         },
     ]
     if is_poll {
-        content.push(sangria.codec.binary.Node {
+        content.push(sangria.stanza.Node {
             tag: "meta",
-            attrs: [sangria.codec.binary.Attr { key: "polltype", value: .Text("creation") }],
+            attrs: [sangria.stanza.Attr { key: "polltype", value: .Text("creation") }],
         })
     }
     if biz_opt is .Some(biz) {
@@ -350,55 +350,54 @@ pub fn build_dm_stanza(
     }
     if tc_token is .Some(tok) {
         if tok.len() > 0u64 {
-            content.push(sangria.codec.binary.Node {
+            content.push(sangria.stanza.Node {
                 tag: "tctoken",
                 content: .Bytes(tok.clone()),
             })
         }
     }
-    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+    sangria.stanza.Node { tag: "message", attrs, content: .Children(content) }
 }
 
 pub fn build_group_stanza(
     msg_id: str,
-    to: sangria.types.Jid,
+    to: sangria.model.Jid,
     msg: sangria.codec.proto.WaMessage,
-    participant_nodes: Vec<sangria.codec.binary.Node>,
+    participant_nodes: Vec<sangria.stanza.Node>,
     skmsg_ct: Vec<u8>,
     phash: str,
-    dev: sangria.types.DeviceRecord,
+    dev: sangria.model.DeviceRecord,
     include_identity: bool,
     addressing_mode: str,
-) -> sangria.codec.binary.Node {
+) -> sangria.stanza.Node {
     let msg_type = classify_message_type(msg.clone())
     let is_poll = msg_type == "poll"
     let media_type = classify_media_type(msg.clone())
     let biz_opt = build_button_biz_node(msg.clone())
-    let attrs: Vec<sangria.codec.binary.Attr> = [
-        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
-        sangria.codec.binary.Attr { key: "type", value: .Text(msg_type.clone()) },
-        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
-        sangria.codec.binary.Attr { key: "phash", value: .Text(phash.clone()) },
+    let attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.stanza.Attr { key: "type", value: .Text(msg_type.clone()) },
+        sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
+        sangria.stanza.Attr { key: "phash", value: .Text(phash.clone()) },
     ]
     if addressing_mode.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "addressing_mode", value: .Text(addressing_mode.clone()) })
+        attrs.push(sangria.stanza.Attr { key: "addressing_mode", value: .Text(addressing_mode.clone()) })
     }
     let edit_attr = classify_edit_attr(msg)
     if edit_attr.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "edit", value: .Text(edit_attr.clone()) })
+        attrs.push(sangria.stanza.Attr { key: "edit", value: .Text(edit_attr.clone()) })
     }
-    let hide = msg_type == "reaction" || edit_attr.len() > 0u64
-    let content: Vec<sangria.codec.binary.Node> = [
-        sangria.codec.binary.Node {
+    let content: Vec<sangria.stanza.Node> = [
+        sangria.stanza.Node {
             tag: "participants",
             content: .Children(participant_nodes.clone()),
         },
-        build_encrypt_node_with_media("skmsg", skmsg_ct, 0u32, hide, media_type),
+        build_encrypt_node_with_media("skmsg", skmsg_ct, 0u32, false, media_type),
     ]
     if is_poll {
-        content.push(sangria.codec.binary.Node {
+        content.push(sangria.stanza.Node {
             tag: "meta",
-            attrs: [sangria.codec.binary.Attr { key: "polltype", value: .Text("creation") }],
+            attrs: [sangria.stanza.Attr { key: "polltype", value: .Text("creation") }],
         })
     }
     if biz_opt is .Some(biz) {
@@ -407,35 +406,35 @@ pub fn build_group_stanza(
     if include_identity {
         content.push(build_device_identity_node(dev))
     }
-    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+    sangria.stanza.Node { tag: "message", attrs, content: .Children(content) }
 }
 
 pub fn build_peer_stanza(
     msg_id: str,
-    to: sangria.types.Jid,
-    enc_node: sangria.codec.binary.Node,
-    dev: sangria.types.DeviceRecord,
+    to: sangria.model.Jid,
+    enc_node: sangria.stanza.Node,
+    dev: sangria.model.DeviceRecord,
     include_identity: bool,
     push_priority: str,
-) -> sangria.codec.binary.Node {
-    let attrs: Vec<sangria.codec.binary.Attr> = [
-        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
-        sangria.codec.binary.Attr { key: "type", value: .Text("text") },
-        sangria.codec.binary.Attr { key: "category", value: .Text("peer") },
-        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
+) -> sangria.stanza.Node {
+    let attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.stanza.Attr { key: "type", value: .Text("text") },
+        sangria.stanza.Attr { key: "category", value: .Text("peer") },
+        sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
     ]
     if push_priority.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "push_priority", value: .Text(push_priority.clone()) })
+        attrs.push(sangria.stanza.Attr { key: "push_priority", value: .Text(push_priority.clone()) })
     }
-    let content: Vec<sangria.codec.binary.Node> = [
-        sangria.codec.binary.Node {
+    let content: Vec<sangria.stanza.Node> = [
+        sangria.stanza.Node {
             tag: "meta",
-            attrs: [sangria.codec.binary.Attr { key: "appdata", value: .Text("default") }],
+            attrs: [sangria.stanza.Attr { key: "appdata", value: .Text("default") }],
         },
         enc_node.clone(),
     ]
     if include_identity {
         content.push(build_device_identity_node(dev))
     }
-    sangria.codec.binary.Node { tag: "message", attrs, content: .Children(content) }
+    sangria.stanza.Node { tag: "message", attrs, content: .Children(content) }
 }

@@ -1,0 +1,148 @@
+namespace sangria.wire.waMediaEntryData
+
+@derive(Eq, Show)
+pub struct MediaEntry {
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub server_media_type: Option<str> = .None
+    pub upload_token: Option<Vec<u8>> = .None
+    pub validated_timestamp: Option<Vec<u8>> = .None
+    pub sidecar: Option<Vec<u8>> = .None
+    pub object_id: Option<str> = .None
+    pub fbid: Option<str> = .None
+    pub downloadable_thumbnail: Option<MediaEntry_DownloadableThumbnail> = .None
+    pub handle: Option<str> = .None
+    pub filename: Option<str> = .None
+    pub progressive_jpeg_details: Option<MediaEntry_ProgressiveJpegDetails> = .None
+    pub size: Option<i64> = .None
+    pub last_download_attempt_timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MediaEntry.encode(m: MediaEntry) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.media_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.file_enc_sha256 is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.direct_path is .Some(v) { w.present_string(4u32, v) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    if m.server_media_type is .Some(v) { w.present_string(6u32, v) }
+    if m.upload_token is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    if m.validated_timestamp is .Some(v) { w.present_bytes(8u32, v.view_of()) }
+    if m.sidecar is .Some(v) { w.present_bytes(9u32, v.view_of()) }
+    if m.object_id is .Some(v) { w.present_string(10u32, v) }
+    if m.fbid is .Some(v) { w.present_string(11u32, v) }
+    if m.downloadable_thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.handle is .Some(v) { w.present_string(13u32, v) }
+    if m.filename is .Some(v) { w.present_string(14u32, v) }
+    if m.progressive_jpeg_details is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.size is .Some(v) { w.present_int64(16u32, v) }
+    if m.last_download_attempt_timestamp is .Some(v) { w.present_int64(17u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MediaEntry.decode(data: [u8]) -> MediaEntry fails { proto.Error } {
+    let out = MediaEntry {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.server_media_type = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.upload_token = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.validated_timestamp = .Some(r.bytes(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.sidecar = .Some(r.bytes(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.fbid = .Some(r.string(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.downloadable_thumbnail = .Some(MediaEntry_DownloadableThumbnail.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.handle = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .LengthDelimited => out.filename = .Some(r.string(data, f)?),
+            15u32 if f.wire() is .LengthDelimited => out.progressive_jpeg_details = .Some(MediaEntry_ProgressiveJpegDetails.decode(f.payload(data))?),
+            16u32 if f.wire() is .Varint => out.size = .Some(r.int64(data, f)?),
+            17u32 if f.wire() is .Varint => out.last_download_attempt_timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MediaEntry_ProgressiveJpegDetails {
+    pub scan_lengths: Vec<u32> = []
+    pub sidecar: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MediaEntry_ProgressiveJpegDetails.encode(m: MediaEntry_ProgressiveJpegDetails) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.scan_lengths { w.present_uint32(1u32, v) }
+    if m.sidecar is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MediaEntry_ProgressiveJpegDetails.decode(data: [u8]) -> MediaEntry_ProgressiveJpegDetails fails { proto.Error } {
+    let out = MediaEntry_ProgressiveJpegDetails {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 => r.read_repeated_uint32(data, f, mut out.scan_lengths)?,
+            2u32 if f.wire() is .LengthDelimited => out.sidecar = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MediaEntry_DownloadableThumbnail {
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub object_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MediaEntry_DownloadableThumbnail.encode(m: MediaEntry_DownloadableThumbnail) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.file_enc_sha256 is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.direct_path is .Some(v) { w.present_string(3u32, v) }
+    if m.media_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    if m.object_id is .Some(v) { w.present_string(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MediaEntry_DownloadableThumbnail.decode(data: [u8]) -> MediaEntry_DownloadableThumbnail fails { proto.Error } {
+    let out = MediaEntry_DownloadableThumbnail {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,56 @@
+namespace sangria.kit
+
+@derive(Eq, Show)
+pub struct CurveKeyPair {
+    pub priv_key: [u8; 32]
+    pub pub_key: [u8; 32]
+}
+
+@derive(Eq, Show)
+pub struct SignedPreKey {
+    pub key_pair: CurveKeyPair
+    pub key_id: u32
+    pub signature: [u8; 64]
+}
+
+pub fn CurveKeyPair.from_private(priv_key: [u8; 32]) -> CurveKeyPair {
+    CurveKeyPair {
+        priv_key,
+        pub_key: sangria.crypto.x25519_public(priv_key),
+    }
+}
+
+pub fn CurveKeyPair.from_seed(seed: [u8; 32]) -> CurveKeyPair {
+    let clamped = seed
+    clamped[0] = clamped[0] & 248u8
+    clamped[31] = (clamped[31] & 127u8) | 64u8
+    CurveKeyPair.from_private(clamped)
+}
+
+pub fn CurveKeyPair.sign_public(kp: CurveKeyPair, target: CurveKeyPair, random64: [u8; 64]) -> [u8; 64] {
+    let djb = sangria.signal.encode_djb_public(target.pub_key)
+    sangria.crypto.xeddsa_sign(kp.priv_key, djb[0u64..33u64], random64)
+}
+
+pub fn SignedPreKey.from_seed(key_id: u32, seed: [u8; 32]) -> SignedPreKey {
+    SignedPreKey {
+        key_pair: CurveKeyPair.from_seed(seed),
+        key_id,
+        signature: [0u8; 64],
+    }
+}
+
+pub fn CurveKeyPair.mint_signed_pre_key(
+    kp: CurveKeyPair,
+    key_id: u32,
+    seed: [u8; 32],
+    random64: [u8; 64],
+) -> SignedPreKey {
+    let pk = SignedPreKey.from_seed(key_id, seed)
+    let sig = kp.sign_public(pk.key_pair.clone(), random64)
+    SignedPreKey {
+        key_pair: pk.key_pair,
+        key_id,
+        signature: sig,
+    }
+}

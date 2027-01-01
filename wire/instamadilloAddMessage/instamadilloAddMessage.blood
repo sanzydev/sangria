@@ -1,0 +1,408 @@
+namespace sangria.wire.instamadilloAddMessage
+
+@derive(Eq, Show, Copy)
+pub enum Placeholder_Type {
+    PLACEHOLDER_TYPE_NONE,
+    PLACEHOLDER_TYPE_DECRYPTION_FAILURE,
+    PLACEHOLDER_TYPE_NOT_SUPPORTED_NEED_UPDATE,
+    PLACEHOLDER_TYPE_DEVICE_UNAVAILABLE,
+    PLACEHOLDER_TYPE_NOT_SUPPORTED_NOT_RECOVERABLE,
+}
+
+pub fn Placeholder_Type.to_i32(v: Placeholder_Type) -> i32 {
+    match v {
+        .PLACEHOLDER_TYPE_NONE => 0i32,
+        .PLACEHOLDER_TYPE_DECRYPTION_FAILURE => 1i32,
+        .PLACEHOLDER_TYPE_NOT_SUPPORTED_NEED_UPDATE => 2i32,
+        .PLACEHOLDER_TYPE_DEVICE_UNAVAILABLE => 3i32,
+        .PLACEHOLDER_TYPE_NOT_SUPPORTED_NOT_RECOVERABLE => 4i32,
+    }
+}
+
+pub fn Placeholder_Type.from_i32(v: i32) -> Option<Placeholder_Type> {
+    match v {
+        0i32 => .Some(.PLACEHOLDER_TYPE_NONE),
+        1i32 => .Some(.PLACEHOLDER_TYPE_DECRYPTION_FAILURE),
+        2i32 => .Some(.PLACEHOLDER_TYPE_NOT_SUPPORTED_NEED_UPDATE),
+        3i32 => .Some(.PLACEHOLDER_TYPE_DEVICE_UNAVAILABLE),
+        4i32 => .Some(.PLACEHOLDER_TYPE_NOT_SUPPORTED_NOT_RECOVERABLE),
+        _ => .None,
+    }
+}
+
+@derive(Show)
+pub struct AddMessagePayload {
+    pub content: Option<Vec<u8>> = .None
+    pub metadata: Option<AddMessageMetadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AddMessagePayload.encode(m: AddMessagePayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.content is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AddMessagePayload.decode(data: [u8]) -> AddMessagePayload fails { proto.Error } {
+    let out = AddMessagePayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.content = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.metadata = .Some(AddMessageMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct AddMessageContent {
+    pub text: Option<sangria.wire.instamadilloCoreTypeText.Text> = .None
+    pub like: Option<Like> = .None
+    pub link: Option<sangria.wire.instamadilloCoreTypeLink.Link> = .None
+    pub receiver_fetch_xma: Option<Vec<u8>> = .None
+    pub media: Option<Vec<u8>> = .None
+    pub placeholder: Option<Placeholder> = .None
+    pub collection: Option<sangria.wire.instamadilloCoreTypeCollection.Collection> = .None
+    pub admin_message: Option<sangria.wire.instamadilloCoreTypeAdminMessage.AdminMessage> = .None
+    pub action_log: Option<sangria.wire.instamadilloCoreTypeActionLog.ActionLog> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AddMessageContent.encode(m: AddMessageContent) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.like is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.link is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.receiver_fetch_xma is .Some(b) { w.message(4u32, b.view_of()) }
+    if m.media is .Some(b) { w.message(5u32, b.view_of()) }
+    if m.placeholder is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.collection is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.admin_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.action_log is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AddMessageContent.decode(data: [u8]) -> AddMessageContent fails { proto.Error } {
+    let out = AddMessageContent {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(sangria.wire.instamadilloCoreTypeText.Text.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.like = .Some(Like.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.link = .Some(sangria.wire.instamadilloCoreTypeLink.Link.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.receiver_fetch_xma = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.media = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.placeholder = .Some(Placeholder.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.collection = .Some(sangria.wire.instamadilloCoreTypeCollection.Collection.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.admin_message = .Some(sangria.wire.instamadilloCoreTypeAdminMessage.AdminMessage.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.action_log = .Some(sangria.wire.instamadilloCoreTypeActionLog.ActionLog.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AddMessageMetadata {
+    pub send_silently: Option<bool> = .None
+    pub private_reply_info: Option<PrivateReplyInfo> = .None
+    pub replied_to_message: Option<RepliedToMessage> = .None
+    pub forwarding_params: Option<ForwardingParams> = .None
+    pub ephemerality_params: Option<EphemeralityParams> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AddMessageMetadata.encode(m: AddMessageMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.send_silently is .Some(v) { w.present_bool(1u32, v) }
+    if m.private_reply_info is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.replied_to_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.forwarding_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.ephemerality_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AddMessageMetadata.decode(data: [u8]) -> AddMessageMetadata fails { proto.Error } {
+    let out = AddMessageMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.send_silently = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.private_reply_info = .Some(PrivateReplyInfo.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.replied_to_message = .Some(RepliedToMessage.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.forwarding_params = .Some(ForwardingParams.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.ephemerality_params = .Some(EphemeralityParams.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct RepliedToMessage {
+    pub replied_to_message_otid: Option<str> = .None
+    pub replied_to_message_wa_server_time_sec: Option<str> = .None
+    pub replied_to_message_collection_item_id: Option<str> = .None
+    pub om_micro_sec_ts: Option<OpenMessageMicroSecondTimestamp> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RepliedToMessage.encode(m: RepliedToMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.replied_to_message_otid is .Some(v) { w.present_string(1u32, v) }
+    if m.replied_to_message_wa_server_time_sec is .Some(v) { w.present_string(2u32, v) }
+    if m.replied_to_message_collection_item_id is .Some(v) { w.present_string(3u32, v) }
+    if m.om_micro_sec_ts is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RepliedToMessage.decode(data: [u8]) -> RepliedToMessage fails { proto.Error } {
+    let out = RepliedToMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.replied_to_message_otid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.replied_to_message_wa_server_time_sec = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.replied_to_message_collection_item_id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.om_micro_sec_ts = .Some(OpenMessageMicroSecondTimestamp.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OpenMessageMicroSecondTimestamp {
+    pub timestamp_ms: Option<i64> = .None
+    pub micro_seconds_bits: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OpenMessageMicroSecondTimestamp.encode(m: OpenMessageMicroSecondTimestamp) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.timestamp_ms is .Some(v) { w.present_int64(1u32, v) }
+    if m.micro_seconds_bits is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OpenMessageMicroSecondTimestamp.decode(data: [u8]) -> OpenMessageMicroSecondTimestamp fails { proto.Error } {
+    let out = OpenMessageMicroSecondTimestamp {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.timestamp_ms = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .Varint => out.micro_seconds_bits = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrivateReplyInfo {
+    pub comment_id: Option<str> = .None
+    pub post_link: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrivateReplyInfo.encode(m: PrivateReplyInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.comment_id is .Some(v) { w.present_string(1u32, v) }
+    if m.post_link is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrivateReplyInfo.decode(data: [u8]) -> PrivateReplyInfo fails { proto.Error } {
+    let out = PrivateReplyInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.comment_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.post_link = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ForwardingParams {
+    pub forwarded_thread_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ForwardingParams.encode(m: ForwardingParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.forwarded_thread_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ForwardingParams.decode(data: [u8]) -> ForwardingParams fails { proto.Error } {
+    let out = ForwardingParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.forwarded_thread_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EphemeralityParams {
+    pub ephemeral_duration_sec: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EphemeralityParams.encode(m: EphemeralityParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ephemeral_duration_sec is .Some(v) { w.present_int64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EphemeralityParams.decode(data: [u8]) -> EphemeralityParams fails { proto.Error } {
+    let out = EphemeralityParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.ephemeral_duration_sec = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Like {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Like.encode(m: Like) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Like.decode(data: [u8]) -> Like fails { proto.Error } {
+    let out = Like {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ReceiverFetchXma {
+    pub content_ref: Option<str> = .None
+    pub text: Option<str> = .None
+    pub media: Option<Vec<u8>> = .None
+    pub xma_content_ref: Option<sangria.wire.instamadilloXmaContentRef.XmaContentRef> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXma.encode(m: ReceiverFetchXma) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.content_ref is .Some(v) { w.present_string(1u32, v) }
+    if m.text is .Some(v) { w.present_string(2u32, v) }
+    if m.media is .Some(b) { w.message(3u32, b.view_of()) }
+    if m.xma_content_ref is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXma.decode(data: [u8]) -> ReceiverFetchXma fails { proto.Error } {
+    let out = ReceiverFetchXma {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.content_ref = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.media = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.xma_content_ref = .Some(sangria.wire.instamadilloXmaContentRef.XmaContentRef.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Placeholder {
+    pub placeholder_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Placeholder.encode(m: Placeholder) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.placeholder_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Placeholder.decode(data: [u8]) -> Placeholder fails { proto.Error } {
+    let out = Placeholder {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.placeholder_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,752 @@
+namespace sangria.wire.waAICommonDeprecated
+
+@derive(Eq, Show, Copy)
+pub enum AIRichResponseMessageType {
+    AI_RICH_RESPONSE_TYPE_UNKNOWN,
+    AI_RICH_RESPONSE_TYPE_STANDARD,
+}
+
+pub fn AIRichResponseMessageType.to_i32(v: AIRichResponseMessageType) -> i32 {
+    match v {
+        .AI_RICH_RESPONSE_TYPE_UNKNOWN => 0i32,
+        .AI_RICH_RESPONSE_TYPE_STANDARD => 1i32,
+    }
+}
+
+pub fn AIRichResponseMessageType.from_i32(v: i32) -> Option<AIRichResponseMessageType> {
+    match v {
+        0i32 => .Some(.AI_RICH_RESPONSE_TYPE_UNKNOWN),
+        1i32 => .Some(.AI_RICH_RESPONSE_TYPE_STANDARD),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AIRichResponseSubMessageType {
+    AI_RICH_RESPONSE_UNKNOWN,
+    AI_RICH_RESPONSE_GRID_IMAGE,
+    AI_RICH_RESPONSE_TEXT,
+    AI_RICH_RESPONSE_INLINE_IMAGE,
+    AI_RICH_RESPONSE_TABLE,
+    AI_RICH_RESPONSE_CODE,
+    AI_RICH_RESPONSE_DYNAMIC,
+    AI_RICH_RESPONSE_MAP,
+    AI_RICH_RESPONSE_LATEX,
+    AI_RICH_RESPONSE_CONTENT_ITEMS,
+}
+
+pub fn AIRichResponseSubMessageType.to_i32(v: AIRichResponseSubMessageType) -> i32 {
+    match v {
+        .AI_RICH_RESPONSE_UNKNOWN => 0i32,
+        .AI_RICH_RESPONSE_GRID_IMAGE => 1i32,
+        .AI_RICH_RESPONSE_TEXT => 2i32,
+        .AI_RICH_RESPONSE_INLINE_IMAGE => 3i32,
+        .AI_RICH_RESPONSE_TABLE => 4i32,
+        .AI_RICH_RESPONSE_CODE => 5i32,
+        .AI_RICH_RESPONSE_DYNAMIC => 6i32,
+        .AI_RICH_RESPONSE_MAP => 7i32,
+        .AI_RICH_RESPONSE_LATEX => 8i32,
+        .AI_RICH_RESPONSE_CONTENT_ITEMS => 9i32,
+    }
+}
+
+pub fn AIRichResponseSubMessageType.from_i32(v: i32) -> Option<AIRichResponseSubMessageType> {
+    match v {
+        0i32 => .Some(.AI_RICH_RESPONSE_UNKNOWN),
+        1i32 => .Some(.AI_RICH_RESPONSE_GRID_IMAGE),
+        2i32 => .Some(.AI_RICH_RESPONSE_TEXT),
+        3i32 => .Some(.AI_RICH_RESPONSE_INLINE_IMAGE),
+        4i32 => .Some(.AI_RICH_RESPONSE_TABLE),
+        5i32 => .Some(.AI_RICH_RESPONSE_CODE),
+        6i32 => .Some(.AI_RICH_RESPONSE_DYNAMIC),
+        7i32 => .Some(.AI_RICH_RESPONSE_MAP),
+        8i32 => .Some(.AI_RICH_RESPONSE_LATEX),
+        9i32 => .Some(.AI_RICH_RESPONSE_CONTENT_ITEMS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AIRichResponseInlineImageMetadata_AIRichResponseImageAlignment {
+    AI_RICH_RESPONSE_IMAGE_LAYOUT_LEADING_ALIGNED,
+    AI_RICH_RESPONSE_IMAGE_LAYOUT_TRAILING_ALIGNED,
+    AI_RICH_RESPONSE_IMAGE_LAYOUT_CENTER_ALIGNED,
+}
+
+pub fn AIRichResponseInlineImageMetadata_AIRichResponseImageAlignment.to_i32(v: AIRichResponseInlineImageMetadata_AIRichResponseImageAlignment) -> i32 {
+    match v {
+        .AI_RICH_RESPONSE_IMAGE_LAYOUT_LEADING_ALIGNED => 0i32,
+        .AI_RICH_RESPONSE_IMAGE_LAYOUT_TRAILING_ALIGNED => 1i32,
+        .AI_RICH_RESPONSE_IMAGE_LAYOUT_CENTER_ALIGNED => 2i32,
+    }
+}
+
+pub fn AIRichResponseInlineImageMetadata_AIRichResponseImageAlignment.from_i32(v: i32) -> Option<AIRichResponseInlineImageMetadata_AIRichResponseImageAlignment> {
+    match v {
+        0i32 => .Some(.AI_RICH_RESPONSE_IMAGE_LAYOUT_LEADING_ALIGNED),
+        1i32 => .Some(.AI_RICH_RESPONSE_IMAGE_LAYOUT_TRAILING_ALIGNED),
+        2i32 => .Some(.AI_RICH_RESPONSE_IMAGE_LAYOUT_CENTER_ALIGNED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AIRichResponseCodeMetadata_AIRichResponseCodeHighlightType {
+    AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT,
+    AI_RICH_RESPONSE_CODE_HIGHLIGHT_KEYWORD,
+    AI_RICH_RESPONSE_CODE_HIGHLIGHT_METHOD,
+    AI_RICH_RESPONSE_CODE_HIGHLIGHT_STRING,
+    AI_RICH_RESPONSE_CODE_HIGHLIGHT_NUMBER,
+    AI_RICH_RESPONSE_CODE_HIGHLIGHT_COMMENT,
+}
+
+pub fn AIRichResponseCodeMetadata_AIRichResponseCodeHighlightType.to_i32(v: AIRichResponseCodeMetadata_AIRichResponseCodeHighlightType) -> i32 {
+    match v {
+        .AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT => 0i32,
+        .AI_RICH_RESPONSE_CODE_HIGHLIGHT_KEYWORD => 1i32,
+        .AI_RICH_RESPONSE_CODE_HIGHLIGHT_METHOD => 2i32,
+        .AI_RICH_RESPONSE_CODE_HIGHLIGHT_STRING => 3i32,
+        .AI_RICH_RESPONSE_CODE_HIGHLIGHT_NUMBER => 4i32,
+        .AI_RICH_RESPONSE_CODE_HIGHLIGHT_COMMENT => 5i32,
+    }
+}
+
+pub fn AIRichResponseCodeMetadata_AIRichResponseCodeHighlightType.from_i32(v: i32) -> Option<AIRichResponseCodeMetadata_AIRichResponseCodeHighlightType> {
+    match v {
+        0i32 => .Some(.AI_RICH_RESPONSE_CODE_HIGHLIGHT_DEFAULT),
+        1i32 => .Some(.AI_RICH_RESPONSE_CODE_HIGHLIGHT_KEYWORD),
+        2i32 => .Some(.AI_RICH_RESPONSE_CODE_HIGHLIGHT_METHOD),
+        3i32 => .Some(.AI_RICH_RESPONSE_CODE_HIGHLIGHT_STRING),
+        4i32 => .Some(.AI_RICH_RESPONSE_CODE_HIGHLIGHT_NUMBER),
+        5i32 => .Some(.AI_RICH_RESPONSE_CODE_HIGHLIGHT_COMMENT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AIRichResponseDynamicMetadata_AIRichResponseDynamicMetadataType {
+    AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_UNKNOWN,
+    AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_IMAGE,
+    AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_GIF,
+}
+
+pub fn AIRichResponseDynamicMetadata_AIRichResponseDynamicMetadataType.to_i32(v: AIRichResponseDynamicMetadata_AIRichResponseDynamicMetadataType) -> i32 {
+    match v {
+        .AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_UNKNOWN => 0i32,
+        .AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_IMAGE => 1i32,
+        .AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_GIF => 2i32,
+    }
+}
+
+pub fn AIRichResponseDynamicMetadata_AIRichResponseDynamicMetadataType.from_i32(v: i32) -> Option<AIRichResponseDynamicMetadata_AIRichResponseDynamicMetadataType> {
+    match v {
+        0i32 => .Some(.AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_UNKNOWN),
+        1i32 => .Some(.AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_IMAGE),
+        2i32 => .Some(.AI_RICH_RESPONSE_DYNAMIC_METADATA_TYPE_GIF),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AIRichResponseContentItemsMetadata_ContentType {
+    DEFAULT,
+    CAROUSEL,
+}
+
+pub fn AIRichResponseContentItemsMetadata_ContentType.to_i32(v: AIRichResponseContentItemsMetadata_ContentType) -> i32 {
+    match v {
+        .DEFAULT => 0i32,
+        .CAROUSEL => 1i32,
+    }
+}
+
+pub fn AIRichResponseContentItemsMetadata_ContentType.from_i32(v: i32) -> Option<AIRichResponseContentItemsMetadata_ContentType> {
+    match v {
+        0i32 => .Some(.DEFAULT),
+        1i32 => .Some(.CAROUSEL),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseInlineImageMetadata {
+    pub image_url: Option<AIRichResponseImageURL> = .None
+    pub image_text: Option<str> = .None
+    pub alignment: Option<i32> = .None
+    pub tap_link_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseInlineImageMetadata.encode(m: AIRichResponseInlineImageMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.image_url is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.image_text is .Some(v) { w.present_string(2u32, v) }
+    if m.alignment is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.tap_link_url is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseInlineImageMetadata.decode(data: [u8]) -> AIRichResponseInlineImageMetadata fails { proto.Error } {
+    let out = AIRichResponseInlineImageMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.image_url = .Some(AIRichResponseImageURL.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.image_text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.alignment = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.tap_link_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseCodeMetadata {
+    pub code_language: Option<str> = .None
+    pub code_blocks: Vec<AIRichResponseCodeMetadata_AIRichResponseCodeBlock> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseCodeMetadata.encode(m: AIRichResponseCodeMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.code_language is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.code_blocks {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseCodeMetadata.decode(data: [u8]) -> AIRichResponseCodeMetadata fails { proto.Error } {
+    let out = AIRichResponseCodeMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.code_language = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.code_blocks.push(AIRichResponseCodeMetadata_AIRichResponseCodeBlock.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseCodeMetadata_AIRichResponseCodeBlock {
+    pub highlight_type: Option<i32> = .None
+    pub code_content: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseCodeMetadata_AIRichResponseCodeBlock.encode(m: AIRichResponseCodeMetadata_AIRichResponseCodeBlock) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.highlight_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.code_content is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseCodeMetadata_AIRichResponseCodeBlock.decode(data: [u8]) -> AIRichResponseCodeMetadata_AIRichResponseCodeBlock fails { proto.Error } {
+    let out = AIRichResponseCodeMetadata_AIRichResponseCodeBlock {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.highlight_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.code_content = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseDynamicMetadata {
+    pub type_val: Option<i32> = .None
+    pub version: Option<u64> = .None
+    pub url: Option<str> = .None
+    pub loop_count: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseDynamicMetadata.encode(m: AIRichResponseDynamicMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.version is .Some(v) { w.present_uint64(2u32, v) }
+    if m.url is .Some(v) { w.present_string(3u32, v) }
+    if m.loop_count is .Some(v) { w.present_uint32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseDynamicMetadata.decode(data: [u8]) -> AIRichResponseDynamicMetadata fails { proto.Error } {
+    let out = AIRichResponseDynamicMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .Varint => out.version = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.loop_count = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseContentItemsMetadata {
+    pub items_metadata: Vec<AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata> = []
+    pub content_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseContentItemsMetadata.encode(m: AIRichResponseContentItemsMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.items_metadata {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.content_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseContentItemsMetadata.decode(data: [u8]) -> AIRichResponseContentItemsMetadata fails { proto.Error } {
+    let out = AIRichResponseContentItemsMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.items_metadata.push(AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.content_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata {
+    pub reel_item: Option<AIRichResponseContentItemsMetadata_AIRichResponseReelItem> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata.encode(m: AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.reel_item is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata.decode(data: [u8]) -> AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata fails { proto.Error } {
+    let out = AIRichResponseContentItemsMetadata_AIRichResponseContentItemMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.reel_item = .Some(AIRichResponseContentItemsMetadata_AIRichResponseReelItem.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseContentItemsMetadata_AIRichResponseReelItem {
+    pub title: Option<str> = .None
+    pub profile_icon_url: Option<str> = .None
+    pub thumbnail_url: Option<str> = .None
+    pub video_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseContentItemsMetadata_AIRichResponseReelItem.encode(m: AIRichResponseContentItemsMetadata_AIRichResponseReelItem) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.title is .Some(v) { w.present_string(1u32, v) }
+    if m.profile_icon_url is .Some(v) { w.present_string(2u32, v) }
+    if m.thumbnail_url is .Some(v) { w.present_string(3u32, v) }
+    if m.video_url is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseContentItemsMetadata_AIRichResponseReelItem.decode(data: [u8]) -> AIRichResponseContentItemsMetadata_AIRichResponseReelItem fails { proto.Error } {
+    let out = AIRichResponseContentItemsMetadata_AIRichResponseReelItem {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.profile_icon_url = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.thumbnail_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.video_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseImageURL {
+    pub image_preview_url: Option<str> = .None
+    pub image_high_res_url: Option<str> = .None
+    pub source_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseImageURL.encode(m: AIRichResponseImageURL) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.image_preview_url is .Some(v) { w.present_string(1u32, v) }
+    if m.image_high_res_url is .Some(v) { w.present_string(2u32, v) }
+    if m.source_url is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseImageURL.decode(data: [u8]) -> AIRichResponseImageURL fails { proto.Error } {
+    let out = AIRichResponseImageURL {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.image_preview_url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.image_high_res_url = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.source_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseGridImageMetadata {
+    pub grid_image_url: Option<AIRichResponseImageURL> = .None
+    pub image_ur_ls: Vec<AIRichResponseImageURL> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseGridImageMetadata.encode(m: AIRichResponseGridImageMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.grid_image_url is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for sub in m.image_ur_ls {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseGridImageMetadata.decode(data: [u8]) -> AIRichResponseGridImageMetadata fails { proto.Error } {
+    let out = AIRichResponseGridImageMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.grid_image_url = .Some(AIRichResponseImageURL.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.image_ur_ls.push(AIRichResponseImageURL.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseTableMetadata {
+    pub rows: Vec<AIRichResponseTableMetadata_AIRichResponseTableRow> = []
+    pub title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseTableMetadata.encode(m: AIRichResponseTableMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.rows {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.title is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseTableMetadata.decode(data: [u8]) -> AIRichResponseTableMetadata fails { proto.Error } {
+    let out = AIRichResponseTableMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.rows.push(AIRichResponseTableMetadata_AIRichResponseTableRow.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIRichResponseTableMetadata_AIRichResponseTableRow {
+    pub items: Vec<str> = []
+    pub is_heading: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseTableMetadata_AIRichResponseTableRow.encode(m: AIRichResponseTableMetadata_AIRichResponseTableRow) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.items { w.present_string(1u32, v) }
+    if m.is_heading is .Some(v) { w.present_bool(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseTableMetadata_AIRichResponseTableRow.decode(data: [u8]) -> AIRichResponseTableMetadata_AIRichResponseTableRow fails { proto.Error } {
+    let out = AIRichResponseTableMetadata_AIRichResponseTableRow {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.items.push(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.is_heading = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct AIRichResponseLatexMetadata {
+    pub text: Option<str> = .None
+    pub expressions: Vec<AIRichResponseLatexMetadata_AIRichResponseLatexExpression> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseLatexMetadata.encode(m: AIRichResponseLatexMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.expressions {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseLatexMetadata.decode(data: [u8]) -> AIRichResponseLatexMetadata fails { proto.Error } {
+    let out = AIRichResponseLatexMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.expressions.push(AIRichResponseLatexMetadata_AIRichResponseLatexExpression.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct AIRichResponseLatexMetadata_AIRichResponseLatexExpression {
+    pub latex_expression: Option<str> = .None
+    pub url: Option<str> = .None
+    pub width: Option<f64> = .None
+    pub height: Option<f64> = .None
+    pub font_height: Option<f64> = .None
+    pub image_top_padding: Option<f64> = .None
+    pub image_leading_padding: Option<f64> = .None
+    pub image_bottom_padding: Option<f64> = .None
+    pub image_trailing_padding: Option<f64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseLatexMetadata_AIRichResponseLatexExpression.encode(m: AIRichResponseLatexMetadata_AIRichResponseLatexExpression) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.latex_expression is .Some(v) { w.present_string(1u32, v) }
+    if m.url is .Some(v) { w.present_string(2u32, v) }
+    if m.width is .Some(v) { w.present_double(3u32, v) }
+    if m.height is .Some(v) { w.present_double(4u32, v) }
+    if m.font_height is .Some(v) { w.present_double(5u32, v) }
+    if m.image_top_padding is .Some(v) { w.present_double(6u32, v) }
+    if m.image_leading_padding is .Some(v) { w.present_double(7u32, v) }
+    if m.image_bottom_padding is .Some(v) { w.present_double(8u32, v) }
+    if m.image_trailing_padding is .Some(v) { w.present_double(9u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseLatexMetadata_AIRichResponseLatexExpression.decode(data: [u8]) -> AIRichResponseLatexMetadata_AIRichResponseLatexExpression fails { proto.Error } {
+    let out = AIRichResponseLatexMetadata_AIRichResponseLatexExpression {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.latex_expression = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Fixed64 => out.width = .Some(r.double(data, f)?),
+            4u32 if f.wire() is .Fixed64 => out.height = .Some(r.double(data, f)?),
+            5u32 if f.wire() is .Fixed64 => out.font_height = .Some(r.double(data, f)?),
+            6u32 if f.wire() is .Fixed64 => out.image_top_padding = .Some(r.double(data, f)?),
+            7u32 if f.wire() is .Fixed64 => out.image_leading_padding = .Some(r.double(data, f)?),
+            8u32 if f.wire() is .Fixed64 => out.image_bottom_padding = .Some(r.double(data, f)?),
+            9u32 if f.wire() is .Fixed64 => out.image_trailing_padding = .Some(r.double(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct AIRichResponseMapMetadata {
+    pub center_latitude: Option<f64> = .None
+    pub center_longitude: Option<f64> = .None
+    pub latitude_delta: Option<f64> = .None
+    pub longitude_delta: Option<f64> = .None
+    pub annotations: Vec<AIRichResponseMapMetadata_AIRichResponseMapAnnotation> = []
+    pub show_info_list: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseMapMetadata.encode(m: AIRichResponseMapMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.center_latitude is .Some(v) { w.present_double(1u32, v) }
+    if m.center_longitude is .Some(v) { w.present_double(2u32, v) }
+    if m.latitude_delta is .Some(v) { w.present_double(3u32, v) }
+    if m.longitude_delta is .Some(v) { w.present_double(4u32, v) }
+    for sub in m.annotations {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.show_info_list is .Some(v) { w.present_bool(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseMapMetadata.decode(data: [u8]) -> AIRichResponseMapMetadata fails { proto.Error } {
+    let out = AIRichResponseMapMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Fixed64 => out.center_latitude = .Some(r.double(data, f)?),
+            2u32 if f.wire() is .Fixed64 => out.center_longitude = .Some(r.double(data, f)?),
+            3u32 if f.wire() is .Fixed64 => out.latitude_delta = .Some(r.double(data, f)?),
+            4u32 if f.wire() is .Fixed64 => out.longitude_delta = .Some(r.double(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.annotations.push(AIRichResponseMapMetadata_AIRichResponseMapAnnotation.decode(f.payload(data))?),
+            6u32 if f.wire() is .Varint => out.show_info_list = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct AIRichResponseMapMetadata_AIRichResponseMapAnnotation {
+    pub annotation_number: Option<u32> = .None
+    pub latitude: Option<f64> = .None
+    pub longitude: Option<f64> = .None
+    pub title: Option<str> = .None
+    pub body: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseMapMetadata_AIRichResponseMapAnnotation.encode(m: AIRichResponseMapMetadata_AIRichResponseMapAnnotation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.annotation_number is .Some(v) { w.present_uint32(1u32, v) }
+    if m.latitude is .Some(v) { w.present_double(2u32, v) }
+    if m.longitude is .Some(v) { w.present_double(3u32, v) }
+    if m.title is .Some(v) { w.present_string(4u32, v) }
+    if m.body is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseMapMetadata_AIRichResponseMapAnnotation.decode(data: [u8]) -> AIRichResponseMapMetadata_AIRichResponseMapAnnotation fails { proto.Error } {
+    let out = AIRichResponseMapMetadata_AIRichResponseMapAnnotation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.annotation_number = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Fixed64 => out.latitude = .Some(r.double(data, f)?),
+            3u32 if f.wire() is .Fixed64 => out.longitude = .Some(r.double(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.body = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct AIRichResponseSubMessage {
+    pub message_type: Option<i32> = .None
+    pub grid_image_metadata: Option<AIRichResponseGridImageMetadata> = .None
+    pub message_text: Option<str> = .None
+    pub image_metadata: Option<AIRichResponseInlineImageMetadata> = .None
+    pub code_metadata: Option<AIRichResponseCodeMetadata> = .None
+    pub table_metadata: Option<AIRichResponseTableMetadata> = .None
+    pub dynamic_metadata: Option<AIRichResponseDynamicMetadata> = .None
+    pub latex_metadata: Option<AIRichResponseLatexMetadata> = .None
+    pub map_metadata: Option<AIRichResponseMapMetadata> = .None
+    pub content_items_metadata: Option<AIRichResponseContentItemsMetadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIRichResponseSubMessage.encode(m: AIRichResponseSubMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.grid_image_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.message_text is .Some(v) { w.present_string(3u32, v) }
+    if m.image_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.code_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.table_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.dynamic_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.latex_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.map_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.content_items_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIRichResponseSubMessage.decode(data: [u8]) -> AIRichResponseSubMessage fails { proto.Error } {
+    let out = AIRichResponseSubMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.message_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.grid_image_metadata = .Some(AIRichResponseGridImageMetadata.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.message_text = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.image_metadata = .Some(AIRichResponseInlineImageMetadata.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.code_metadata = .Some(AIRichResponseCodeMetadata.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.table_metadata = .Some(AIRichResponseTableMetadata.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.dynamic_metadata = .Some(AIRichResponseDynamicMetadata.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.latex_metadata = .Some(AIRichResponseLatexMetadata.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.map_metadata = .Some(AIRichResponseMapMetadata.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.content_items_metadata = .Some(AIRichResponseContentItemsMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

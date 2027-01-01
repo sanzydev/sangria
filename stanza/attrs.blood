@@ -1,0 +1,196 @@
+namespace sangria.stanza
+
+@derive(Eq, Show)
+pub struct AttrParser {
+    pub attrs: Vec<Attr> = []
+    pub errors: Vec<str> = []
+}
+
+pub fn AttrParser.new(attrs: Vec<Attr>) -> AttrParser {
+    AttrParser { attrs: attrs.clone(), errors: [] }
+}
+
+pub fn AttrParser.is_ok(p: AttrParser) -> bool {
+    p.errors.len() == 0u64
+}
+
+pub fn AttrParser.error_summary(p: AttrParser) -> str {
+    let out = ""
+    for i in 0u64..p.errors.len() {
+        if i > 0u64 { out = "${out}; " }
+        out = "${out}${p.errors[i]}"
+    }
+    out
+}
+
+priv fn AttrParser.find_attr(p: AttrParser, key: str) -> Option<AttrValue> {
+    for a in p.attrs {
+        if a.key == key {
+            return .Some(a.value.clone())
+        }
+    }
+    .None
+}
+
+pub fn AttrParser.optional_jid(mut p: AttrParser, key: str) -> Option<sangria.model.Jid> {
+    match p.find_attr(key) {
+        .Some(.Jid(j)) => .Some(j),
+        .Some(_) => {
+            p.errors.push("expected jid attribute '${key}'")
+            .None
+        },
+        .None => .None,
+    }
+}
+
+pub fn AttrParser.optional_jid_or_empty(mut p: AttrParser, key: str) -> sangria.model.Jid {
+    match p.optional_jid(key) {
+        .Some(j) => j,
+        .None => sangria.model.Jid.empty(),
+    }
+}
+
+pub fn AttrParser.jid(mut p: AttrParser, key: str) -> sangria.model.Jid {
+    match p.find_attr(key) {
+        .Some(.Jid(j)) => j,
+        .Some(_) => {
+            p.errors.push("expected jid attribute '${key}'")
+            sangria.model.Jid.empty()
+        },
+        .None => {
+            p.errors.push("missing required jid attribute '${key}'")
+            sangria.model.Jid.empty()
+        },
+    }
+}
+
+pub fn AttrParser.optional_string(mut p: AttrParser, key: str) -> str {
+    match p.find_attr(key) {
+        .Some(.Text(s)) => s,
+        .Some(_) => {
+            p.errors.push("expected string attribute '${key}'")
+            ""
+        },
+        .None => "",
+    }
+}
+
+pub fn AttrParser.string(mut p: AttrParser, key: str) -> str {
+    match p.find_attr(key) {
+        .Some(.Text(s)) => s,
+        .Some(_) => {
+            p.errors.push("expected string attribute '${key}'")
+            ""
+        },
+        .None => {
+            p.errors.push("missing required attribute '${key}'")
+            ""
+        },
+    }
+}
+
+priv fn AttrParser.read_i64(mut p: AttrParser, key: str, required: bool) -> Option<i64> {
+    match p.find_attr(key) {
+        .Some(.Int(v)) => .Some(v),
+        .Some(.Uint(v)) => .Some(v.to_i64()),
+        .Some(.Text(s)) => try {
+            .Some(std.num.parse_i64(s)?)
+        } catch {
+            _ => {
+                p.errors.push("invalid int attribute '${key}'")
+                .None
+            },
+        },
+        .Some(_) => {
+            p.errors.push("expected int attribute '${key}'")
+            .None
+        },
+        .None => {
+            if required { p.errors.push("missing required attribute '${key}'") }
+            .None
+        },
+    }
+}
+
+priv fn AttrParser.read_u64(mut p: AttrParser, key: str, required: bool) -> Option<u64> {
+    match p.find_attr(key) {
+        .Some(.Uint(v)) => .Some(v),
+        .Some(.Int(v)) if v >= 0i64 => .Some(v.to_u64()),
+        .Some(.Text(s)) => try {
+            .Some(std.num.parse_u64(s)?)
+        } catch {
+            _ => {
+                p.errors.push("invalid uint attribute '${key}'")
+                .None
+            },
+        },
+        .Some(_) => {
+            p.errors.push("expected uint attribute '${key}'")
+            .None
+        },
+        .None => {
+            if required { p.errors.push("missing required attribute '${key}'") }
+            .None
+        },
+    }
+}
+
+priv fn AttrParser.read_bool(mut p: AttrParser, key: str, required: bool) -> Option<bool> {
+    match p.find_attr(key) {
+        .Some(.Bool(b)) => .Some(b),
+        .Some(.Text(s)) => {
+            if s == "true" || s == "1" { return .Some(true) }
+            if s == "false" || s == "0" { return .Some(false) }
+            p.errors.push("invalid bool attribute '${key}'")
+            .None
+        },
+        .Some(_) => {
+            p.errors.push("expected bool attribute '${key}'")
+            .None
+        },
+        .None => {
+            if required { p.errors.push("missing required attribute '${key}'") }
+            .None
+        },
+    }
+}
+
+pub fn AttrParser.optional_int(mut p: AttrParser, key: str) -> i64 {
+    p.read_i64(key, false) ?? 0i64
+}
+
+pub fn AttrParser.int64(mut p: AttrParser, key: str) -> i64 {
+    p.read_i64(key, true) ?? 0i64
+}
+
+pub fn AttrParser.uint64(mut p: AttrParser, key: str) -> u64 {
+    p.read_u64(key, true) ?? 0u64
+}
+
+pub fn AttrParser.optional_uint64(mut p: AttrParser, key: str) -> u64 {
+    p.read_u64(key, false) ?? 0u64
+}
+
+pub fn AttrParser.optional_bool(mut p: AttrParser, key: str) -> bool {
+    p.read_bool(key, false) ?? false
+}
+
+pub fn AttrParser.bool(mut p: AttrParser, key: str) -> bool {
+    p.read_bool(key, true) ?? false
+}
+
+pub fn AttrParser.optional_unix_time(mut p: AttrParser, key: str) -> i64 {
+    p.read_i64(key, false) ?? 0i64
+}
+
+pub fn AttrParser.unix_time(mut p: AttrParser, key: str) -> i64 {
+    p.read_i64(key, true) ?? 0i64
+}
+
+pub fn AttrParser.optional_unix_milli(mut p: AttrParser, key: str) -> i64 {
+    p.read_i64(key, false) ?? 0i64
+}
+
+pub fn AttrParser.unix_milli(mut p: AttrParser, key: str) -> i64 {
+    p.read_i64(key, true) ?? 0i64
+}

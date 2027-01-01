@@ -1,0 +1,142 @@
+namespace sangria.client
+
+@derive(Eq, Show)
+pub struct ReportingField {
+    pub field_number: u32
+    pub is_message: bool = false
+    pub subfields: Vec<ReportingField> = []
+}
+
+@derive(Eq, Show)
+struct ReportingChunk {
+    num: u32
+    bytes: Vec<u8>
+}
+
+priv fn read_varint_advance(data: [u8], start: u64) -> Option<(u64, u64)> {
+    let val: u64 = 0u64
+    let shift: u64 = 0u64
+    let i = start
+    while i < data.len && shift < 64u64 {
+        let b = data[i]
+        val = val | ((b & 0x7fu8).to_u64() << shift)
+        i = i + 1u64
+        if (b & 0x80u8) == 0u8 {
+            return .Some((val, i))
+        }
+        shift = shift + 7u64
+    }
+    .None
+}
+
+priv fn write_varint_into(mut out: Vec<u8>, value: u64) {
+    let v = value
+    while v >= 0x80u64 {
+        out.push(((v & 0x7fu64) | 0x80u64).to_u8())
+        v = v >> 7u64
+    }
+    out.push(v.to_u8())
+}
+
+priv fn find_reporting_field(config: [ReportingField], num: u32) -> Option<view ReportingField> {
+    for cfg in config {
+        if cfg.field_number == num {
+            return .Some(cfg)
+        }
+    }
+    .None
+}
+
+pub fn extract_reporting_content(data: [u8], config: [ReportingField]) -> Vec<u8> {
+    let chunks: Vec<ReportingChunk> = []
+    let i: u64 = 0u64
+    while i < data.len {
+        let field_start = i
+        let .Some((tag, after_tag)) = read_varint_advance(data, i) else { break }
+        let field_num = (tag >> 3u64).to_u32()
+        let wire_type = tag & 7u64
+        i = after_tag
+        let cfg_opt = find_reporting_field(config, field_num)
+        match wire_type {
+            0u64 => {
+                let .Some((_, next_i)) = read_varint_advance(data, i) else { break }
+                i = next_i
+                if cfg_opt is .Some(_) {
+                    chunks.push(ReportingChunk { num: field_num, bytes: data[field_start..i].to_vec() })
+                }
+            },
+            1u64 => {
+                if i + 8u64 > data.len { return [] }
+                i = i + 8u64
+                if cfg_opt is .Some(_) {
+                    chunks.push(ReportingChunk { num: field_num, bytes: data[field_start..i].to_vec() })
+                }
+            },
+            2u64 => {
+                let .Some((len, val_start)) = read_varint_advance(data, i) else { break }
+                if val_start + len > data.len { return [] }
+                let val_end = val_start + len
+                if cfg_opt is .Some(cfg) {
+                    if cfg.is_message || cfg.subfields.len() > 0u64 {
+                        let sub = extract_reporting_content(data[val_start..val_end], cfg.subfields.view_of())
+                        if sub.len() > 0u64 {
+                            let buf: Vec<u8> = []
+                            write_varint_into(mut buf, tag)
+                            write_varint_into(mut buf, sub.len())
+                            buf.push_bytes(sub.view_of())
+                            chunks.push(ReportingChunk { num: field_num, bytes: buf })
+                        }
+                    } else {
+                        chunks.push(ReportingChunk { num: field_num, bytes: data[field_start..val_end].to_vec() })
+                    }
+                }
+                i = val_end
+            },
+            5u64 => {
+                if i + 4u64 > data.len { return [] }
+                i = i + 4u64
+                if cfg_opt is .Some(_) {
+                    chunks.push(ReportingChunk { num: field_num, bytes: data[field_start..i].to_vec() })
+                }
+            },
+            _ => return [],
+        }
+    }
+    for a in 0u64..chunks.len() {
+        for b in (a + 1u64)..chunks.len() {
+            if chunks[b].num < chunks[a].num {
+                let tmp = chunks[a].clone()
+                chunks[a] = chunks[b].clone()
+                chunks[b] = tmp
+            }
+        }
+    }
+    let out: Vec<u8> = []
+    for c in chunks {
+        out.push_bytes(c.bytes.view_of())
+    }
+    out
+}
+
+pub fn build_reporting_token_node(
+    msg_protobuf: [u8],
+    msg_secret: [u8],
+    sender: sangria.model.Jid,
+    remote: sangria.model.Jid,
+    msg_id: str,
+    config: [ReportingField],
+) -> sangria.stanza.Node fails { MsgSecretError } {
+    let (secret, _) = derive_msg_secret_key(.ReportToken, remote, msg_id, sender, msg_secret)?
+    let content = extract_reporting_content(msg_protobuf, config)
+    let mac = sangria.crypto.hmac_sha256(secret[0u64..32u64], content.view_of())
+    sangria.stanza.Node {
+        tag: "reporting",
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "reporting_token",
+                attrs: [sangria.stanza.Attr { key: "v", value: .Text("2") }],
+                content: .Bytes(mac[0u64..16u64].to_vec()),
+            },
+        ]),
+    }
+}

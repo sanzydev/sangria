@@ -1,0 +1,55 @@
+namespace sangria.client
+
+pub const KEEPALIVE_DEADLINE_MS: u64 = 10_000u64
+pub const KEEPALIVE_INTERVAL_MIN_MS: u64 = 20_000u64
+pub const KEEPALIVE_INTERVAL_MAX_MS: u64 = 30_000u64
+pub const KEEPALIVE_MAX_FAIL_MS: u64 = 180_000u64
+
+@derive(Eq, Show)
+pub struct KeepAliveState {
+    pub last_success_ms: u64 = 0u64
+    pub error_count: u32 = 0u32
+    pub pending_id: str = ""
+}
+
+pub fn KeepAliveState.new(now_ms: u64) -> KeepAliveState {
+    KeepAliveState { last_success_ms: now_ms, error_count: 0u32, pending_id: "" }
+}
+
+pub fn next_keepalive_interval_ms(jitter_byte: u8) -> u64 {
+    let span = KEEPALIVE_INTERVAL_MAX_MS - KEEPALIVE_INTERVAL_MIN_MS
+    KEEPALIVE_INTERVAL_MIN_MS + (span * jitter_byte.to_u64()) / 255u64
+}
+
+pub fn build_keepalive_iq(mut s: KeepAliveState, req_id: str) -> sangria.stanza.Node {
+    s.pending_id = req_id.clone()
+    sangria.stanza.Node {
+        tag: "iq",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("w:p") },
+            sangria.stanza.Attr { key: "type", value: .Text("get") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+        ],
+    }
+}
+
+pub fn KeepAliveState.is_keepalive_response(s: KeepAliveState, node: sangria.stanza.Node) -> bool {
+    if node.tag != "iq" || s.pending_id.len() == 0u64 { return false }
+    if !(node.content is .Empty) { return false }
+    (node.attr_text("id") ?? "") == s.pending_id
+}
+
+pub fn KeepAliveState.record_success(mut s: KeepAliveState, now_ms: u64) -> bool {
+    let restored = s.error_count > 0u32
+    s.error_count = 0u32
+    s.last_success_ms = now_ms
+    s.pending_id = ""
+    restored
+}
+
+pub fn KeepAliveState.record_timeout(mut s: KeepAliveState, now_ms: u64) -> bool {
+    s.error_count = s.error_count + 1u32
+    s.pending_id = ""
+    now_ms >= s.last_success_ms && (now_ms - s.last_success_ms) > KEEPALIVE_MAX_FAIL_MS
+}

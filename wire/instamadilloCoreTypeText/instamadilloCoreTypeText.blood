@@ -1,0 +1,210 @@
+namespace sangria.wire.instamadilloCoreTypeText
+
+@derive(Eq, Show, Copy)
+pub enum Text_FormatStyle {
+    TEXT_FORMAT_STYLE_UNSPECIFIED,
+    TEXT_FORMAT_STYLE_BOLD,
+    TEXT_FORMAT_STYLE_ITALIC,
+    TEXT_FORMAT_STYLE_STRIKETHROUGH,
+    TEXT_FORMAT_STYLE_UNDERLINE,
+    TEXT_FORMAT_STYLE_INVALID,
+}
+
+pub fn Text_FormatStyle.to_i32(v: Text_FormatStyle) -> i32 {
+    match v {
+        .TEXT_FORMAT_STYLE_UNSPECIFIED => 0i32,
+        .TEXT_FORMAT_STYLE_BOLD => 1i32,
+        .TEXT_FORMAT_STYLE_ITALIC => 2i32,
+        .TEXT_FORMAT_STYLE_STRIKETHROUGH => 3i32,
+        .TEXT_FORMAT_STYLE_UNDERLINE => 4i32,
+        .TEXT_FORMAT_STYLE_INVALID => 5i32,
+    }
+}
+
+pub fn Text_FormatStyle.from_i32(v: i32) -> Option<Text_FormatStyle> {
+    match v {
+        0i32 => .Some(.TEXT_FORMAT_STYLE_UNSPECIFIED),
+        1i32 => .Some(.TEXT_FORMAT_STYLE_BOLD),
+        2i32 => .Some(.TEXT_FORMAT_STYLE_ITALIC),
+        3i32 => .Some(.TEXT_FORMAT_STYLE_STRIKETHROUGH),
+        4i32 => .Some(.TEXT_FORMAT_STYLE_UNDERLINE),
+        5i32 => .Some(.TEXT_FORMAT_STYLE_INVALID),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct Text {
+    pub text: Option<str> = .None
+    pub is_suggested_reply: Option<bool> = .None
+    pub postback_payload: Option<str> = .None
+    pub power_up_data: Option<PowerUpsData> = .None
+    pub commands: Vec<CommandRangeData> = []
+    pub animated_emoji_character_ranges: Vec<AnimatedEmojiCharacterRange> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Text.encode(m: Text) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    if m.is_suggested_reply is .Some(v) { w.present_bool(2u32, v) }
+    if m.postback_payload is .Some(v) { w.present_string(3u32, v) }
+    if m.power_up_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    for sub in m.commands {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    for sub in m.animated_emoji_character_ranges {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Text.decode(data: [u8]) -> Text fails { proto.Error } {
+    let out = Text {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.is_suggested_reply = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.postback_payload = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.power_up_data = .Some(PowerUpsData.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.commands.push(CommandRangeData.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.animated_emoji_character_ranges.push(AnimatedEmojiCharacterRange.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PowerUpsData {
+    pub style: Option<i32> = .None
+    pub media_attachment: Option<sangria.wire.instamadilloCoreTypeMedia.CommonMediaTransport> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PowerUpsData.encode(m: PowerUpsData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.style is .Some(v) { w.present_int32(1u32, v) }
+    if m.media_attachment is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PowerUpsData.decode(data: [u8]) -> PowerUpsData fails { proto.Error } {
+    let out = PowerUpsData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.style = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.media_attachment = .Some(sangria.wire.instamadilloCoreTypeMedia.CommonMediaTransport.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CommandRangeData {
+    pub offset: Option<i32> = .None
+    pub length: Option<i32> = .None
+    pub type_val: Option<i32> = .None
+    pub fbid: Option<str> = .None
+    pub user_or_thread_fbid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CommandRangeData.encode(m: CommandRangeData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.offset is .Some(v) { w.present_int32(1u32, v) }
+    if m.length is .Some(v) { w.present_int32(2u32, v) }
+    if m.type_val is .Some(v) { w.present_int32(3u32, v) }
+    if m.fbid is .Some(v) { w.present_string(4u32, v) }
+    if m.user_or_thread_fbid is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CommandRangeData.decode(data: [u8]) -> CommandRangeData fails { proto.Error } {
+    let out = CommandRangeData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.offset = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .Varint => out.length = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.type_val = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.fbid = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.user_or_thread_fbid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct FormattedText {
+    pub offset: Option<i32> = .None
+    pub length: Option<i32> = .None
+    pub style: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn FormattedText.encode(m: FormattedText) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.offset is .Some(v) { w.present_int32(1u32, v) }
+    if m.length is .Some(v) { w.present_int32(2u32, v) }
+    if m.style is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn FormattedText.decode(data: [u8]) -> FormattedText fails { proto.Error } {
+    let out = FormattedText {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.offset = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .Varint => out.length = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.style = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AnimatedEmojiCharacterRange {
+    pub offset: Option<i32> = .None
+    pub length: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AnimatedEmojiCharacterRange.encode(m: AnimatedEmojiCharacterRange) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.offset is .Some(v) { w.present_int32(1u32, v) }
+    if m.length is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AnimatedEmojiCharacterRange.decode(data: [u8]) -> AnimatedEmojiCharacterRange fails { proto.Error } {
+    let out = AnimatedEmojiCharacterRange {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.offset = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .Varint => out.length = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

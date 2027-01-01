@@ -1,0 +1,87 @@
+namespace sangria.tests
+
+test "appstate processor encode decode roundtrip" {
+    let store = sangria.vault.MemoryStore.new()
+    let key_id: [u8; 6] = [1u8, 2u8, 3u8, 4u8, 5u8, 6u8]
+    store.put_app_state_key(sangria.vault.AppStateSyncKeyRecord {
+        key_id: key_id[0u64..6u64].to_vec(),
+        key_data: [42u8; 32].to_vec(),
+        timestamp: 100i64,
+    })
+
+    let proc = sangria.sync.AppStateProcessor.new()
+    let target = sangria.model.Jid.new("6280000000001", "s.whatsapp.net")
+    let m1 = sangria.sync.build_pin_mutation(target.clone(), true)
+    let (patch_bytes, next_state) = proc.encode_patch(
+        store,
+        key_id[0u64..6u64],
+        sangria.sync.HashState.initial(),
+        sangria.sync.PATCH_REGULAR_LOW,
+        [m1],
+        [[7u8; 16]],
+    )?
+    assert(next_state.version == 1u64)
+
+    let patch = sangria.sync.SyncdPatch.decode(patch_bytes.view_of())?
+    let list = sangria.sync.PatchList {
+        name: sangria.sync.PATCH_REGULAR_LOW,
+        has_more_patches: false,
+        patches: [patch],
+    }
+    assert(proc.collect_missing_key_ids(store, list.clone()).len() == 0u64)
+
+    let (decoded, final_state) = proc.decode_patches(
+        mut store,
+        list,
+        sangria.sync.HashState.initial(),
+        true,
+    )?
+    assert(final_state == next_state)
+    assert(decoded.len() == 1u64)
+    assert(decoded[0].patch_version == 1u64)
+    assert(store.get_app_state_version(sangria.sync.PATCH_REGULAR_LOW) is .Some(_))
+
+    let missing_list = sangria.sync.PatchList {
+        name: sangria.sync.PATCH_REGULAR_LOW,
+        patches: [sangria.sync.SyncdPatch { key_id: .Some([9u8, 9u8].to_vec()) }],
+    }
+    assert(proc.collect_missing_key_ids(store, missing_list).len() == 1u64)
+}
+
+test "appstate patch node output and indexes" {
+    assert(sangria.sync.ALL_PATCH_NAMES.len == 5u64)
+    let out = sangria.sync.PatchOutput {}
+    out.add_mac("regular", 1u64, [1u8, 2u8].to_vec(), [3u8, 4u8].to_vec())
+    assert(out.added_macs.len() == 1u64)
+    out.remove_mac([1u8, 2u8].to_vec())
+    assert(out.added_macs.len() == 0u64)
+    assert(out.removed_macs.len() == 1u64)
+
+    let raw_patch = sangria.sync.SyncdPatch { version: .Some(2u64) }.encode()
+    let col = sangria.stanza.Node {
+        tag: "collection",
+        attrs: [
+            sangria.stanza.Attr { key: "name", value: .Text("regular_low") },
+            sangria.stanza.Attr { key: "has_more_patches", value: .Text("true") },
+        ],
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "patches",
+                content: .Children([
+                    sangria.stanza.Node { tag: "patch", content: .Bytes(raw_patch) },
+                ]),
+            },
+        ]),
+    }
+    let pl = sangria.sync.parse_patch_list_node(col)?
+    assert(pl.name == "regular_low")
+    assert(pl.has_more_patches)
+    assert(pl.patches.len() == 1u64)
+    assert(pl.patches[0].version == .Some(2u64))
+
+    let j = sangria.model.Jid.new("6280000000002", "s.whatsapp.net")
+    let star = sangria.sync.build_star_mutation(j.clone(), j.clone(), "MSG1", true, true)
+    assert(star.index.len() == 5u64 && star.index[0] == "star")
+    let del = sangria.sync.build_delete_chat_mutation(j, true)
+    assert(del.index[0] == "deleteChat" && del.index[2] == "1")
+}

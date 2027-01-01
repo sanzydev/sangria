@@ -1,0 +1,210 @@
+namespace sangria.wire.waCert
+
+@derive(Eq, Show, Copy)
+pub enum CertChain_NoiseCertificate_Details_CertificateProfile {
+    CERTIFICATE_PROFILE_UNSPECIFIED,
+    XED25519_X25519,
+    P_384_X25519_ML_KEM_512,
+    RSA_3072_X25519_ML_KEM_512,
+    XED25519_ML_DSA_44_X25519_ML_KEM_512,
+    XED25519_ML_DSA_65_X25519_ML_KEM_512,
+    XED25519_X25519_ML_KEM_512,
+}
+
+pub fn CertChain_NoiseCertificate_Details_CertificateProfile.to_i32(v: CertChain_NoiseCertificate_Details_CertificateProfile) -> i32 {
+    match v {
+        .CERTIFICATE_PROFILE_UNSPECIFIED => 0i32,
+        .XED25519_X25519 => 1i32,
+        .P_384_X25519_ML_KEM_512 => 2i32,
+        .RSA_3072_X25519_ML_KEM_512 => 3i32,
+        .XED25519_ML_DSA_44_X25519_ML_KEM_512 => 4i32,
+        .XED25519_ML_DSA_65_X25519_ML_KEM_512 => 5i32,
+        .XED25519_X25519_ML_KEM_512 => 6i32,
+    }
+}
+
+pub fn CertChain_NoiseCertificate_Details_CertificateProfile.from_i32(v: i32) -> Option<CertChain_NoiseCertificate_Details_CertificateProfile> {
+    match v {
+        0i32 => .Some(.CERTIFICATE_PROFILE_UNSPECIFIED),
+        1i32 => .Some(.XED25519_X25519),
+        2i32 => .Some(.P_384_X25519_ML_KEM_512),
+        3i32 => .Some(.RSA_3072_X25519_ML_KEM_512),
+        4i32 => .Some(.XED25519_ML_DSA_44_X25519_ML_KEM_512),
+        5i32 => .Some(.XED25519_ML_DSA_65_X25519_ML_KEM_512),
+        6i32 => .Some(.XED25519_X25519_ML_KEM_512),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct CertChain {
+    pub leaf: Option<CertChain_NoiseCertificate> = .None
+    pub intermediate: Option<CertChain_NoiseCertificate> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CertChain.encode(m: CertChain) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.leaf is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.intermediate is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CertChain.decode(data: [u8]) -> CertChain fails { proto.Error } {
+    let out = CertChain {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.leaf = .Some(CertChain_NoiseCertificate.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.intermediate = .Some(CertChain_NoiseCertificate.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CertChain_NoiseCertificate {
+    pub details: Option<Vec<u8>> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub alt_signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CertChain_NoiseCertificate.encode(m: CertChain_NoiseCertificate) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.signature is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.alt_signature is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CertChain_NoiseCertificate.decode(data: [u8]) -> CertChain_NoiseCertificate fails { proto.Error } {
+    let out = CertChain_NoiseCertificate {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.alt_signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CertChain_NoiseCertificate_Details {
+    pub serial: Option<u32> = .None
+    pub issuer_serial: Option<u32> = .None
+    pub key: Option<Vec<u8>> = .None
+    pub not_before: Option<u64> = .None
+    pub not_after: Option<u64> = .None
+    pub alt_key: Option<Vec<u8>> = .None
+    pub certificate_profile: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CertChain_NoiseCertificate_Details.encode(m: CertChain_NoiseCertificate_Details) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.serial is .Some(v) { w.present_uint32(1u32, v) }
+    if m.issuer_serial is .Some(v) { w.present_uint32(2u32, v) }
+    if m.key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.not_before is .Some(v) { w.present_uint64(4u32, v) }
+    if m.not_after is .Some(v) { w.present_uint64(5u32, v) }
+    if m.alt_key is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.certificate_profile is .Some(v) { w.present_enum_i32(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CertChain_NoiseCertificate_Details.decode(data: [u8]) -> CertChain_NoiseCertificate_Details fails { proto.Error } {
+    let out = CertChain_NoiseCertificate_Details {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.serial = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.issuer_serial = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.not_before = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.not_after = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.alt_key = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .Varint => out.certificate_profile = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NoiseCertificate {
+    pub details: Option<Vec<u8>> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NoiseCertificate.encode(m: NoiseCertificate) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.signature is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NoiseCertificate.decode(data: [u8]) -> NoiseCertificate fails { proto.Error } {
+    let out = NoiseCertificate {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NoiseCertificate_Details {
+    pub serial: Option<u32> = .None
+    pub issuer: Option<str> = .None
+    pub expires: Option<u64> = .None
+    pub subject: Option<str> = .None
+    pub key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NoiseCertificate_Details.encode(m: NoiseCertificate_Details) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.serial is .Some(v) { w.present_uint32(1u32, v) }
+    if m.issuer is .Some(v) { w.present_string(2u32, v) }
+    if m.expires is .Some(v) { w.present_uint64(3u32, v) }
+    if m.subject is .Some(v) { w.present_string(4u32, v) }
+    if m.key is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NoiseCertificate_Details.decode(data: [u8]) -> NoiseCertificate_Details fails { proto.Error } {
+    let out = NoiseCertificate_Details {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.serial = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.issuer = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.expires = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.subject = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

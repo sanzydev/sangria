@@ -1,0 +1,77 @@
+namespace sangria.tests
+
+test "proto generated packages roundtrip core messages" {
+    let ver = sangria.wire.waWa6.ClientPayload_UserAgent_AppVersion {
+        primary: .Some(2u32),
+        secondary: .Some(3000u32),
+        tertiary: .Some(1060380832u32),
+    }
+    let ua = sangria.wire.waWa6.ClientPayload_UserAgent {
+        platform: .Some(sangria.wire.waWa6.ClientPayload_UserAgent_Platform.to_i32(.WEB)),
+        app_version: .Some(ver),
+        mcc: .Some("000"),
+        mnc: .Some("000"),
+    }
+    let cp = sangria.wire.waWa6.ClientPayload {
+        username: .Some(6280000000000u64),
+        passive: .Some(true),
+        user_agent: .Some(ua),
+        device: .Some(12u32),
+    }
+    let cp_bytes = cp.encode()
+    let cp_dec = sangria.wire.waWa6.ClientPayload.decode(cp_bytes.view_of())?
+    assert(cp_dec.username == .Some(6280000000000u64))
+    assert(cp_dec.device == .Some(12u32))
+    assert(cp_dec.passive == .Some(true))
+
+    let msg = sangria.wire.waE2E.Message {
+        conversation: .Some("hello sangria"),
+    }
+    let msg_bytes = msg.encode()
+    let msg_dec = sangria.wire.waE2E.Message.decode(msg_bytes.view_of())?
+    assert(msg_dec.conversation == .Some("hello sangria"))
+
+    let ri = sangria.wire.waRoutingInfo.RoutingInfo {
+        region_id: [1i32, 2i32, 3i32].to_vec(),
+        cluster_id: [7i32].to_vec(),
+        task_id: .Some(9i32),
+    }
+    let ri_bytes = ri.encode()
+    let ri_dec = sangria.wire.waRoutingInfo.RoutingInfo.decode(ri_bytes.view_of())?
+    assert(ri_dec.region_id == [1i32, 2i32, 3i32].to_vec())
+    assert(ri_dec.cluster_id == [7i32].to_vec())
+    assert(ri_dec.task_id == .Some(9i32))
+}
+
+test "proto generated armadilloutil wrap and unwrap" {
+    let sp = sangria.wire.armadilloutil.wrap_subprotocol_payload([4u8, 5u8, 6u8].to_vec(), 2i32)
+    let raw = sangria.wire.armadilloutil.unwrap_subprotocol_payload(sp.clone(), 2i32)?
+    assert(raw == [4u8, 5u8, 6u8].to_vec())
+    let bad = try {
+        let _ = sangria.wire.armadilloutil.unwrap_subprotocol_payload(sp, 9i32)?
+        false
+    } catch {
+        sangria.wire.armadilloutil.SubProtocolError.UnsupportedVersion => true,
+        _ => false,
+    }
+    assert(bad)
+}
+
+test "proto generated sync action and history enums" {
+    let hs = sangria.wire.waHistorySync.HistorySync {
+        sync_type: .Some(sangria.wire.waHistorySync.HistorySync_HistorySyncType.to_i32(.INITIAL_BOOTSTRAP)),
+        chunk_order: .Some(1u32),
+        progress: .Some(100u32),
+    }
+    let hs_dec = sangria.wire.waHistorySync.HistorySync.decode(hs.encode().view_of())?
+    assert(hs_dec.sync_type == .Some(0i32))
+    assert(hs_dec.progress == .Some(100u32))
+
+    let mute = sangria.wire.waSyncAction.MuteAction {
+        muted: .Some(true),
+        mute_end_timestamp: .Some(99999i64),
+    }
+    let mute_dec = sangria.wire.waSyncAction.MuteAction.decode(mute.encode().view_of())?
+    assert(mute_dec.muted == .Some(true))
+    assert(mute_dec.mute_end_timestamp == .Some(99999i64))
+}

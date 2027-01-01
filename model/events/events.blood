@@ -1,0 +1,325 @@
+namespace sangria.model.events
+
+@derive(Eq, Show, Copy)
+pub enum TempBanCode {
+    SentToTooManyPeople,
+    BlockedByUsers,
+    CreatedTooManyGroups,
+    SentTooManySameMessage,
+    BroadcastList,
+    Other { code: i32 },
+}
+
+pub fn TempBanCode.code_number(c: TempBanCode) -> i32 {
+    match c {
+        .SentToTooManyPeople => 101i32,
+        .BlockedByUsers => 102i32,
+        .CreatedTooManyGroups => 103i32,
+        .SentTooManySameMessage => 104i32,
+        .BroadcastList => 106i32,
+        .Other { code } => code,
+    }
+}
+
+pub fn TempBanCode.describe(c: TempBanCode) -> str {
+    let text = match c {
+        .SentToTooManyPeople => "sent too many messages to unknown recipients",
+        .BlockedByUsers => "too many users blocked this account",
+        .CreatedTooManyGroups => "created too many groups with unknown recipients",
+        .SentTooManySameMessage => "sent the same message to too many recipients",
+        .BroadcastList => "sent too many messages to a broadcast list",
+        .Other { code: _ } => "possible terms violation",
+    }
+    "${c.code_number()}: ${text}"
+}
+
+@derive(Eq, Show, Copy)
+pub enum DisconnectCode {
+    Generic,
+    LoggedOut,
+    TempBanned,
+    MainDeviceGone,
+    ClientOutdated,
+    UnknownLogout,
+    BadUserAgent,
+    AuthTokenExpired,
+    AuthTokenInvalid,
+    NotFound,
+    ClientUnknown,
+    InternalServerError,
+    Experimental,
+    ServiceUnavailable,
+    Other { code: i32 },
+}
+
+pub fn DisconnectCode.code_number(c: DisconnectCode) -> i32 {
+    match c {
+        .Generic => 400i32,
+        .LoggedOut => 401i32,
+        .TempBanned => 402i32,
+        .MainDeviceGone => 403i32,
+        .ClientOutdated => 405i32,
+        .UnknownLogout => 406i32,
+        .BadUserAgent => 409i32,
+        .AuthTokenExpired => 413i32,
+        .AuthTokenInvalid => 414i32,
+        .NotFound => 415i32,
+        .ClientUnknown => 418i32,
+        .InternalServerError => 500i32,
+        .Experimental => 501i32,
+        .ServiceUnavailable => 503i32,
+        .Other { code } => code,
+    }
+}
+
+pub fn DisconnectCode.is_logged_out(c: DisconnectCode) -> bool {
+    match c {
+        .LoggedOut | .MainDeviceGone | .UnknownLogout => true,
+        _ => false,
+    }
+}
+
+pub fn DisconnectCode.describe(c: DisconnectCode) -> str {
+    let text = match c {
+        .LoggedOut => "logged out from another device",
+        .TempBanned => "account temporarily banned",
+        .MainDeviceGone => "primary device was logged out",
+        .UnknownLogout => "logged out for unknown reason",
+        .ClientOutdated => "client is out of date",
+        .BadUserAgent => "client user agent was rejected",
+        .AuthTokenExpired => "auth token has expired",
+        .AuthTokenInvalid => "auth token is invalid",
+        _ => "unknown error",
+    }
+    "${c.code_number()}: ${text}"
+}
+
+@derive(Eq, Show, Copy)
+pub enum DecryptFailPolicy {
+    Show,
+    Hide,
+}
+
+pub fn DecryptFailPolicy.wire_name(p: DecryptFailPolicy) -> str {
+    match p {
+        .Show => "",
+        .Hide => "hide",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum UnavailableReason {
+    Unknown,
+    ViewOnce,
+    SenderDrop,
+}
+
+pub fn UnavailableReason.wire_name(r: UnavailableReason) -> str {
+    match r {
+        .Unknown => "",
+        .ViewOnce => "view_once",
+        .SenderDrop => "sender_drop",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BlocklistAction {
+    Delta,
+    Modify,
+}
+
+pub fn BlocklistAction.wire_name(a: BlocklistAction) -> str {
+    match a {
+        .Delta => "",
+        .Modify => "modify",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BlocklistChangeAction {
+    Block,
+    Unblock,
+}
+
+pub fn BlocklistChangeAction.wire_name(a: BlocklistChangeAction) -> str {
+    match a {
+        .Block => "block",
+        .Unblock => "unblock",
+    }
+}
+
+@derive(Eq, Show)
+pub struct BlocklistChange {
+    pub jid: sangria.model.Jid
+    pub action: BlocklistChangeAction
+}
+
+@derive(Eq, Show)
+pub struct MediaRetryErrorCode {
+    pub code: i32
+}
+
+@derive(Eq, Show)
+pub struct OfflineSyncStats {
+    pub total: i32 = 0i32
+    pub app_data_changes: i32 = 0i32
+    pub messages: i32 = 0i32
+    pub notifications: i32 = 0i32
+    pub receipts: i32 = 0i32
+}
+
+@derive(Eq, Show)
+pub struct ChannelEventMeta {
+    pub timestamp: u64 = 0u64
+    pub op_name: str = ""
+}
+
+@derive(Eq, Show)
+pub struct ChannelMessageMeta {
+    pub edit_ts: u64 = 0u64
+    pub original_ts: u64 = 0u64
+}
+
+@derive(Eq, Show)
+pub struct ChannelMilestoneEvent {
+    pub meta: ChannelEventMeta = ChannelEventMeta {}
+    pub id: sangria.model.Jid
+    pub message_server_id: u64 = 0u64
+    pub milestone_type: str = ""
+    pub value: i32 = 0i32
+    pub reaction_code: str = ""
+}
+
+@derive(Eq, Show)
+pub struct ChannelLiveUpdateEvent {
+    pub jid: sangria.model.Jid
+    pub timestamp: u64 = 0u64
+    pub messages: Vec<sangria.model.ChannelMessage> = []
+}
+
+@derive(Eq, Show)
+pub struct JoinedGroupEvent {
+    pub reason: str = ""
+    pub kind: str = ""
+    pub create_key: str = ""
+    pub sender: Option<sangria.model.Jid> = .None
+    pub sender_pn: Option<sangria.model.Jid> = .None
+    pub notify: str = ""
+    pub group: sangria.model.GroupRecord
+}
+
+@derive(Eq, Show)
+pub struct GroupChangeEvent {
+    pub jid: sangria.model.Jid
+    pub notify: str = ""
+    pub sender: Option<sangria.model.Jid> = .None
+    pub sender_pn: Option<sangria.model.Jid> = .None
+    pub timestamp: u64 = 0u64
+    pub name: Option<sangria.model.GroupNameMeta> = .None
+    pub topic: Option<sangria.model.GroupTopicMeta> = .None
+    pub is_locked: Option<bool> = .None
+    pub is_announce: Option<bool> = .None
+    pub announce_version_id: str = ""
+    pub ephemeral_timer: Option<u32> = .None
+    pub is_ephemeral: Option<bool> = .None
+    pub is_join_approval_required: Option<bool> = .None
+    pub delete: Option<sangria.model.GroupDeleteMeta> = .None
+    pub link: Option<sangria.model.GroupLinkChange> = .None
+    pub unlink: Option<sangria.model.GroupLinkChange> = .None
+    pub new_invite_link: Option<str> = .None
+    pub prev_participant_version_id: str = ""
+    pub participant_version_id: str = ""
+    pub join_reason: str = ""
+    pub joined: Vec<sangria.model.Jid> = []
+    pub left: Vec<sangria.model.Jid> = []
+    pub promoted: Vec<sangria.model.Jid> = []
+    pub demoted: Vec<sangria.model.Jid> = []
+    pub suspended: bool = false
+    pub unsuspended: bool = false
+    pub unknown_changes: Vec<sangria.stanza.Node> = []
+}
+
+@derive(Eq, Show)
+pub struct PrivacyChangeEvent {
+    pub policy: sangria.model.PrivacyPolicy = sangria.model.PrivacyPolicy {}
+    pub group_add_changed: bool = false
+    pub last_seen_changed: bool = false
+    pub status_changed: bool = false
+    pub profile_changed: bool = false
+    pub read_receipts_changed: bool = false
+    pub online_changed: bool = false
+    pub call_add_changed: bool = false
+    pub messages_changed: bool = false
+    pub defense_changed: bool = false
+    pub stickers_changed: bool = false
+}
+
+@derive(Eq, Show)
+pub struct EnvelopeEvent {
+    pub info: sangria.model.EnvelopeInfo
+    pub payload: Vec<u8> = []
+    pub is_ephemeral: bool = false
+    pub is_view_once: bool = false
+    pub is_view_once_v2: bool = false
+    pub is_view_once_v2_ext: bool = false
+    pub is_document_with_caption: bool = false
+    pub is_lottie_sticker: bool = false
+    pub is_audio_sticker: bool = false
+    pub is_group_mentioned: bool = false
+    pub is_bot_forwarded: bool = false
+    pub is_bot_invoke: bool = false
+    pub is_edit: bool = false
+    pub is_spoiler: bool = false
+    pub unavailable_request_id: str = ""
+    pub retry_count: i32 = 0i32
+    pub channel_meta: Option<ChannelMessageMeta> = .None
+}
+
+@derive(Eq, Show)
+pub enum AppEvent {
+    Qr { codes: Vec<str> },
+    RotateAdvSecret { old_secret: str, new_secret: str },
+    PairSuccess { id: sangria.model.Jid, lid: sangria.model.Jid, business_name: str, platform: str },
+    PairError { id: sangria.model.Jid, lid: sangria.model.Jid, business_name: str, platform: str, reason: str },
+    PairPasskeyRequest { public_key: sangria.model.PasskeyChallenge },
+    PairPasskeyError { reason: str, continuation: bool },
+    PairPasskeyConfirmation { code: str, skip_handoff_ux: bool },
+    PairCodeRefresh { force_manual_refresh: bool },
+    QrWithoutMultidevice,
+    Connected,
+    KeepAliveTimeout { error_count: i32, last_success_ts: u64 },
+    KeepAliveRestored,
+    LoggedOut { on_connect: bool, reason: DisconnectCode },
+    StreamReplaced,
+    ManualLoginReconnect,
+    TemporaryBan { code: TempBanCode, expire_seconds: u64 },
+    ConnectFailure { reason: DisconnectCode, message: str, raw: Option<sangria.stanza.Node> },
+    ClientOutdated,
+    TokenRefreshError { reason: str },
+    StreamError { code: str, raw: Option<sangria.stanza.Node> },
+    Disconnected,
+    HistorySync { payload: Vec<u8> },
+    UndecryptableMessage { info: sangria.model.EnvelopeInfo, is_unavailable: bool, unavailable_reason: UnavailableReason, fail_policy: DecryptFailPolicy },
+    Message(EnvelopeEvent),
+    Receipt { source: sangria.model.EnvelopeSource, message_ids: Vec<str>, timestamp: u64, kind: sangria.model.ReceiptKind, message_sender: sangria.model.Jid },
+    ChatPresence { source: sangria.model.EnvelopeSource, state: sangria.model.TypingState, media: sangria.model.TypingMedia },
+    Presence { from: sangria.model.Jid, unavailable: bool, last_seen: u64 },
+    JoinedGroup(JoinedGroupEvent),
+    GroupInfo(GroupChangeEvent),
+    Picture { jid: sangria.model.Jid, author: sangria.model.Jid, timestamp: u64, removed: bool, picture_id: str },
+    UserAbout { jid: sangria.model.Jid, status: str, timestamp: u64 },
+    IdentityChange { jid: sangria.model.Jid, timestamp: u64, implicit: bool },
+    PrivacySettings(PrivacyChangeEvent),
+    OfflineSyncPreview(OfflineSyncStats),
+    OfflineSyncCompleted { count: i32 },
+    MediaRetry { ciphertext: Vec<u8>, iv: Vec<u8>, error: Option<MediaRetryErrorCode>, timestamp: u64, message_id: str, chat_id: sangria.model.Jid, sender_id: sangria.model.Jid, from_me: bool },
+    Blocklist { action: BlocklistAction, dhash: str, prev_dhash: str, changes: Vec<BlocklistChange> },
+    ChannelJoin { meta: ChannelEventMeta, channel: sangria.model.ChannelMetadata },
+    ChannelLeave { meta: ChannelEventMeta, id: sangria.model.Jid, role: sangria.model.ChannelRole },
+    ChannelMuteChange { meta: ChannelEventMeta, id: sangria.model.Jid, mute: sangria.model.ChannelMute },
+    ChannelMilestone(ChannelMilestoneEvent),
+    ChannelLiveUpdate(ChannelLiveUpdateEvent),
+    AccountReachoutTimelock { meta: ChannelEventMeta, enforcement_type: str, is_active: bool, ends_at: u64 },
+    ScheduledMessagePost { meta: ChannelEventMeta, chat_jid: sangria.model.Jid, reveal_key_id: str, status: str },
+    ScheduledMessageReveal { meta: ChannelEventMeta, chat_jid: sangria.model.Jid, sender_jid: sangria.model.Jid, reveal_key_id: str, reveal_key: Vec<u8>, scheduled_ts: u64 },
+}

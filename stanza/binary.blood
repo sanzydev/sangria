@@ -1,175 +1,10 @@
-namespace sangria.codec.binary
+namespace sangria.stanza
 
-@derive(Eq, Show, Copy)
-pub enum BinaryError {
-    UnexpectedEof,
-    InvalidNode,
-    InvalidToken { token: u8 },
-    InvalidJIDType,
-    NonStringKey,
-    InvalidPackedValue,
-    InvalidUtf8,
-    LengthOverflow,
-    DecompressFailed,
-    DepthLimit,
-}
-
-@derive(Eq, Show)
-pub enum AttrValue {
-    Text(str),
-    Jid(sangria.types.Jid),
-    Int(i64),
-    Uint(u64),
-    Bool(bool),
-    Bytes(Vec<u8>),
-}
-
-@derive(Eq, Show)
-pub struct Attr {
-    pub key: str
-    pub value: AttrValue
-}
-
-@derive(Eq, Show)
-pub enum NodeContent {
-    Empty,
-    Bytes(Vec<u8>),
-    Text(str),
-    Children(Vec<Node>),
-}
-
-@derive(Eq, Show)
-pub struct Node {
-    pub tag: str
-    pub attrs: Vec<Attr> = []
-    pub content: NodeContent = .Empty
-}
-
-pub fn Node.new(tag: str) -> Node {
-    Node { tag: tag.clone() }
-}
-
-pub fn Node.attr_str(n: Node, key: str) -> Option<view str> {
-    for a in n.attrs {
-        if a.key == key {
-            if a.value is .Text(s) {
-                return .Some(s)
-            }
-            return .None
-        }
-    }
-    .None
-}
-
-pub fn Node.attr_jid(n: Node, key: str) -> Option<sangria.types.Jid> {
-    for a in n.attrs {
-        if a.key == key {
-            if a.value is .Jid(j) {
-                return .Some(j.clone())
-            }
-            return .None
-        }
-    }
-    .None
-}
-
-pub fn Node.child_by_tag(n: Node, tag: str) -> Option<view Node> {
-    if n.content is .Children(items) {
-        for c in items {
-            if c.tag == tag {
-                return .Some(c)
-            }
-        }
-    }
-    .None
-}
-
-pub fn Node.children_by_tag(n: Node, tag: str) -> Vec<Node> {
-    let out: Vec<Node> = []
-    if n.content is .Children(items) {
-        for c in items {
-            if c.tag == tag {
-                out.push(c.clone())
-            }
-        }
-    }
-    out
-}
-
-pub fn Node.attr_text(n: Node, key: str) -> Option<str> {
-    for a in n.attrs {
-        if a.key == key {
-            return match a.value {
-                .Text(s) => .Some(s.clone()),
-                .Jid(j) => .Some(j.to_string()),
-                .Uint(v) => .Some("${v}"),
-                .Int(v) => .Some("${v}"),
-                .Bool(b) => .Some(if b { "true" } else { "false" }),
-                .Bytes(_) => .None,
-            }
-        }
-    }
-    .None
-}
-
-pub fn Node.attr_u64(n: Node, key: str) -> Option<u64> {
-    for a in n.attrs {
-        if a.key == key {
-            return match a.value {
-                .Uint(v) => .Some(v),
-                .Int(v) => if v >= 0i64 { .Some(v.to_u64()) } else { .None },
-                .Text(s) => try { .Some(std.num.parse_u64(s)?) } catch { _ => .None },
-                _ => .None,
-            }
-        }
-    }
-    .None
-}
-
-pub fn Node.attr_bool(n: Node, key: str) -> bool {
-    for a in n.attrs {
-        if a.key == key {
-            return match a.value {
-                .Bool(b) => b,
-                .Text(s) => s == "true" || s == "1",
-                .Uint(v) => v != 0u64,
-                .Int(v) => v != 0i64,
-                _ => false,
-            }
-        }
-    }
-    false
-}
-
-pub fn Node.content_bytes(n: Node) -> Option<Vec<u8>> {
-    match n.content {
-        .Bytes(b) => .Some(b.clone()),
-        .Text(s) => .Some(std.bytes.of_str(s)),
-        _ => .None,
-    }
-}
-
-pub fn unpack_binary_frame(data: [u8], max_out: u64) -> Vec<u8> fails { BinaryError } {
-    if data.len == 0u64 {
-        fail BinaryError.UnexpectedEof
-    }
-    let flags = data[0]
-    let payload = data[1u64..data.len]
-    if (flags & 2u8) != 0u8 {
-        let opts = std.compress.deflate.Options { max_out }
-        try {
-            std.compress.deflate.inflate_zlib(payload, opts)?
-        } catch {
-            _ => fail BinaryError.DecompressFailed,
-        }
-    } else {
-        payload.to_vec()
-    }
-}
+pub const DICT_VERSION: u8 = sangria.stanza.dict.DICT_VERSION
 
 priv fn validate_nibble(s: str) -> bool {
     let n = s.len()
-    if n > PACKED_MAX {
+    if n > sangria.stanza.dict.PACKED_MAX {
         return false
     }
     for i in 0u64..n {
@@ -184,7 +19,7 @@ priv fn validate_nibble(s: str) -> bool {
 
 priv fn validate_hex(s: str) -> bool {
     let n = s.len()
-    if n > PACKED_MAX {
+    if n > sangria.stanza.dict.PACKED_MAX {
         return false
     }
     for i in 0u64..n {
@@ -213,15 +48,15 @@ priv fn pack_hex(c: u8) -> u8 {
 
 priv fn write_byte_length(mut out: Vec<u8>, length: u64) fails { BinaryError } {
     if length < 256u64 {
-        out.push(BINARY_8)
+        out.push(sangria.stanza.dict.BINARY_8)
         out.push(length.to_u8())
     } else if length < 1_048_576u64 {
-        out.push(BINARY_20)
+        out.push(sangria.stanza.dict.BINARY_20)
         out.push(((length >> 16u64) & 0x0fu64).to_u8())
         out.push(((length >> 8u64) & 0xffu64).to_u8())
         out.push((length & 0xffu64).to_u8())
     } else if length < 2_147_483_647u64 {
-        out.push(BINARY_32)
+        out.push(sangria.stanza.dict.BINARY_32)
         out.push(((length >> 24u64) & 0xffu64).to_u8())
         out.push(((length >> 16u64) & 0xffu64).to_u8())
         out.push(((length >> 8u64) & 0xffu64).to_u8())
@@ -233,12 +68,12 @@ priv fn write_byte_length(mut out: Vec<u8>, length: u64) fails { BinaryError } {
 
 priv fn write_list_start(mut out: Vec<u8>, size: u64) fails { BinaryError } {
     if size == 0u64 {
-        out.push(LIST_EMPTY)
+        out.push(sangria.stanza.dict.LIST_EMPTY)
     } else if size < 256u64 {
-        out.push(LIST_8)
+        out.push(sangria.stanza.dict.LIST_8)
         out.push(size.to_u8())
     } else if size < 65536u64 {
-        out.push(LIST_16)
+        out.push(sangria.stanza.dict.LIST_16)
         out.push(((size >> 8u64) & 0xffu64).to_u8())
         out.push((size & 0xffu64).to_u8())
     } else {
@@ -256,33 +91,33 @@ priv fn write_packed(mut out: Vec<u8>, s: str, tag: u8) {
     for i in 0u64..pairs {
         let a = s.byte(i * 2u64)
         let b = s.byte(i * 2u64 + 1u64)
-        let hi = if tag == NIBBLE_8 { pack_nibble(a) } else { pack_hex(a) }
-        let lo = if tag == NIBBLE_8 { pack_nibble(b) } else { pack_hex(b) }
+        let hi = if tag == sangria.stanza.dict.NIBBLE_8 { pack_nibble(a) } else { pack_hex(a) }
+        let lo = if tag == sangria.stanza.dict.NIBBLE_8 { pack_nibble(b) } else { pack_hex(b) }
         out.push((hi << 4u8) | lo)
     }
     if (n % 2u64) != 0u64 {
         let a = s.byte(n - 1u64)
-        let hi = if tag == NIBBLE_8 { pack_nibble(a) } else { pack_hex(a) }
+        let hi = if tag == sangria.stanza.dict.NIBBLE_8 { pack_nibble(a) } else { pack_hex(a) }
         out.push((hi << 4u8) | 15u8)
     }
 }
 
 priv fn write_string(mut out: Vec<u8>, s: str) fails { BinaryError } {
-    if index_of_single_token(s) is .Some(idx) {
+    if sangria.stanza.dict.index_of_single_token(s) is .Some(idx) {
         out.push(idx)
         return
     }
-    if index_of_double_token(s) is .Some((d, idx)) {
-        out.push(DICTIONARY_0 + d)
+    if sangria.stanza.dict.index_of_double_token(s) is .Some((d, idx)) {
+        out.push(sangria.stanza.dict.DICTIONARY_0 + d)
         out.push(idx)
         return
     }
     if validate_nibble(s) {
-        write_packed(mut out, s, NIBBLE_8)
+        write_packed(mut out, s, sangria.stanza.dict.NIBBLE_8)
         return
     }
     if validate_hex(s) {
-        write_packed(mut out, s, HEX_8)
+        write_packed(mut out, s, sangria.stanza.dict.HEX_8)
         return
     }
     let raw = std.bytes.of_str(s)
@@ -290,23 +125,23 @@ priv fn write_string(mut out: Vec<u8>, s: str) fails { BinaryError } {
     out.push_bytes(raw.view_of())
 }
 
-priv fn write_jid(mut out: Vec<u8>, j: sangria.types.Jid) fails { BinaryError } {
-    let is_ad = ((j.server == sangria.types.DEFAULT_USER_SERVER || j.server == sangria.types.HIDDEN_USER_SERVER) && j.device > 0u16)
-        || j.server == sangria.types.HOSTED_SERVER
-        || j.server == sangria.types.HOSTED_LID_SERVER
+priv fn write_jid(mut out: Vec<u8>, j: sangria.model.Jid) fails { BinaryError } {
+    let is_ad = ((j.server == sangria.model.DEFAULT_USER_SERVER || j.server == sangria.model.HIDDEN_USER_SERVER) && j.device > 0u16)
+        || j.server == sangria.model.HOSTED_SERVER
+        || j.server == sangria.model.HOSTED_LID_SERVER
     if is_ad {
-        out.push(AD_JID)
+        out.push(sangria.stanza.dict.AD_JID)
         out.push(j.actual_agent())
         out.push(j.device.to_u8())
         write_string(mut out, j.user)?
-    } else if j.server == sangria.types.MESSENGER_SERVER {
-        out.push(FB_JID)
+    } else if j.server == sangria.model.MESSENGER_SERVER {
+        out.push(sangria.stanza.dict.FB_JID)
         write_string(mut out, j.user)?
         out.push(((j.device >> 8u16) & 0xffu16).to_u8())
         out.push((j.device & 0xffu16).to_u8())
         write_string(mut out, j.server)?
-    } else if j.server == sangria.types.INTEROP_SERVER {
-        out.push(INTEROP_JID)
+    } else if j.server == sangria.model.INTEROP_SERVER {
+        out.push(sangria.stanza.dict.INTEROP_JID)
         write_string(mut out, j.user)?
         out.push(((j.device >> 8u16) & 0xffu16).to_u8())
         out.push((j.device & 0xffu16).to_u8())
@@ -314,9 +149,9 @@ priv fn write_jid(mut out: Vec<u8>, j: sangria.types.Jid) fails { BinaryError } 
         out.push((j.integrator & 0xffu16).to_u8())
         write_string(mut out, j.server)?
     } else {
-        out.push(JID_PAIR)
+        out.push(sangria.stanza.dict.JID_PAIR)
         if j.user.len() == 0u64 {
-            out.push(LIST_EMPTY)
+            out.push(sangria.stanza.dict.LIST_EMPTY)
         } else {
             write_string(mut out, j.user)?
         }
@@ -347,8 +182,8 @@ priv fn attr_is_empty(val: AttrValue) -> bool {
 
 priv fn write_node(mut out: Vec<u8>, n: Node) fails { BinaryError } {
     if n.tag == "0" {
-        out.push(LIST_8)
-        out.push(LIST_EMPTY)
+        out.push(sangria.stanza.dict.LIST_8)
+        out.push(sangria.stanza.dict.LIST_EMPTY)
         return
     }
     let attr_count: u64 = 0u64
@@ -455,8 +290,8 @@ priv fn Decoder.read_packed(mut d: Decoder, data: [u8], tag: u8) -> str fails { 
         let b = d.read_byte(data)?
         let hi = (b >> 4u8) & 0x0fu8
         let lo = b & 0x0fu8
-        let c1 = if tag == NIBBLE_8 { unpack_nibble(hi)? } else { unpack_hex(hi)? }
-        let c2 = if tag == NIBBLE_8 { unpack_nibble(lo)? } else { unpack_hex(lo)? }
+        let c1 = if tag == sangria.stanza.dict.NIBBLE_8 { unpack_nibble(hi)? } else { unpack_hex(hi)? }
+        let c2 = if tag == sangria.stanza.dict.NIBBLE_8 { unpack_nibble(lo)? } else { unpack_hex(lo)? }
         raw.push(c1)
         raw.push(c2)
     }
@@ -481,27 +316,27 @@ priv fn bytes_to_str_checked(move b: Vec<u8>) -> str fails { BinaryError } {
 priv fn Decoder.read_string(mut d: Decoder, data: [u8]) -> str fails { BinaryError } {
     let tag = d.read_byte(data)?
     match tag {
-        LIST_EMPTY => "",
-        BINARY_8 => {
+        sangria.stanza.dict.LIST_EMPTY => "",
+        sangria.stanza.dict.BINARY_8 => {
             let n = d.read_byte(data)?.to_u64()
             bytes_to_str_checked(d.read_raw(data, n)?)?
         },
-        BINARY_20 => {
+        sangria.stanza.dict.BINARY_20 => {
             let n = d.read_u20_be(data)?
             bytes_to_str_checked(d.read_raw(data, n)?)?
         },
-        BINARY_32 => {
+        sangria.stanza.dict.BINARY_32 => {
             let n = d.read_u32_be(data)?
             bytes_to_str_checked(d.read_raw(data, n)?)?
         },
-        DICTIONARY_0 | DICTIONARY_1 | DICTIONARY_2 | DICTIONARY_3 => {
+        sangria.stanza.dict.DICTIONARY_0 | sangria.stanza.dict.DICTIONARY_1 | sangria.stanza.dict.DICTIONARY_2 | sangria.stanza.dict.DICTIONARY_3 => {
             let idx = d.read_byte(data)?
-            get_double_token(tag - DICTIONARY_0, idx) ?? fail BinaryError.InvalidToken { token: tag }
+            sangria.stanza.dict.get_double_token(tag - sangria.stanza.dict.DICTIONARY_0, idx) ?? fail BinaryError.InvalidToken { token: tag }
         },
-        NIBBLE_8 | HEX_8 => d.read_packed(data, tag)?,
+        sangria.stanza.dict.NIBBLE_8 | sangria.stanza.dict.HEX_8 => d.read_packed(data, tag)?,
         _ => {
-            if tag >= 1u8 && tag.to_u64() < SINGLE_BYTE_TOKENS.len {
-                SINGLE_BYTE_TOKENS[tag.to_u64()].clone()
+            if tag >= 1u8 && tag.to_u64() < sangria.stanza.dict.SINGLE_BYTE_TOKENS.len {
+                sangria.stanza.dict.SINGLE_BYTE_TOKENS[tag.to_u64()].clone()
             } else {
                 fail BinaryError.InvalidToken { token: tag }
             }
@@ -515,42 +350,42 @@ priv fn Decoder.read_attr_value(mut d: Decoder, data: [u8]) -> AttrValue fails {
     }
     let peek = data[d.pos]
     match peek {
-        AD_JID => {
+        sangria.stanza.dict.AD_JID => {
             let _ = d.read_byte(data)?
             let agent = d.read_byte(data)?
             let device = d.read_byte(data)?
             let user = d.read_string(data)?
-            .Jid(sangria.types.Jid.new_ad(user, agent, device))
+            .Jid(sangria.model.Jid.new_ad(user, agent, device))
         },
-        JID_PAIR => {
+        sangria.stanza.dict.JID_PAIR => {
             let _ = d.read_byte(data)?
             let user = d.read_string(data)?
             let server = d.read_string(data)?
             if server.len() == 0u64 {
                 fail BinaryError.InvalidJIDType
             }
-            .Jid(sangria.types.Jid.new(user, server))
+            .Jid(sangria.model.Jid.new(user, server))
         },
-        FB_JID => {
+        sangria.stanza.dict.FB_JID => {
             let _ = d.read_byte(data)?
             let user = d.read_string(data)?
             let device = d.read_u16_be(data)?
             let server = d.read_string(data)?
-            if server != sangria.types.MESSENGER_SERVER {
+            if server != sangria.model.MESSENGER_SERVER {
                 fail BinaryError.InvalidJIDType
             }
-            .Jid(sangria.types.Jid { user, device, server })
+            .Jid(sangria.model.Jid { user, device, server })
         },
-        INTEROP_JID => {
+        sangria.stanza.dict.INTEROP_JID => {
             let _ = d.read_byte(data)?
             let user = d.read_string(data)?
             let device = d.read_u16_be(data)?
             let integrator = d.read_u16_be(data)?
             let server = d.read_string(data)?
-            if server != sangria.types.INTEROP_SERVER {
+            if server != sangria.model.INTEROP_SERVER {
                 fail BinaryError.InvalidJIDType
             }
-            .Jid(sangria.types.Jid { user, device, integrator, server })
+            .Jid(sangria.model.Jid { user, device, integrator, server })
         },
         _ => .Text(d.read_string(data)?),
     }
@@ -558,9 +393,9 @@ priv fn Decoder.read_attr_value(mut d: Decoder, data: [u8]) -> AttrValue fails {
 
 priv fn Decoder.read_list_size(mut d: Decoder, data: [u8], tag: u8) -> u64 fails { BinaryError } {
     match tag {
-        LIST_EMPTY => 0u64,
-        LIST_8 => d.read_byte(data)?.to_u64(),
-        LIST_16 => d.read_u16_be(data)?.to_u64(),
+        sangria.stanza.dict.LIST_EMPTY => 0u64,
+        sangria.stanza.dict.LIST_8 => d.read_byte(data)?.to_u64(),
+        sangria.stanza.dict.LIST_16 => d.read_u16_be(data)?.to_u64(),
         _ => fail BinaryError.InvalidToken { token: tag },
     }
 }
@@ -571,11 +406,11 @@ priv fn Decoder.read_content(mut d: Decoder, data: [u8]) -> NodeContent fails { 
     }
     let peek = data[d.pos]
     match peek {
-        LIST_EMPTY => {
+        sangria.stanza.dict.LIST_EMPTY => {
             let _ = d.read_byte(data)?
             .Empty
         },
-        LIST_8 | LIST_16 => {
+        sangria.stanza.dict.LIST_8 | sangria.stanza.dict.LIST_16 => {
             if d.depth >= 64u64 {
                 fail BinaryError.DepthLimit
             }
@@ -589,17 +424,17 @@ priv fn Decoder.read_content(mut d: Decoder, data: [u8]) -> NodeContent fails { 
             d.depth = d.depth - 1u64
             .Children(children)
         },
-        BINARY_8 => {
+        sangria.stanza.dict.BINARY_8 => {
             let _ = d.read_byte(data)?
             let n = d.read_byte(data)?.to_u64()
             .Bytes(d.read_raw(data, n)?)
         },
-        BINARY_20 => {
+        sangria.stanza.dict.BINARY_20 => {
             let _ = d.read_byte(data)?
             let n = d.read_u20_be(data)?
             .Bytes(d.read_raw(data, n)?)
         },
-        BINARY_32 => {
+        sangria.stanza.dict.BINARY_32 => {
             let _ = d.read_byte(data)?
             let n = d.read_u32_be(data)?
             .Bytes(d.read_raw(data, n)?)

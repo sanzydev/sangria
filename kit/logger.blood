@@ -1,0 +1,85 @@
+namespace sangria.kit
+
+@derive(Eq, Show, Copy)
+pub enum Severity {
+    Debug,
+    Info,
+    Warn,
+    Error,
+}
+
+pub fn Severity.rank(s: Severity) -> u8 {
+    match s {
+        .Debug => 0u8,
+        .Info => 1u8,
+        .Warn => 2u8,
+        .Error => 3u8,
+    }
+}
+
+pub fn Severity.label(s: Severity) -> str {
+    match s {
+        .Debug => "DEBUG",
+        .Info => "INFO",
+        .Warn => "WARN",
+        .Error => "ERROR",
+    }
+}
+
+pub fn parse_severity(raw: str) -> Option<Severity> {
+    if raw == "DEBUG" || raw == "debug" { return .Some(.Debug) }
+    if raw == "INFO" || raw == "info" { return .Some(.Info) }
+    if raw == "WARN" || raw == "warn" { return .Some(.Warn) }
+    if raw == "ERROR" || raw == "error" { return .Some(.Error) }
+    .None
+}
+
+pub fn join_scope(parent: str, child: str) -> str {
+    if parent.len() == 0u64 { return child.clone() }
+    "${parent}/${child}"
+}
+
+pub fn should_emit(level: Severity, floor: Severity) -> bool {
+    level.rank() >= floor.rank()
+}
+
+pub fn render_log_line(level: Severity, scope: str, msg: str, color: bool) -> str {
+    if !color {
+        return "[${scope} ${level.label()}] ${msg}"
+    }
+    let code = match level {
+        .Debug => "90",
+        .Info => "36",
+        .Warn => "33",
+        .Error => "31",
+    }
+    "\x1b[${code}m[${scope} ${level.label()}]\x1b[0m ${msg}"
+}
+
+pub fn render_dated_log_line(timestamp: str, level: Severity, scope: str, msg: str, color: bool) -> str {
+    let body = render_log_line(level, scope, msg, color)
+    "${timestamp} ${body}"
+}
+
+pub fn mask_secret(raw: str) -> str {
+    if raw.len() == 0u64 { return "" }
+    "[redacted:${raw.len()}]"
+}
+
+pub service LogSink {
+    fn emit(level: Severity, scope: str, msg: str)
+}
+
+pub layer SilentLog: LogSink {
+    fn emit(level: Severity, scope: str, msg: str) {
+    }
+}
+
+pub layer ConsoleLog(floor: Severity, color: bool): LogSink needs { std.sys.Stdio } {
+    fn emit(level: Severity, scope: str, msg: str) {
+        if should_emit(level, floor) {
+            let line = render_log_line(level, scope, msg, color)
+            let _ = try { std.sys.Stdio.write_out("${line}\n")? } catch { _ => () }
+        }
+    }
+}

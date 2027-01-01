@@ -1,0 +1,15 @@
+namespace sangria.client
+
+pub fn should_send_cs_token(jid: sangria.model.Jid) -> bool {
+    let clean = jid.to_non_ad()
+    let valid_server = clean.server == sangria.model.DEFAULT_USER_SERVER || clean.server == sangria.model.HIDDEN_USER_SERVER
+    valid_server && clean.user != "0" && !clean.is_bot()
+}
+
+pub fn derive_cs_token(salt: [u8], recipient_lid: sangria.model.Jid) -> Option<[u8; 32]> {
+    if salt.len == 0u64 { return .None }
+    let clean = recipient_lid.to_non_ad()
+    if clean.server != sangria.model.HIDDEN_USER_SERVER { return .None }
+    let label = std.bytes.of_str(clean.to_string())
+    .Some(sangria.crypto.hmac_sha256(salt, label.view_of()))
+}

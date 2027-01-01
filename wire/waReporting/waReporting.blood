@@ -1,0 +1,125 @@
+namespace sangria.wire.waReporting
+
+@derive(Eq, Show)
+pub struct Config {
+    pub field: Vec<Config_FieldMsgEntry> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Config.encode(m: Config) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for item in m.field {
+        let eb = item.encode()
+        w.message(1u32, eb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Config.decode(data: [u8]) -> Config fails { proto.Error } {
+    let out = Config {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.field.push(Config_FieldMsgEntry.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Config_FieldMsgEntry {
+    pub key: u32 = 0u32
+    pub value: Option<FieldMsg> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Config_FieldMsgEntry.encode(m: Config_FieldMsgEntry) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.uint32(1u32, m.key)
+    if m.value is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Config_FieldMsgEntry.decode(data: [u8]) -> Config_FieldMsgEntry fails { proto.Error } {
+    let out = Config_FieldMsgEntry {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.key = r.uint32(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.value = .Some(FieldMsg.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct FieldMsg {
+    pub min_version: u32 = 0u32
+    pub max_version: u32 = 0u32
+    pub is_message: bool = false
+    pub subfield: Vec<Field_SubfieldEntry> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn FieldMsg.encode(m: FieldMsg) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.uint32(1u32, m.min_version)
+    w.uint32(2u32, m.max_version)
+    w.bool(4u32, m.is_message)
+    for item in m.subfield {
+        let eb = item.encode()
+        w.message(5u32, eb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn FieldMsg.decode(data: [u8]) -> FieldMsg fails { proto.Error } {
+    let out = FieldMsg {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.min_version = r.uint32(data, f)?,
+            2u32 if f.wire() is .Varint => out.max_version = r.uint32(data, f)?,
+            4u32 if f.wire() is .Varint => out.is_message = r.bool(data, f)?,
+            5u32 if f.wire() is .LengthDelimited => out.subfield.push(Field_SubfieldEntry.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Field_SubfieldEntry {
+    pub key: u32 = 0u32
+    pub value: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Field_SubfieldEntry.encode(m: Field_SubfieldEntry) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.uint32(1u32, m.key)
+    if m.value is .Some(b) { w.message(2u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Field_SubfieldEntry.decode(data: [u8]) -> Field_SubfieldEntry fails { proto.Error } {
+    let out = Field_SubfieldEntry {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.key = r.uint32(data, f)?,
+            2u32 if f.wire() is .LengthDelimited => out.value = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

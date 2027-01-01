@@ -1,0 +1,87 @@
+namespace sangria.client
+
+pub fn build_get_status_privacy_iq(req_id: str) -> sangria.stanza.Node {
+    sangria.stanza.Node {
+        tag: "iq",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("status") },
+            sangria.stanza.Attr { key: "type", value: .Text("get") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([sangria.stanza.Node.new("privacy")]),
+    }
+}
+
+pub fn default_status_privacy() -> Vec<sangria.model.StatusPrivacyList> {
+    [sangria.model.StatusPrivacyList { audience: .Contacts, list: [], is_default: true }]
+}
+
+pub fn parse_status_privacy_response(node: sangria.stanza.Node) -> Vec<sangria.model.StatusPrivacyList> {
+    let .Some(privacy_node) = node.child_by_tag("privacy") else {
+        return default_status_privacy()
+    }
+    let out: Vec<sangria.model.StatusPrivacyList> = []
+    for list_node in privacy_node.children_by_tag("list") {
+        let is_default = list_node.attr_bool("default")
+        let kind_str = list_node.attr_text("type") ?? ""
+        let audience: sangria.model.StatusAudience = match kind_str {
+            "blacklist" => .Blacklist,
+            "whitelist" => .Whitelist,
+            _ => .Contacts,
+        }
+        let members: Vec<sangria.model.Jid> = []
+        for child in list_node.children_by_tag("user") {
+            if child.attr_jid("jid") is .Some(j) {
+                members.push(j)
+            }
+        }
+        let entry = sangria.model.StatusPrivacyList { audience, list: members, is_default }
+        if is_default && out.len() > 0u64 {
+            let prev_first = out[0].clone()
+            out[0] = entry
+            out.push(prev_first)
+        } else {
+            out.push(entry)
+        }
+    }
+    if out.len() == 0u64 {
+        return default_status_privacy()
+    }
+    out
+}
+
+pub fn resolve_status_broadcast_recipients(
+    privacy: sangria.model.StatusPrivacyList,
+    contacts: [sangria.vault.ContactRecord],
+    own_jid: sangria.model.Jid,
+) -> Vec<sangria.model.Jid> {
+    let out: Vec<sangria.model.Jid> = []
+    match privacy.audience {
+        .Whitelist => {
+            for j in privacy.list { out.push(j.clone()) }
+        },
+        .Blacklist | .Contacts => {
+            for c in contacts {
+                if c.full_name.len() == 0u64 { continue }
+                let jid = try { sangria.model.parse_jid(c.jid)? } catch { _ => continue }
+                let blocked = false
+                if privacy.audience is .Blacklist {
+                    for b in privacy.list {
+                        if b == jid { blocked = true }
+                    }
+                }
+                if !blocked { out.push(jid) }
+            }
+        },
+    }
+    let clean_own = own_jid.to_non_ad()
+    if !clean_own.is_empty() {
+        let has_self = false
+        for j in out {
+            if j.user == clean_own.user { has_self = true }
+        }
+        if !has_self { out.push(clean_own) }
+    }
+    out
+}

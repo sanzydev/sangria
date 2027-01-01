@@ -1,0 +1,41 @@
+namespace sangria.client
+
+@derive(Eq, Show, Copy)
+pub enum UpdateError {
+    RevisionNotFound,
+    InvalidRevision,
+}
+
+pub fn parse_client_revision_html(html: str) -> sangria.vault.ClientVersion fails { UpdateError } {
+    let needle = "\"client_revision\":"
+    let n = html.len()
+    let m = needle.len()
+    if n < m { fail UpdateError.RevisionNotFound }
+    let i: u64 = 0u64
+    while i + m <= n {
+        let matched = true
+        for j in 0u64..m {
+            if html.byte(i + j) != needle.byte(j) {
+                matched = false
+                break
+            }
+        }
+        if matched {
+            let k = i + m
+            let acc: u64 = 0u64
+            let digits: u64 = 0u64
+            while k < n {
+                let c = html.byte(k)
+                if c < 48u8 || c > 57u8 { break }
+                acc = acc * 10u64 + (c - 48u8).to_u64()
+                if acc > 4294967295u64 { fail UpdateError.InvalidRevision }
+                digits = digits + 1u64
+                k = k + 1u64
+            }
+            if digits == 0u64 { fail UpdateError.InvalidRevision }
+            return sangria.vault.ClientVersion { major: 2u32, minor: 3000u32, build: acc.to_u32() }
+        }
+        i = i + 1u64
+    }
+    fail UpdateError.RevisionNotFound
+}

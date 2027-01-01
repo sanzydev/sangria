@@ -1,0 +1,97 @@
+namespace sangria.wire.waGroupMembershipFormSubmission
+
+@derive(Eq, Show)
+pub struct GroupMembershipFormSubmission {
+    pub question_answers: Vec<GroupMembershipFormQuestionAnswer> = []
+    pub member_tag_answer: Option<GroupMembershipFormMemberTagAnswer> = .None
+    pub schema_version: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupMembershipFormSubmission.encode(m: GroupMembershipFormSubmission) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.question_answers {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.member_tag_answer is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.schema_version is .Some(v) { w.present_uint32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupMembershipFormSubmission.decode(data: [u8]) -> GroupMembershipFormSubmission fails { proto.Error } {
+    let out = GroupMembershipFormSubmission {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.question_answers.push(GroupMembershipFormQuestionAnswer.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.member_tag_answer = .Some(GroupMembershipFormMemberTagAnswer.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.schema_version = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GroupMembershipFormQuestionAnswer {
+    pub question: Option<sangria.wire.waGroupMembershipForm.GroupMembershipFormQuestion> = .None
+    pub answer: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupMembershipFormQuestionAnswer.encode(m: GroupMembershipFormQuestionAnswer) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.question is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.answer is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupMembershipFormQuestionAnswer.decode(data: [u8]) -> GroupMembershipFormQuestionAnswer fails { proto.Error } {
+    let out = GroupMembershipFormQuestionAnswer {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.question = .Some(sangria.wire.waGroupMembershipForm.GroupMembershipFormQuestion.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.answer = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GroupMembershipFormMemberTagAnswer {
+    pub prompt: Option<str> = .None
+    pub member_tag: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupMembershipFormMemberTagAnswer.encode(m: GroupMembershipFormMemberTagAnswer) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.prompt is .Some(v) { w.present_string(1u32, v) }
+    if m.member_tag is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupMembershipFormMemberTagAnswer.decode(data: [u8]) -> GroupMembershipFormMemberTagAnswer fails { proto.Error } {
+    let out = GroupMembershipFormMemberTagAnswer {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.prompt = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.member_tag = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

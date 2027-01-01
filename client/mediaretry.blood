@@ -1,0 +1,142 @@
+namespace sangria.client
+
+pub const MEDIA_RETRY_HKDF_INFO: str = "WhatsApp Media Retry Notification"
+
+@derive(Eq, Show, Copy)
+pub enum MediaRetryError {
+    MissingElement,
+    CryptoFailed,
+    DecodeFailed,
+    NotAvailableOnPhone,
+    UnknownServerError { code: i32 },
+}
+
+@derive(Eq, Show)
+pub struct MediaRetryNotice {
+    pub message_id: str
+    pub chat_id: sangria.model.Jid
+    pub sender_id: sangria.model.Jid = sangria.model.Jid.empty()
+    pub from_me: bool = false
+    pub timestamp: u64 = 0u64
+    pub ciphertext: Vec<u8> = []
+    pub iv: Vec<u8> = []
+    pub error_code: Option<i32> = .None
+}
+
+pub fn derive_media_retry_key(media_key: [u8]) -> [u8; 32] fails { MediaRetryError } {
+    let empty: [u8; 0] = []
+    let info = std.bytes.of_str(MEDIA_RETRY_HKDF_INFO)
+    let okm = try {
+        sangria.crypto.hkdf_sha256(media_key, empty[0u64..0u64], info.view_of(), 32u64)?
+    } catch {
+        _ => fail MediaRetryError.CryptoFailed,
+    }
+    let out = [0u8; 32]
+    for i in 0u64..32u64 { out[i] = okm[i] }
+    out
+}
+
+pub fn encrypt_media_retry_receipt(message_id: str, media_key: [u8], iv: [u8; 12]) -> Vec<u8> fails { MediaRetryError } {
+    let key = derive_media_retry_key(media_key)?
+    let receipt = sangria.wire.waMmsRetry.ServerErrorReceipt {
+        stanza_id: .Some(message_id.clone()),
+    }
+    let plain = receipt.encode()
+    let aad = std.bytes.of_str(message_id)
+    try {
+        sangria.crypto.aes_256_gcm_seal(key, iv, aad.view_of(), plain.view_of())?
+    } catch {
+        _ => fail MediaRetryError.CryptoFailed,
+    }
+}
+
+pub fn build_media_retry_receipt_node(
+    message_id: str,
+    own_jid: sangria.model.Jid,
+    chat: sangria.model.Jid,
+    sender: sangria.model.Jid,
+    is_from_me: bool,
+    is_group: bool,
+    ciphertext: [u8],
+    iv: [u8; 12],
+) -> sangria.stanza.Node {
+    let rmr_attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "jid", value: .Jid(chat.clone()) },
+        sangria.stanza.Attr { key: "from_me", value: .Bool(is_from_me) },
+    ]
+    if is_group {
+        rmr_attrs.push(sangria.stanza.Attr { key: "participant", value: .Jid(sender.clone()) })
+    }
+    sangria.stanza.Node {
+        tag: "receipt",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(message_id.clone()) },
+            sangria.stanza.Attr { key: "to", value: .Jid(own_jid.to_non_ad()) },
+            sangria.stanza.Attr { key: "type", value: .Text("server-error") },
+        ],
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "encrypt",
+                content: .Children([
+                    sangria.stanza.Node { tag: "enc_p", content: .Bytes(ciphertext.to_vec()) },
+                    sangria.stanza.Node { tag: "enc_iv", content: .Bytes(iv[0u64..12u64].to_vec()) },
+                ]),
+            },
+            sangria.stanza.Node { tag: "rmr", attrs: rmr_attrs },
+        ]),
+    }
+}
+
+pub fn parse_media_retry_notification(node: sangria.stanza.Node) -> MediaRetryNotice fails { MediaRetryError } {
+    let ap = node.attr_parser()
+    let message_id = ap.string("id")
+    let timestamp = ap.optional_uint64("t")
+    if !ap.is_ok() { fail MediaRetryError.MissingElement }
+    let .Some(rmr) = node.child_by_tag("rmr") else { fail MediaRetryError.MissingElement }
+    let rap = rmr.attr_parser()
+    let chat_id = rap.jid("jid")
+    let from_me = rap.bool("from_me")
+    let sender_id = rap.optional_jid_or_empty("participant")
+    if !rap.is_ok() { fail MediaRetryError.MissingElement }
+    if node.child_by_tag("error") is .Some(err_node) {
+        let code = (err_node.attr_u64("code") ?? 0u64).to_i32()
+        return MediaRetryNotice {
+            message_id,
+            chat_id,
+            sender_id,
+            from_me,
+            timestamp,
+            error_code: .Some(code),
+        }
+    }
+    let .Some(enc_p) = node.child_by_path(["encrypt", "enc_p"]) else { fail MediaRetryError.MissingElement }
+    let .Some(enc_iv) = node.child_by_path(["encrypt", "enc_iv"]) else { fail MediaRetryError.MissingElement }
+    let .Some(ciphertext) = enc_p.content_bytes() else { fail MediaRetryError.MissingElement }
+    let .Some(iv) = enc_iv.content_bytes() else { fail MediaRetryError.MissingElement }
+    MediaRetryNotice { message_id, chat_id, sender_id, from_me, timestamp, ciphertext, iv }
+}
+
+pub fn decrypt_media_retry_notification(
+    notice: MediaRetryNotice,
+    media_key: [u8],
+) -> sangria.wire.waMmsRetry.MediaRetryNotification fails { MediaRetryError } {
+    if notice.error_code is .Some(code) && notice.ciphertext.len() == 0u64 {
+        if code == 2i32 { fail MediaRetryError.NotAvailableOnPhone }
+        fail MediaRetryError.UnknownServerError { code }
+    }
+    if notice.iv.len() != 12u64 { fail MediaRetryError.CryptoFailed }
+    let iv = [0u8; 12]
+    for i in 0u64..12u64 { iv[i] = notice.iv[i] }
+    let key = derive_media_retry_key(media_key)?
+    let aad = std.bytes.of_str(notice.message_id)
+    let plain = try {
+        sangria.crypto.aes_256_gcm_open(key, iv, aad.view_of(), notice.ciphertext.view_of())?
+    } catch {
+        _ => fail MediaRetryError.CryptoFailed,
+    }
+    try {
+        sangria.wire.waMmsRetry.MediaRetryNotification.decode(plain.view_of())?
+    } catch {
+        _ => fail MediaRetryError.DecodeFailed,
+    }
+}

@@ -1,0 +1,63 @@
+namespace sangria.wire.waGroupEncKey
+
+@derive(Eq, Show)
+pub struct EncryptedJoinRequestPayload {
+    pub encrypted_answers: Option<Vec<u8>> = .None
+    pub enc_iv: Option<Vec<u8>> = .None
+    pub signal_identity_public_key: Option<Vec<u8>> = .None
+    pub kem_ciphertext: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EncryptedJoinRequestPayload.encode(m: EncryptedJoinRequestPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_answers is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.enc_iv is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.signal_identity_public_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.kem_ciphertext is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EncryptedJoinRequestPayload.decode(data: [u8]) -> EncryptedJoinRequestPayload fails { proto.Error } {
+    let out = EncryptedJoinRequestPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_answers = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.enc_iv = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.signal_identity_public_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.kem_ciphertext = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MembershipFormPublicKeys {
+    pub ml_kem_public_key: Option<Vec<u8>> = .None
+    pub x25519_public_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MembershipFormPublicKeys.encode(m: MembershipFormPublicKeys) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ml_kem_public_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.x25519_public_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MembershipFormPublicKeys.decode(data: [u8]) -> MembershipFormPublicKeys fails { proto.Error } {
+    let out = MembershipFormPublicKeys {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.ml_kem_public_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.x25519_public_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

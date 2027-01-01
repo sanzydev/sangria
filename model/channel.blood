@@ -1,0 +1,110 @@
+namespace sangria.model
+
+@derive(Eq, Show, Copy)
+pub enum ChannelVerification {
+    Verified,
+    Unverified,
+}
+
+@derive(Eq, Show, Copy)
+pub enum ChannelVisibility {
+    Private,
+    Public,
+}
+
+@derive(Eq, Show, Copy)
+pub enum ChannelReactionsMode {
+    All,
+    Basic,
+    None,
+    Blocklist,
+}
+
+@derive(Eq, Show, Copy)
+pub enum ChannelStatus {
+    Active,
+    Suspended,
+    GeoSuspended,
+}
+
+@derive(Eq, Show, Copy)
+pub enum ChannelMute {
+    On,
+    Off,
+}
+
+@derive(Eq, Show, Copy)
+pub enum ChannelRole {
+    Subscriber,
+    Guest,
+    Admin,
+    Owner,
+}
+
+@derive(Eq, Show, Copy)
+pub enum ChannelKeyKind {
+    Jid,
+    Invite,
+}
+
+@derive(Eq, Show)
+pub struct ChannelText {
+    pub text: str = ""
+    pub id: str = ""
+    pub update_time: u64 = 0u64
+}
+
+@derive(Eq, Show)
+pub struct ChannelViewerMeta {
+    pub mute: ChannelMute = .Off
+    pub role: ChannelRole = .Subscriber
+}
+
+@derive(Eq, Show)
+pub struct ChannelThreadMeta {
+    pub creation_time: u64 = 0u64
+    pub invite_code: str = ""
+    pub name: ChannelText = ChannelText {}
+    pub description: ChannelText = ChannelText {}
+    pub subscriber_count: u64 = 0u64
+    pub verification: ChannelVerification = .Unverified
+    pub reactions_mode: ChannelReactionsMode = .All
+}
+
+@derive(Eq, Show)
+pub struct ChannelMetadata {
+    pub id: Jid
+    pub status: ChannelStatus = .Active
+    pub thread: ChannelThreadMeta = ChannelThreadMeta {}
+    pub viewer: Option<ChannelViewerMeta> = .None
+}
+
+@derive(Eq, Show)
+pub struct ChannelReactionCount {
+    pub code: str
+    pub count: u64
+}
+
+@derive(Eq, Show)
+pub struct ChannelMessage {
+    pub server_id: u64 = 0u64
+    pub message_id: str = ""
+    pub msg_type: str = ""
+    pub timestamp: u64 = 0u64
+    pub views_count: u64 = 0u64
+    pub forwards_count: u64 = 0u64
+    pub reaction_counts: Vec<ChannelReactionCount> = []
+}
+
+@derive(Eq, Show)
+pub struct MexError {
+    pub error_code: i32 = 0i32
+    pub is_retryable: bool = false
+    pub severity: str = ""
+    pub message: str = ""
+    pub path: Vec<str> = []
+}
+
+pub fn MexError.format_error(e: MexError) -> str {
+    "${e.error_code} ${e.message} (${e.severity})"
+}

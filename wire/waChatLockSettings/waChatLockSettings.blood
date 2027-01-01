@@ -1,0 +1,32 @@
+namespace sangria.wire.waChatLockSettings
+
+@derive(Eq, Show)
+pub struct ChatLockSettings {
+    pub hide_locked_chats: Option<bool> = .None
+    pub secret_code: Option<sangria.wire.waUserPassword.UserPassword> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ChatLockSettings.encode(m: ChatLockSettings) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.hide_locked_chats is .Some(v) { w.present_bool(1u32, v) }
+    if m.secret_code is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ChatLockSettings.decode(data: [u8]) -> ChatLockSettings fails { proto.Error } {
+    let out = ChatLockSettings {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.hide_locked_chats = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.secret_code = .Some(sangria.wire.waUserPassword.UserPassword.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

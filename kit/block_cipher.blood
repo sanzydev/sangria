@@ -1,0 +1,52 @@
+namespace sangria.kit
+
+@derive(Eq, Show)
+pub struct StreamCipherResult {
+    pub payload: Vec<u8>
+    pub plain_sha256: [u8; 32]
+    pub enc_sha256: [u8; 32]
+    pub plain_len: u64
+    pub enc_len: u64
+}
+
+pub fn seal_cbc(key: [u8; 32], iv: [u8; 16], plain: [u8]) -> Vec<u8> fails { sangria.crypto.CryptoError } {
+    sangria.crypto.aes_256_cbc_encrypt(key, iv, plain)?
+}
+
+pub fn seal_cbc_prefixed_iv(key: [u8; 32], iv: [u8; 16], plain: [u8]) -> Vec<u8> fails { sangria.crypto.CryptoError } {
+    let ct = sangria.crypto.aes_256_cbc_encrypt(key, iv, plain)?
+    let out = Vec.with_capacity<u8>(16u64 + ct.len())
+    out.push_bytes(iv[0u64..16u64])
+    out.push_bytes(ct.view_of())
+    out
+}
+
+pub fn open_cbc(key: [u8; 32], iv: [u8; 16], ciphertext: [u8]) -> Vec<u8> fails { sangria.crypto.CryptoError } {
+    sangria.crypto.aes_256_cbc_decrypt(key, iv, ciphertext)?
+}
+
+pub fn encrypt_media_envelope(
+    cipher_key: [u8; 32],
+    iv: [u8; 16],
+    mac_key: [u8; 32],
+    plaintext: [u8],
+) -> StreamCipherResult fails { sangria.crypto.CryptoError } {
+    let plain_sha256 = sangria.crypto.sha256(plaintext)
+    let ct = sangria.crypto.aes_256_cbc_encrypt(cipher_key, iv, plaintext)?
+    let mac_input = Vec.with_capacity<u8>(16u64 + ct.len())
+    mac_input.push_bytes(iv[0u64..16u64])
+    mac_input.push_bytes(ct.view_of())
+    let mac_full = sangria.crypto.hmac_sha256(mac_key[0u64..32u64], mac_input.view_of())
+    let payload = Vec.with_capacity<u8>(ct.len() + 10u64)
+    payload.push_bytes(ct.view_of())
+    payload.push_bytes(mac_full[0u64..10u64])
+    let enc_sha256 = sangria.crypto.sha256(payload.view_of())
+    let enc_len = payload.len()
+    StreamCipherResult {
+        payload,
+        plain_sha256,
+        enc_sha256,
+        plain_len: plaintext.len,
+        enc_len,
+    }
+}

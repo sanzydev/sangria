@@ -1,0 +1,531 @@
+namespace sangria.wire.instamadilloCoreTypeMedia
+
+@derive(Eq, Show, Copy)
+pub enum PjpegScanConfiguration {
+    PJPEG_SCAN_CONFIGURATION_UNSPECIFIED,
+    PJPEG_SCAN_CONFIGURATION_WA,
+    PJPEG_SCAN_CONFIGURATION_E15,
+    PJPEG_SCAN_CONFIGURATION_E35,
+}
+
+pub fn PjpegScanConfiguration.to_i32(v: PjpegScanConfiguration) -> i32 {
+    match v {
+        .PJPEG_SCAN_CONFIGURATION_UNSPECIFIED => 0i32,
+        .PJPEG_SCAN_CONFIGURATION_WA => 1i32,
+        .PJPEG_SCAN_CONFIGURATION_E15 => 2i32,
+        .PJPEG_SCAN_CONFIGURATION_E35 => 3i32,
+    }
+}
+
+pub fn PjpegScanConfiguration.from_i32(v: i32) -> Option<PjpegScanConfiguration> {
+    match v {
+        0i32 => .Some(.PJPEG_SCAN_CONFIGURATION_UNSPECIFIED),
+        1i32 => .Some(.PJPEG_SCAN_CONFIGURATION_WA),
+        2i32 => .Some(.PJPEG_SCAN_CONFIGURATION_E15),
+        3i32 => .Some(.PJPEG_SCAN_CONFIGURATION_E35),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Media_InterventionType {
+    UNSET,
+    NONE,
+    NUDE,
+}
+
+pub fn Media_InterventionType.to_i32(v: Media_InterventionType) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .NONE => 1i32,
+        .NUDE => 2i32,
+    }
+}
+
+pub fn Media_InterventionType.from_i32(v: i32) -> Option<Media_InterventionType> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.NONE),
+        2i32 => .Some(.NUDE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Raven_ViewMode {
+    RAVEN_VIEW_MODEL_UNSPECIFIED,
+    RAVEN_VIEW_MODEL_ONCE,
+    RAVEN_VIEW_MODEL_REPLAYABLE,
+    RAVEN_VIEW_MODEL_PERMANENT,
+}
+
+pub fn Raven_ViewMode.to_i32(v: Raven_ViewMode) -> i32 {
+    match v {
+        .RAVEN_VIEW_MODEL_UNSPECIFIED => 0i32,
+        .RAVEN_VIEW_MODEL_ONCE => 1i32,
+        .RAVEN_VIEW_MODEL_REPLAYABLE => 2i32,
+        .RAVEN_VIEW_MODEL_PERMANENT => 3i32,
+    }
+}
+
+pub fn Raven_ViewMode.from_i32(v: i32) -> Option<Raven_ViewMode> {
+    match v {
+        0i32 => .Some(.RAVEN_VIEW_MODEL_UNSPECIFIED),
+        1i32 => .Some(.RAVEN_VIEW_MODEL_ONCE),
+        2i32 => .Some(.RAVEN_VIEW_MODEL_REPLAYABLE),
+        3i32 => .Some(.RAVEN_VIEW_MODEL_PERMANENT),
+        _ => .None,
+    }
+}
+
+@derive(Show)
+pub struct Media {
+    pub static_photo: Option<StaticPhoto> = .None
+    pub voice: Option<Voice> = .None
+    pub video: Option<Video> = .None
+    pub raven: Option<Raven> = .None
+    pub gif: Option<Gif> = .None
+    pub avatar_sticker: Option<AvatarSticker> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Media.encode(m: Media) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.static_photo is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.voice is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.video is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.raven is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.gif is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.avatar_sticker is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Media.decode(data: [u8]) -> Media fails { proto.Error } {
+    let out = Media {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.static_photo = .Some(StaticPhoto.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.voice = .Some(Voice.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.video = .Some(Video.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.raven = .Some(Raven.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.gif = .Some(Gif.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.avatar_sticker = .Some(AvatarSticker.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StaticPhoto {
+    pub media_transport: Option<CommonMediaTransport> = .None
+    pub height: Option<i32> = .None
+    pub width: Option<i32> = .None
+    pub scan_lengths: Vec<i32> = []
+    pub thumbnail: Option<Thumbnail> = .None
+    pub pjpeg_scan_configuration: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StaticPhoto.encode(m: StaticPhoto) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.height is .Some(v) { w.present_int32(2u32, v) }
+    if m.width is .Some(v) { w.present_int32(3u32, v) }
+    w.packed_int32(4u32, m.scan_lengths.view_of())
+    if m.thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.pjpeg_scan_configuration is .Some(v) { w.present_enum_i32(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StaticPhoto.decode(data: [u8]) -> StaticPhoto fails { proto.Error } {
+    let out = StaticPhoto {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_transport = .Some(CommonMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.height = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.width = .Some(r.int32(data, f)?),
+            4u32 => r.read_repeated_int32(data, f, mut out.scan_lengths)?,
+            5u32 if f.wire() is .LengthDelimited => out.thumbnail = .Some(Thumbnail.decode(f.payload(data))?),
+            6u32 if f.wire() is .Varint => out.pjpeg_scan_configuration = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct Voice {
+    pub media_transport: Option<CommonMediaTransport> = .None
+    pub duration: Option<i32> = .None
+    pub waveforms: Vec<f32> = []
+    pub waveform_sampling_frequency_hz: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Voice.encode(m: Voice) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.duration is .Some(v) { w.present_int32(2u32, v) }
+    w.packed_float(3u32, m.waveforms.view_of())
+    if m.waveform_sampling_frequency_hz is .Some(v) { w.present_int32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Voice.decode(data: [u8]) -> Voice fails { proto.Error } {
+    let out = Voice {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_transport = .Some(CommonMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.duration = .Some(r.int32(data, f)?),
+            3u32 => r.read_repeated_float(data, f, mut out.waveforms)?,
+            4u32 if f.wire() is .Varint => out.waveform_sampling_frequency_hz = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct Video {
+    pub media_transport: Option<CommonMediaTransport> = .None
+    pub height: Option<i32> = .None
+    pub width: Option<i32> = .None
+    pub thumbnail: Option<Thumbnail> = .None
+    pub video_extra_metadata: Option<VideoExtraMetadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Video.encode(m: Video) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.height is .Some(v) { w.present_int32(2u32, v) }
+    if m.width is .Some(v) { w.present_int32(3u32, v) }
+    if m.thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.video_extra_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Video.decode(data: [u8]) -> Video fails { proto.Error } {
+    let out = Video {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_transport = .Some(CommonMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.height = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.width = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.thumbnail = .Some(Thumbnail.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.video_extra_metadata = .Some(VideoExtraMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Gif {
+    pub media_transport: Option<CommonMediaTransport> = .None
+    pub height: Option<i32> = .None
+    pub width: Option<i32> = .None
+    pub is_sticker: Option<bool> = .None
+    pub sticker_id: Option<str> = .None
+    pub gif_url: Option<str> = .None
+    pub gif_size: Option<i32> = .None
+    pub is_random: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Gif.encode(m: Gif) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.height is .Some(v) { w.present_int32(2u32, v) }
+    if m.width is .Some(v) { w.present_int32(3u32, v) }
+    if m.is_sticker is .Some(v) { w.present_bool(4u32, v) }
+    if m.sticker_id is .Some(v) { w.present_string(5u32, v) }
+    if m.gif_url is .Some(v) { w.present_string(6u32, v) }
+    if m.gif_size is .Some(v) { w.present_int32(7u32, v) }
+    if m.is_random is .Some(v) { w.present_bool(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Gif.decode(data: [u8]) -> Gif fails { proto.Error } {
+    let out = Gif {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_transport = .Some(CommonMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.height = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.width = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .Varint => out.is_sticker = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.sticker_id = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.gif_url = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .Varint => out.gif_size = .Some(r.int32(data, f)?),
+            8u32 if f.wire() is .Varint => out.is_random = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AvatarSticker {
+    pub media_transport: Option<CommonMediaTransport> = .None
+    pub is_animated: Option<bool> = .None
+    pub sticker_id: Option<str> = .None
+    pub sticker_template: Option<str> = .None
+    pub nux_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AvatarSticker.encode(m: AvatarSticker) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.is_animated is .Some(v) { w.present_bool(2u32, v) }
+    if m.sticker_id is .Some(v) { w.present_string(3u32, v) }
+    if m.sticker_template is .Some(v) { w.present_string(4u32, v) }
+    if m.nux_type is .Some(v) { w.present_int32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AvatarSticker.decode(data: [u8]) -> AvatarSticker fails { proto.Error } {
+    let out = AvatarSticker {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_transport = .Some(CommonMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.is_animated = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.sticker_id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.sticker_template = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.nux_type = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct Raven {
+    pub view_mode: Option<i32> = .None
+    pub content: Option<RavenContent> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Raven.encode(m: Raven) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.view_mode is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.content is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Raven.decode(data: [u8]) -> Raven fails { proto.Error } {
+    let out = Raven {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.view_mode = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.content = .Some(RavenContent.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct RavenContent {
+    pub static_photo: Option<StaticPhoto> = .None
+    pub video: Option<Video> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RavenContent.encode(m: RavenContent) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.static_photo is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.video is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RavenContent.decode(data: [u8]) -> RavenContent fails { proto.Error } {
+    let out = RavenContent {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.static_photo = .Some(StaticPhoto.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.video = .Some(Video.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Thumbnail {
+    pub media_transport: Option<CommonMediaTransport> = .None
+    pub height: Option<i32> = .None
+    pub width: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Thumbnail.encode(m: Thumbnail) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.height is .Some(v) { w.present_int32(2u32, v) }
+    if m.width is .Some(v) { w.present_int32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Thumbnail.decode(data: [u8]) -> Thumbnail fails { proto.Error } {
+    let out = Thumbnail {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_transport = .Some(CommonMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.height = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.width = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CommonMediaTransport {
+    pub media_id: Option<str> = .None
+    pub file_sha256: Option<str> = .None
+    pub media_key: Option<str> = .None
+    pub file_enc_sha256: Option<str> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<str> = .None
+    pub sidecar: Option<str> = .None
+    pub file_length: Option<i32> = .None
+    pub mimetype: Option<str> = .None
+    pub object_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CommonMediaTransport.encode(m: CommonMediaTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_id is .Some(v) { w.present_string(1u32, v) }
+    if m.file_sha256 is .Some(v) { w.present_string(2u32, v) }
+    if m.media_key is .Some(v) { w.present_string(3u32, v) }
+    if m.file_enc_sha256 is .Some(v) { w.present_string(4u32, v) }
+    if m.direct_path is .Some(v) { w.present_string(5u32, v) }
+    if m.media_key_timestamp is .Some(v) { w.present_string(6u32, v) }
+    if m.sidecar is .Some(v) { w.present_string(7u32, v) }
+    if m.file_length is .Some(v) { w.present_int32(8u32, v) }
+    if m.mimetype is .Some(v) { w.present_string(9u32, v) }
+    if m.object_id is .Some(v) { w.present_string(10u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CommonMediaTransport.decode(data: [u8]) -> CommonMediaTransport fails { proto.Error } {
+    let out = CommonMediaTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.media_key_timestamp = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.sidecar = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .Varint => out.file_length = .Some(r.int32(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct VideoExtraMetadata {
+    pub upload_mos_client_score: Option<f32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VideoExtraMetadata.encode(m: VideoExtraMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.upload_mos_client_score is .Some(v) { w.present_float(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VideoExtraMetadata.decode(data: [u8]) -> VideoExtraMetadata fails { proto.Error } {
+    let out = VideoExtraMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Fixed32 => out.upload_mos_client_score = .Some(r.float(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

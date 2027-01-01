@@ -1,0 +1,1496 @@
+namespace sangria.wire.waArmadilloApplication
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Signal_EncryptedBackupsSecrets_Epoch_EpochStatus {
+    ES_OPEN,
+    ES_CLOSE,
+}
+
+pub fn Armadillo_Signal_EncryptedBackupsSecrets_Epoch_EpochStatus.to_i32(v: Armadillo_Signal_EncryptedBackupsSecrets_Epoch_EpochStatus) -> i32 {
+    match v {
+        .ES_OPEN => 1i32,
+        .ES_CLOSE => 2i32,
+    }
+}
+
+pub fn Armadillo_Signal_EncryptedBackupsSecrets_Epoch_EpochStatus.from_i32(v: i32) -> Option<Armadillo_Signal_EncryptedBackupsSecrets_Epoch_EpochStatus> {
+    match v {
+        1i32 => .Some(.ES_OPEN),
+        2i32 => .Some(.ES_CLOSE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction_InterventionType {
+    UNKNOWN,
+    NUDE,
+    NOT_NUDE,
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction_InterventionType.to_i32(v: Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction_InterventionType) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .NUDE => 1i32,
+        .NOT_NUDE => 2i32,
+    }
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction_InterventionType.from_i32(v: i32) -> Option<Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction_InterventionType> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.NUDE),
+        2i32 => .Some(.NOT_NUDE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction_SpectraActionType {
+    TAKEDOWN,
+    RESTORE,
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction_SpectraActionType.to_i32(v: Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction_SpectraActionType) -> i32 {
+    match v {
+        .TAKEDOWN => 0i32,
+        .RESTORE => 1i32,
+    }
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction_SpectraActionType.from_i32(v: i32) -> Option<Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction_SpectraActionType> {
+    match v {
+        0i32 => .Some(.TAKEDOWN),
+        1i32 => .Some(.RESTORE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_PaymentsTransactionMessage_PaymentStatus {
+    PAYMENT_UNKNOWN,
+    REQUEST_INITED,
+    REQUEST_DECLINED,
+    REQUEST_TRANSFER_INITED,
+    REQUEST_TRANSFER_COMPLETED,
+    REQUEST_TRANSFER_FAILED,
+    REQUEST_CANCELED,
+    REQUEST_EXPIRED,
+    TRANSFER_INITED,
+    TRANSFER_PENDING,
+    TRANSFER_PENDING_RECIPIENT_VERIFICATION,
+    TRANSFER_CANCELED,
+    TRANSFER_COMPLETED,
+    TRANSFER_NO_RECEIVER_CREDENTIAL_NO_RTS_PENDING_CANCELED,
+    TRANSFER_NO_RECEIVER_CREDENTIAL_NO_RTS_PENDING_OTHER,
+    TRANSFER_REFUNDED,
+    TRANSFER_PARTIAL_REFUND,
+    TRANSFER_CHARGED_BACK,
+    TRANSFER_EXPIRED,
+    TRANSFER_DECLINED,
+    TRANSFER_UNAVAILABLE,
+}
+
+pub fn Armadillo_Content_PaymentsTransactionMessage_PaymentStatus.to_i32(v: Armadillo_Content_PaymentsTransactionMessage_PaymentStatus) -> i32 {
+    match v {
+        .PAYMENT_UNKNOWN => 0i32,
+        .REQUEST_INITED => 4i32,
+        .REQUEST_DECLINED => 5i32,
+        .REQUEST_TRANSFER_INITED => 6i32,
+        .REQUEST_TRANSFER_COMPLETED => 7i32,
+        .REQUEST_TRANSFER_FAILED => 8i32,
+        .REQUEST_CANCELED => 9i32,
+        .REQUEST_EXPIRED => 10i32,
+        .TRANSFER_INITED => 11i32,
+        .TRANSFER_PENDING => 12i32,
+        .TRANSFER_PENDING_RECIPIENT_VERIFICATION => 13i32,
+        .TRANSFER_CANCELED => 14i32,
+        .TRANSFER_COMPLETED => 15i32,
+        .TRANSFER_NO_RECEIVER_CREDENTIAL_NO_RTS_PENDING_CANCELED => 16i32,
+        .TRANSFER_NO_RECEIVER_CREDENTIAL_NO_RTS_PENDING_OTHER => 17i32,
+        .TRANSFER_REFUNDED => 18i32,
+        .TRANSFER_PARTIAL_REFUND => 19i32,
+        .TRANSFER_CHARGED_BACK => 20i32,
+        .TRANSFER_EXPIRED => 21i32,
+        .TRANSFER_DECLINED => 22i32,
+        .TRANSFER_UNAVAILABLE => 23i32,
+    }
+}
+
+pub fn Armadillo_Content_PaymentsTransactionMessage_PaymentStatus.from_i32(v: i32) -> Option<Armadillo_Content_PaymentsTransactionMessage_PaymentStatus> {
+    match v {
+        0i32 => .Some(.PAYMENT_UNKNOWN),
+        4i32 => .Some(.REQUEST_INITED),
+        5i32 => .Some(.REQUEST_DECLINED),
+        6i32 => .Some(.REQUEST_TRANSFER_INITED),
+        7i32 => .Some(.REQUEST_TRANSFER_COMPLETED),
+        8i32 => .Some(.REQUEST_TRANSFER_FAILED),
+        9i32 => .Some(.REQUEST_CANCELED),
+        10i32 => .Some(.REQUEST_EXPIRED),
+        11i32 => .Some(.TRANSFER_INITED),
+        12i32 => .Some(.TRANSFER_PENDING),
+        13i32 => .Some(.TRANSFER_PENDING_RECIPIENT_VERIFICATION),
+        14i32 => .Some(.TRANSFER_CANCELED),
+        15i32 => .Some(.TRANSFER_COMPLETED),
+        16i32 => .Some(.TRANSFER_NO_RECEIVER_CREDENTIAL_NO_RTS_PENDING_CANCELED),
+        17i32 => .Some(.TRANSFER_NO_RECEIVER_CREDENTIAL_NO_RTS_PENDING_OTHER),
+        18i32 => .Some(.TRANSFER_REFUNDED),
+        19i32 => .Some(.TRANSFER_PARTIAL_REFUND),
+        20i32 => .Some(.TRANSFER_CHARGED_BACK),
+        21i32 => .Some(.TRANSFER_EXPIRED),
+        22i32 => .Some(.TRANSFER_DECLINED),
+        23i32 => .Some(.TRANSFER_UNAVAILABLE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlReason {
+    REASON_UNSPECIFIED,
+    AUTHORIZE_NEWLY_ENABLED,
+    AUTHORIZE_REAUTHORIZED,
+    REVOKE_USER_REQUESTED,
+    REVOKE_STATE_LOST,
+    REVOKE_DISAPPEARING_MESSAGES_ENABLED,
+    REVOKE_MESSAGE_SHARING_PERMISSIONS_DISABLED,
+    REVOKE_FEATURE_TURNED_OFF,
+}
+
+pub fn Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlReason.to_i32(v: Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlReason) -> i32 {
+    match v {
+        .REASON_UNSPECIFIED => 0i32,
+        .AUTHORIZE_NEWLY_ENABLED => 1i32,
+        .AUTHORIZE_REAUTHORIZED => 2i32,
+        .REVOKE_USER_REQUESTED => 3i32,
+        .REVOKE_STATE_LOST => 4i32,
+        .REVOKE_DISAPPEARING_MESSAGES_ENABLED => 5i32,
+        .REVOKE_MESSAGE_SHARING_PERMISSIONS_DISABLED => 6i32,
+        .REVOKE_FEATURE_TURNED_OFF => 7i32,
+    }
+}
+
+pub fn Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlReason.from_i32(v: i32) -> Option<Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlReason> {
+    match v {
+        0i32 => .Some(.REASON_UNSPECIFIED),
+        1i32 => .Some(.AUTHORIZE_NEWLY_ENABLED),
+        2i32 => .Some(.AUTHORIZE_REAUTHORIZED),
+        3i32 => .Some(.REVOKE_USER_REQUESTED),
+        4i32 => .Some(.REVOKE_STATE_LOST),
+        5i32 => .Some(.REVOKE_DISAPPEARING_MESSAGES_ENABLED),
+        6i32 => .Some(.REVOKE_MESSAGE_SHARING_PERMISSIONS_DISABLED),
+        7i32 => .Some(.REVOKE_FEATURE_TURNED_OFF),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlOperation {
+    OPERATION_UNSPECIFIED,
+    AUTHORIZE,
+    REVOKE,
+}
+
+pub fn Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlOperation.to_i32(v: Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlOperation) -> i32 {
+    match v {
+        .OPERATION_UNSPECIFIED => 0i32,
+        .AUTHORIZE => 1i32,
+        .REVOKE => 2i32,
+    }
+}
+
+pub fn Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlOperation.from_i32(v: i32) -> Option<Armadillo_Content_HomebaseSharingControl_HomebaseSharingControlOperation> {
+    match v {
+        0i32 => .Some(.OPERATION_UNSPECIFIED),
+        1i32 => .Some(.AUTHORIZE),
+        2i32 => .Some(.REVOKE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_ScreenshotAction_ScreenshotType {
+    SCREENSHOT_IMAGE,
+    SCREEN_RECORDING,
+}
+
+pub fn Armadillo_Content_ScreenshotAction_ScreenshotType.to_i32(v: Armadillo_Content_ScreenshotAction_ScreenshotType) -> i32 {
+    match v {
+        .SCREENSHOT_IMAGE => 1i32,
+        .SCREEN_RECORDING => 2i32,
+    }
+}
+
+pub fn Armadillo_Content_ScreenshotAction_ScreenshotType.from_i32(v: i32) -> Option<Armadillo_Content_ScreenshotAction_ScreenshotType> {
+    match v {
+        1i32 => .Some(.SCREENSHOT_IMAGE),
+        2i32 => .Some(.SCREEN_RECORDING),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_RavenActionNotifMessage_ActionType {
+    PLAYED,
+    SCREENSHOT,
+    FORCE_DISABLE,
+}
+
+pub fn Armadillo_Content_RavenActionNotifMessage_ActionType.to_i32(v: Armadillo_Content_RavenActionNotifMessage_ActionType) -> i32 {
+    match v {
+        .PLAYED => 0i32,
+        .SCREENSHOT => 1i32,
+        .FORCE_DISABLE => 2i32,
+    }
+}
+
+pub fn Armadillo_Content_RavenActionNotifMessage_ActionType.from_i32(v: i32) -> Option<Armadillo_Content_RavenActionNotifMessage_ActionType> {
+    match v {
+        0i32 => .Some(.PLAYED),
+        1i32 => .Some(.SCREENSHOT),
+        2i32 => .Some(.FORCE_DISABLE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_RavenMessage_EphemeralType {
+    VIEW_ONCE,
+    ALLOW_REPLAY,
+    KEEP_IN_CHAT,
+}
+
+pub fn Armadillo_Content_RavenMessage_EphemeralType.to_i32(v: Armadillo_Content_RavenMessage_EphemeralType) -> i32 {
+    match v {
+        .VIEW_ONCE => 0i32,
+        .ALLOW_REPLAY => 1i32,
+        .KEEP_IN_CHAT => 2i32,
+    }
+}
+
+pub fn Armadillo_Content_RavenMessage_EphemeralType.from_i32(v: i32) -> Option<Armadillo_Content_RavenMessage_EphemeralType> {
+    match v {
+        0i32 => .Some(.VIEW_ONCE),
+        1i32 => .Some(.ALLOW_REPLAY),
+        2i32 => .Some(.KEEP_IN_CHAT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Armadillo_Content_CommonSticker_StickerType {
+    SMALL_LIKE,
+    MEDIUM_LIKE,
+    LARGE_LIKE,
+}
+
+pub fn Armadillo_Content_CommonSticker_StickerType.to_i32(v: Armadillo_Content_CommonSticker_StickerType) -> i32 {
+    match v {
+        .SMALL_LIKE => 1i32,
+        .MEDIUM_LIKE => 2i32,
+        .LARGE_LIKE => 3i32,
+    }
+}
+
+pub fn Armadillo_Content_CommonSticker_StickerType.from_i32(v: i32) -> Option<Armadillo_Content_CommonSticker_StickerType> {
+    match v {
+        1i32 => .Some(.SMALL_LIKE),
+        2i32 => .Some(.MEDIUM_LIKE),
+        3i32 => .Some(.LARGE_LIKE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct Armadillo {
+    pub payload: Option<Vec<u8>> = .None
+    pub metadata: Option<Armadillo_Metadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo.encode(m: Armadillo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo.decode(data: [u8]) -> Armadillo fails { proto.Error } {
+    let out = Armadillo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.metadata = .Some(Armadillo_Metadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Metadata {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Metadata.encode(m: Armadillo_Metadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Metadata.decode(data: [u8]) -> Armadillo_Metadata fails { proto.Error } {
+    let out = Armadillo_Metadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Payload {
+    pub content: Option<Vec<u8>> = .None
+    pub application_data: Option<Armadillo_ApplicationData> = .None
+    pub signal: Option<Armadillo_Signal> = .None
+    pub sub_protocol: Option<Armadillo_SubProtocolPayload> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Payload.encode(m: Armadillo_Payload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.content is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.application_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.signal is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.sub_protocol is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Payload.decode(data: [u8]) -> Armadillo_Payload fails { proto.Error } {
+    let out = Armadillo_Payload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.content = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.application_data = .Some(Armadillo_ApplicationData.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.signal = .Some(Armadillo_Signal.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.sub_protocol = .Some(Armadillo_SubProtocolPayload.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_SubProtocolPayload {
+    pub future_proof: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_SubProtocolPayload.encode(m: Armadillo_SubProtocolPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.future_proof is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_SubProtocolPayload.decode(data: [u8]) -> Armadillo_SubProtocolPayload fails { proto.Error } {
+    let out = Armadillo_SubProtocolPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.future_proof = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Signal {
+    pub encrypted_backups_secrets: Option<Armadillo_Signal_EncryptedBackupsSecrets> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Signal.encode(m: Armadillo_Signal) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_backups_secrets is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Signal.decode(data: [u8]) -> Armadillo_Signal fails { proto.Error } {
+    let out = Armadillo_Signal {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_backups_secrets = .Some(Armadillo_Signal_EncryptedBackupsSecrets.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Signal_EncryptedBackupsSecrets {
+    pub backup_id: Option<u64> = .None
+    pub server_data_id: Option<u64> = .None
+    pub epoch: Vec<Armadillo_Signal_EncryptedBackupsSecrets_Epoch> = []
+    pub temp_ocmf_client_state: Option<Vec<u8>> = .None
+    pub mailbox_root_key: Option<Vec<u8>> = .None
+    pub oblivious_validation_token: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Signal_EncryptedBackupsSecrets.encode(m: Armadillo_Signal_EncryptedBackupsSecrets) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.backup_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.server_data_id is .Some(v) { w.present_uint64(2u32, v) }
+    for sub in m.epoch {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.temp_ocmf_client_state is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.mailbox_root_key is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.oblivious_validation_token is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Signal_EncryptedBackupsSecrets.decode(data: [u8]) -> Armadillo_Signal_EncryptedBackupsSecrets fails { proto.Error } {
+    let out = Armadillo_Signal_EncryptedBackupsSecrets {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.backup_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .Varint => out.server_data_id = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.epoch.push(Armadillo_Signal_EncryptedBackupsSecrets_Epoch.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.temp_ocmf_client_state = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.mailbox_root_key = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.oblivious_validation_token = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Signal_EncryptedBackupsSecrets_Epoch {
+    pub id: Option<u64> = .None
+    pub anon_id: Option<Vec<u8>> = .None
+    pub root_key: Option<Vec<u8>> = .None
+    pub status: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Signal_EncryptedBackupsSecrets_Epoch.encode(m: Armadillo_Signal_EncryptedBackupsSecrets_Epoch) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.anon_id is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.root_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.status is .Some(v) { w.present_enum_i32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Signal_EncryptedBackupsSecrets_Epoch.decode(data: [u8]) -> Armadillo_Signal_EncryptedBackupsSecrets_Epoch fails { proto.Error } {
+    let out = Armadillo_Signal_EncryptedBackupsSecrets_Epoch {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.anon_id = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.root_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.status = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData {
+    pub metadata_sync: Option<Armadillo_ApplicationData_MetadataSyncNotification> = .None
+    pub ai_bot_response: Option<Armadillo_ApplicationData_AIBotResponseMessage> = .None
+    pub message_history_document_message: Option<Armadillo_ApplicationData_MessageHistoryDocumentMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData.encode(m: Armadillo_ApplicationData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.metadata_sync is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ai_bot_response is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.message_history_document_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData.decode(data: [u8]) -> Armadillo_ApplicationData fails { proto.Error } {
+    let out = Armadillo_ApplicationData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.metadata_sync = .Some(Armadillo_ApplicationData_MetadataSyncNotification.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ai_bot_response = .Some(Armadillo_ApplicationData_AIBotResponseMessage.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.message_history_document_message = .Some(Armadillo_ApplicationData_MessageHistoryDocumentMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MessageHistoryDocumentMessage {
+    pub document: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MessageHistoryDocumentMessage.encode(m: Armadillo_ApplicationData_MessageHistoryDocumentMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.document is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MessageHistoryDocumentMessage.decode(data: [u8]) -> Armadillo_ApplicationData_MessageHistoryDocumentMessage fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MessageHistoryDocumentMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.document = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_AIBotResponseMessage {
+    pub summon_token: Option<str> = .None
+    pub message_text: Option<str> = .None
+    pub serialized_extras: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_AIBotResponseMessage.encode(m: Armadillo_ApplicationData_AIBotResponseMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.summon_token is .Some(v) { w.present_string(1u32, v) }
+    if m.message_text is .Some(v) { w.present_string(2u32, v) }
+    if m.serialized_extras is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_AIBotResponseMessage.decode(data: [u8]) -> Armadillo_ApplicationData_AIBotResponseMessage fails { proto.Error } {
+    let out = Armadillo_ApplicationData_AIBotResponseMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.summon_token = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.message_text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.serialized_extras = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction {
+    pub chat_action: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction> = .None
+    pub message_action: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction> = .None
+    pub spectra_action: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction> = .None
+    pub attachment_intervention_action: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction> = .None
+    pub action_timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction.encode(m: Armadillo_ApplicationData_MetadataSyncAction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_action is .Some(sub) {
+        let sb = sub.encode()
+        w.message(101u32, sb.view_of())
+    }
+    if m.message_action is .Some(sub) {
+        let sb = sub.encode()
+        w.message(102u32, sb.view_of())
+    }
+    if m.spectra_action is .Some(sub) {
+        let sb = sub.encode()
+        w.message(103u32, sb.view_of())
+    }
+    if m.attachment_intervention_action is .Some(sub) {
+        let sb = sub.encode()
+        w.message(104u32, sb.view_of())
+    }
+    if m.action_timestamp is .Some(v) { w.present_int64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            101u32 if f.wire() is .LengthDelimited => out.chat_action = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction.decode(f.payload(data))?),
+            102u32 if f.wire() is .LengthDelimited => out.message_action = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction.decode(f.payload(data))?),
+            103u32 if f.wire() is .LengthDelimited => out.spectra_action = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction.decode(f.payload(data))?),
+            104u32 if f.wire() is .LengthDelimited => out.attachment_intervention_action = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction.decode(f.payload(data))?),
+            1u32 if f.wire() is .Varint => out.action_timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction {
+    pub message_key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub intervention_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.intervention_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncAttachmentInterventionAction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.intervention_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub action_type: Option<i32> = .None
+    pub takedown_action_id: Option<i64> = .None
+    pub config: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.action_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.takedown_action_id is .Some(v) { w.present_int64(3u32, v) }
+    if m.config is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncSpectraAction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.action_type = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.takedown_action_id = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.config = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction {
+    pub message_delete: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete> = .None
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_delete is .Some(sub) {
+        let sb = sub.encode()
+        w.message(101u32, sb.view_of())
+    }
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            101u32 if f.wire() is .LengthDelimited => out.message_delete = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete.decode(f.payload(data))?),
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncMessageAction_ActionMessageDelete {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction {
+    pub chat_archive: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive> = .None
+    pub chat_delete: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete> = .None
+    pub chat_read: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead> = .None
+    pub chat_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_archive is .Some(sub) {
+        let sb = sub.encode()
+        w.message(101u32, sb.view_of())
+    }
+    if m.chat_delete is .Some(sub) {
+        let sb = sub.encode()
+        w.message(102u32, sb.view_of())
+    }
+    if m.chat_read is .Some(sub) {
+        let sb = sub.encode()
+        w.message(103u32, sb.view_of())
+    }
+    if m.chat_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            101u32 if f.wire() is .LengthDelimited => out.chat_archive = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive.decode(f.payload(data))?),
+            102u32 if f.wire() is .LengthDelimited => out.chat_delete = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete.decode(f.payload(data))?),
+            103u32 if f.wire() is .LengthDelimited => out.chat_read = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead.decode(f.payload(data))?),
+            1u32 if f.wire() is .LengthDelimited => out.chat_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead {
+    pub message_range: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange> = .None
+    pub read: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_range is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.read is .Some(v) { w.present_bool(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatRead {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_range = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.read = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete {
+    pub message_range: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_range is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatDelete {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_range = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive {
+    pub message_range: Option<Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange> = .None
+    pub archived: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_range is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.archived is .Some(v) { w.present_bool(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncChatAction_ActionChatArchive {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_range = .Some(Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.archived = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.timestamp is .Some(v) { w.present_int64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange {
+    pub last_message_timestamp: Option<i64> = .None
+    pub last_system_message_timestamp: Option<i64> = .None
+    pub messages: Vec<Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange.encode(m: Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.last_message_timestamp is .Some(v) { w.present_int64(1u32, v) }
+    if m.last_system_message_timestamp is .Some(v) { w.present_int64(2u32, v) }
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessageRange {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.last_message_timestamp = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .Varint => out.last_system_message_timestamp = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.messages.push(Armadillo_ApplicationData_MetadataSyncAction_SyncActionMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_ApplicationData_MetadataSyncNotification {
+    pub actions: Vec<Armadillo_ApplicationData_MetadataSyncAction> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncNotification.encode(m: Armadillo_ApplicationData_MetadataSyncNotification) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.actions {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_ApplicationData_MetadataSyncNotification.decode(data: [u8]) -> Armadillo_ApplicationData_MetadataSyncNotification fails { proto.Error } {
+    let out = Armadillo_ApplicationData_MetadataSyncNotification {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.actions.push(Armadillo_ApplicationData_MetadataSyncAction.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content {
+    pub common_sticker: Option<Armadillo_Content_CommonSticker> = .None
+    pub screenshot_action: Option<Armadillo_Content_ScreenshotAction> = .None
+    pub extended_content_message: Option<sangria.wire.waArmadilloXMA.ExtendedContentMessage> = .None
+    pub raven_message: Option<Armadillo_Content_RavenMessage> = .None
+    pub raven_action_notif_message: Option<Armadillo_Content_RavenActionNotifMessage> = .None
+    pub extended_message_content_with_sear: Option<Armadillo_Content_ExtendedContentMessageWithSear> = .None
+    pub image_gallery_message: Option<Armadillo_Content_ImageGalleryMessage> = .None
+    pub payments_transaction_message: Option<Armadillo_Content_PaymentsTransactionMessage> = .None
+    pub bump_existing_message: Option<Armadillo_Content_BumpExistingMessage> = .None
+    pub note_reply_message: Option<Armadillo_Content_NoteReplyMessage> = .None
+    pub raven_message_msgr: Option<Armadillo_Content_RavenMessage> = .None
+    pub network_verification_message: Option<Armadillo_Content_NetworkVerificationMessage> = .None
+    pub homebase_sharing_control: Option<Armadillo_Content_HomebaseSharingControl> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content.encode(m: Armadillo_Content) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.common_sticker is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.screenshot_action is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.extended_content_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.raven_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.raven_action_notif_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.extended_message_content_with_sear is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.image_gallery_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.payments_transaction_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.bump_existing_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    if m.note_reply_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.raven_message_msgr is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.network_verification_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.homebase_sharing_control is .Some(sub) {
+        let sb = sub.encode()
+        w.message(18u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content.decode(data: [u8]) -> Armadillo_Content fails { proto.Error } {
+    let out = Armadillo_Content {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.common_sticker = .Some(Armadillo_Content_CommonSticker.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.screenshot_action = .Some(Armadillo_Content_ScreenshotAction.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.extended_content_message = .Some(sangria.wire.waArmadilloXMA.ExtendedContentMessage.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.raven_message = .Some(Armadillo_Content_RavenMessage.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.raven_action_notif_message = .Some(Armadillo_Content_RavenActionNotifMessage.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.extended_message_content_with_sear = .Some(Armadillo_Content_ExtendedContentMessageWithSear.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.image_gallery_message = .Some(Armadillo_Content_ImageGalleryMessage.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.payments_transaction_message = .Some(Armadillo_Content_PaymentsTransactionMessage.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.bump_existing_message = .Some(Armadillo_Content_BumpExistingMessage.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.note_reply_message = .Some(Armadillo_Content_NoteReplyMessage.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.raven_message_msgr = .Some(Armadillo_Content_RavenMessage.decode(f.payload(data))?),
+            15u32 if f.wire() is .LengthDelimited => out.network_verification_message = .Some(Armadillo_Content_NetworkVerificationMessage.decode(f.payload(data))?),
+            18u32 if f.wire() is .LengthDelimited => out.homebase_sharing_control = .Some(Armadillo_Content_HomebaseSharingControl.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_PaymentsTransactionMessage {
+    pub transaction_id: Option<u64> = .None
+    pub amount: Option<str> = .None
+    pub currency: Option<str> = .None
+    pub payment_status: Option<i32> = .None
+    pub extended_content_message: Option<sangria.wire.waArmadilloXMA.ExtendedContentMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_PaymentsTransactionMessage.encode(m: Armadillo_Content_PaymentsTransactionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transaction_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.amount is .Some(v) { w.present_string(2u32, v) }
+    if m.currency is .Some(v) { w.present_string(3u32, v) }
+    if m.payment_status is .Some(v) { w.present_enum_i32(4u32, v) }
+    if m.extended_content_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_PaymentsTransactionMessage.decode(data: [u8]) -> Armadillo_Content_PaymentsTransactionMessage fails { proto.Error } {
+    let out = Armadillo_Content_PaymentsTransactionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.transaction_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.amount = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.currency = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.payment_status = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.extended_content_message = .Some(sangria.wire.waArmadilloXMA.ExtendedContentMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_NetworkVerificationMessage {
+    pub code_text: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_NetworkVerificationMessage.encode(m: Armadillo_Content_NetworkVerificationMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.code_text is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_NetworkVerificationMessage.decode(data: [u8]) -> Armadillo_Content_NetworkVerificationMessage fails { proto.Error } {
+    let out = Armadillo_Content_NetworkVerificationMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.code_text = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_NoteReplyMessage {
+    pub text_content: Option<sangria.wire.waCommon.MessageText> = .None
+    pub sticker_content: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub video_content: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub note_id: Option<str> = .None
+    pub note_text: Option<sangria.wire.waCommon.MessageText> = .None
+    pub note_timestamp_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_NoteReplyMessage.encode(m: Armadillo_Content_NoteReplyMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text_content is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.sticker_content is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.video_content is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.note_id is .Some(v) { w.present_string(1u32, v) }
+    if m.note_text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.note_timestamp_ms is .Some(v) { w.present_int64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_NoteReplyMessage.decode(data: [u8]) -> Armadillo_Content_NoteReplyMessage fails { proto.Error } {
+    let out = Armadillo_Content_NoteReplyMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            4u32 if f.wire() is .LengthDelimited => out.text_content = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.sticker_content = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.video_content = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            1u32 if f.wire() is .LengthDelimited => out.note_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.note_text = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.note_timestamp_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_BumpExistingMessage {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_BumpExistingMessage.encode(m: Armadillo_Content_BumpExistingMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_BumpExistingMessage.decode(data: [u8]) -> Armadillo_Content_BumpExistingMessage fails { proto.Error } {
+    let out = Armadillo_Content_BumpExistingMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_ImageGalleryMessage {
+    pub images: Vec<sangria.wire.waCommon.SubProtocol> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_ImageGalleryMessage.encode(m: Armadillo_Content_ImageGalleryMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.images {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_ImageGalleryMessage.decode(data: [u8]) -> Armadillo_Content_ImageGalleryMessage fails { proto.Error } {
+    let out = Armadillo_Content_ImageGalleryMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.images.push(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_HomebaseSharingControl {
+    pub protocol_version: Option<u32> = .None
+    pub operation: Option<i32> = .None
+    pub reason: Option<i32> = .None
+    pub authorization_epoch_id: Option<str> = .None
+    pub message_limit: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_HomebaseSharingControl.encode(m: Armadillo_Content_HomebaseSharingControl) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.protocol_version is .Some(v) { w.present_uint32(1u32, v) }
+    if m.operation is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.reason is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.authorization_epoch_id is .Some(v) { w.present_string(4u32, v) }
+    if m.message_limit is .Some(v) { w.present_uint32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_HomebaseSharingControl.decode(data: [u8]) -> Armadillo_Content_HomebaseSharingControl fails { proto.Error } {
+    let out = Armadillo_Content_HomebaseSharingControl {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.protocol_version = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.operation = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.reason = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.authorization_epoch_id = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.message_limit = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_ScreenshotAction {
+    pub screenshot_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_ScreenshotAction.encode(m: Armadillo_Content_ScreenshotAction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.screenshot_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_ScreenshotAction.decode(data: [u8]) -> Armadillo_Content_ScreenshotAction fails { proto.Error } {
+    let out = Armadillo_Content_ScreenshotAction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.screenshot_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_ExtendedContentMessageWithSear {
+    pub sear_id: Option<str> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub native_url: Option<str> = .None
+    pub sear_associated_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub sear_sent_with_message_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_ExtendedContentMessageWithSear.encode(m: Armadillo_Content_ExtendedContentMessageWithSear) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sear_id is .Some(v) { w.present_string(1u32, v) }
+    if m.payload is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.native_url is .Some(v) { w.present_string(3u32, v) }
+    if m.sear_associated_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.sear_sent_with_message_id is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_ExtendedContentMessageWithSear.decode(data: [u8]) -> Armadillo_Content_ExtendedContentMessageWithSear fails { proto.Error } {
+    let out = Armadillo_Content_ExtendedContentMessageWithSear {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sear_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.native_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.sear_associated_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.sear_sent_with_message_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_RavenActionNotifMessage {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub action_timestamp: Option<i64> = .None
+    pub action_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_RavenActionNotifMessage.encode(m: Armadillo_Content_RavenActionNotifMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.action_timestamp is .Some(v) { w.present_int64(2u32, v) }
+    if m.action_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_RavenActionNotifMessage.decode(data: [u8]) -> Armadillo_Content_RavenActionNotifMessage fails { proto.Error } {
+    let out = Armadillo_Content_RavenActionNotifMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.action_timestamp = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .Varint => out.action_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_RavenMessage {
+    pub image_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub video_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub ephemeral_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_RavenMessage.encode(m: Armadillo_Content_RavenMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.image_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.video_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.ephemeral_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_RavenMessage.decode(data: [u8]) -> Armadillo_Content_RavenMessage fails { proto.Error } {
+    let out = Armadillo_Content_RavenMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.image_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.video_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            1u32 if f.wire() is .Varint => out.ephemeral_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Armadillo_Content_CommonSticker {
+    pub sticker_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Armadillo_Content_CommonSticker.encode(m: Armadillo_Content_CommonSticker) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sticker_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Armadillo_Content_CommonSticker.decode(data: [u8]) -> Armadillo_Content_CommonSticker fails { proto.Error } {
+    let out = Armadillo_Content_CommonSticker {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.sticker_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

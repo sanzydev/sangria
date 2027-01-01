@@ -1,0 +1,585 @@
+namespace sangria.wire.waArmadilloXMA
+
+@derive(Eq, Show, Copy)
+pub enum ExtendedContentMessage_XmaDataclassType {
+    SENDER_COPY,
+    SERVER,
+    SIGNED_CLIENT,
+}
+
+pub fn ExtendedContentMessage_XmaDataclassType.to_i32(v: ExtendedContentMessage_XmaDataclassType) -> i32 {
+    match v {
+        .SENDER_COPY => 0i32,
+        .SERVER => 1i32,
+        .SIGNED_CLIENT => 2i32,
+    }
+}
+
+pub fn ExtendedContentMessage_XmaDataclassType.from_i32(v: i32) -> Option<ExtendedContentMessage_XmaDataclassType> {
+    match v {
+        0i32 => .Some(.SENDER_COPY),
+        1i32 => .Some(.SERVER),
+        2i32 => .Some(.SIGNED_CLIENT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ExtendedContentMessage_OverlayIconGlyph {
+    INFO,
+    EYE_OFF,
+    NEWS_OFF,
+    WARNING,
+    PRIVATE,
+    NONE,
+    MEDIA_LABEL,
+    POST_COVER,
+    POST_LABEL,
+    WARNING_SCREENS,
+}
+
+pub fn ExtendedContentMessage_OverlayIconGlyph.to_i32(v: ExtendedContentMessage_OverlayIconGlyph) -> i32 {
+    match v {
+        .INFO => 0i32,
+        .EYE_OFF => 1i32,
+        .NEWS_OFF => 2i32,
+        .WARNING => 3i32,
+        .PRIVATE => 4i32,
+        .NONE => 5i32,
+        .MEDIA_LABEL => 6i32,
+        .POST_COVER => 7i32,
+        .POST_LABEL => 8i32,
+        .WARNING_SCREENS => 9i32,
+    }
+}
+
+pub fn ExtendedContentMessage_OverlayIconGlyph.from_i32(v: i32) -> Option<ExtendedContentMessage_OverlayIconGlyph> {
+    match v {
+        0i32 => .Some(.INFO),
+        1i32 => .Some(.EYE_OFF),
+        2i32 => .Some(.NEWS_OFF),
+        3i32 => .Some(.WARNING),
+        4i32 => .Some(.PRIVATE),
+        5i32 => .Some(.NONE),
+        6i32 => .Some(.MEDIA_LABEL),
+        7i32 => .Some(.POST_COVER),
+        8i32 => .Some(.POST_LABEL),
+        9i32 => .Some(.WARNING_SCREENS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ExtendedContentMessage_CtaButtonType {
+    OPEN_NATIVE,
+}
+
+pub fn ExtendedContentMessage_CtaButtonType.to_i32(v: ExtendedContentMessage_CtaButtonType) -> i32 {
+    match v {
+        .OPEN_NATIVE => 11i32,
+    }
+}
+
+pub fn ExtendedContentMessage_CtaButtonType.from_i32(v: i32) -> Option<ExtendedContentMessage_CtaButtonType> {
+    match v {
+        11i32 => .Some(.OPEN_NATIVE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ExtendedContentMessage_XmaLayoutType {
+    SINGLE,
+    HSCROLL,
+    PORTRAIT,
+    STANDARD_DXMA,
+    LIST_DXMA,
+    GRID,
+}
+
+pub fn ExtendedContentMessage_XmaLayoutType.to_i32(v: ExtendedContentMessage_XmaLayoutType) -> i32 {
+    match v {
+        .SINGLE => 0i32,
+        .HSCROLL => 1i32,
+        .PORTRAIT => 3i32,
+        .STANDARD_DXMA => 12i32,
+        .LIST_DXMA => 15i32,
+        .GRID => 16i32,
+    }
+}
+
+pub fn ExtendedContentMessage_XmaLayoutType.from_i32(v: i32) -> Option<ExtendedContentMessage_XmaLayoutType> {
+    match v {
+        0i32 => .Some(.SINGLE),
+        1i32 => .Some(.HSCROLL),
+        3i32 => .Some(.PORTRAIT),
+        12i32 => .Some(.STANDARD_DXMA),
+        15i32 => .Some(.LIST_DXMA),
+        16i32 => .Some(.GRID),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ExtendedContentMessage_ExtendedContentType {
+    UNSUPPORTED,
+    IG_STORY_PHOTO_MENTION,
+    IG_SINGLE_IMAGE_POST_SHARE,
+    IG_MULTIPOST_SHARE,
+    IG_SINGLE_VIDEO_POST_SHARE,
+    IG_STORY_PHOTO_SHARE,
+    IG_STORY_VIDEO_SHARE,
+    IG_CLIPS_SHARE,
+    IG_IGTV_SHARE,
+    IG_SHOP_SHARE,
+    IG_PROFILE_SHARE,
+    IG_STORY_PHOTO_HIGHLIGHT_SHARE,
+    IG_STORY_VIDEO_HIGHLIGHT_SHARE,
+    IG_STORY_REPLY,
+    IG_STORY_REACTION,
+    IG_STORY_VIDEO_MENTION,
+    IG_STORY_HIGHLIGHT_REPLY,
+    IG_STORY_HIGHLIGHT_REACTION,
+    IG_EXTERNAL_LINK,
+    IG_RECEIVER_FETCH,
+    FB_FEED_SHARE,
+    FB_STORY_REPLY,
+    FB_STORY_SHARE,
+    FB_STORY_MENTION,
+    FB_FEED_VIDEO_SHARE,
+    FB_GAMING_CUSTOM_UPDATE,
+    FB_PRODUCER_STORY_REPLY,
+    FB_EVENT,
+    FB_FEED_POST_PRIVATE_REPLY,
+    FB_SHORT,
+    FB_COMMENT_MENTION_SHARE,
+    FB_POST_MENTION,
+    FB_PROFILE_DIRECTORY_ITEM,
+    FB_FEED_POST_REACTION_REPLY,
+    FB_QUICKSNAP_REPLY,
+    MSG_STATUS_REPLY,
+    FB_GROUP_POST,
+    FB_DAILY_GAME_CHALLENGE,
+    FB_QUICKSNAP_REACTION_REPLY,
+    MSG_EXTERNAL_LINK_SHARE,
+    MSG_P2P_PAYMENT,
+    MSG_LOCATION_SHARING,
+    MSG_LOCATION_SHARING_V2,
+    MSG_HIGHLIGHTS_TAB_FRIEND_UPDATES_REPLY,
+    MSG_HIGHLIGHTS_TAB_LOCAL_EVENT_REPLY,
+    MSG_RECEIVER_FETCH,
+    MSG_IG_MEDIA_SHARE,
+    MSG_GEN_AI_SEARCH_PLUGIN_RESPONSE,
+    MSG_REELS_LIST,
+    MSG_CONTACT,
+    MSG_THREADS_POST_SHARE,
+    MSG_FILE,
+    MSG_AVATAR_DETAILS,
+    MSG_AI_CONTACT,
+    MSG_MEMORIES_SHARE,
+    MSG_SHARED_ALBUM_REPLY,
+    MSG_SHARED_ALBUM,
+    MSG_OCCAMADILLO_XMA,
+    MSG_GEN_AI_SUBSCRIPTION,
+    MSG_GEN_AI_REMINDER,
+    MSG_GEN_AI_MEMU_ONBOARDING_RESPONSE,
+    MSG_NOTE_REPLY,
+    MSG_NOTE_MENTION,
+    GEN_AI_ENTITY,
+    MSG_OPG_P2P_PAYMENT,
+    GEN_AI_RICH_RESPONSE,
+    MSG_MUSIC_STICKER,
+    MSG_PHONE_NUMBER,
+    AI_ACTIVITY_SHARE,
+    MSG_PRIVATE_XMA,
+    MSG_SOCIAL_CUE_MEMORIES,
+    MSG_MANUS_GROWTH_REFERRAL,
+    MSG_MOMENT_LINK,
+    MSG_HORIZON_WEEL,
+    MSG_MOMENT_ADDED,
+    MSG_STORYTELLING_PROMPT,
+    MSG_SUPERVISION_INVITE,
+    MSG_SOCIAL_CUE_MLE,
+    MSG_SOCIAL_CUE_POST,
+    MSG_SPECTRA_GAME,
+    MSG_HORIZON_GAMING_CHALLENGE,
+    RTC_AUDIO_CALL,
+    RTC_VIDEO_CALL,
+    RTC_MISSED_AUDIO_CALL,
+    RTC_MISSED_VIDEO_CALL,
+    RTC_GROUP_AUDIO_CALL,
+    RTC_GROUP_VIDEO_CALL,
+    RTC_MISSED_GROUP_AUDIO_CALL,
+    RTC_MISSED_GROUP_VIDEO_CALL,
+    RTC_ONGOING_AUDIO_CALL,
+    RTC_ONGOING_VIDEO_CALL,
+    MSG_RECEIVER_FETCH_FALLBACK,
+    DATACLASS_SENDER_COPY,
+}
+
+pub fn ExtendedContentMessage_ExtendedContentType.to_i32(v: ExtendedContentMessage_ExtendedContentType) -> i32 {
+    match v {
+        .UNSUPPORTED => 0i32,
+        .IG_STORY_PHOTO_MENTION => 4i32,
+        .IG_SINGLE_IMAGE_POST_SHARE => 9i32,
+        .IG_MULTIPOST_SHARE => 10i32,
+        .IG_SINGLE_VIDEO_POST_SHARE => 11i32,
+        .IG_STORY_PHOTO_SHARE => 12i32,
+        .IG_STORY_VIDEO_SHARE => 13i32,
+        .IG_CLIPS_SHARE => 14i32,
+        .IG_IGTV_SHARE => 15i32,
+        .IG_SHOP_SHARE => 16i32,
+        .IG_PROFILE_SHARE => 19i32,
+        .IG_STORY_PHOTO_HIGHLIGHT_SHARE => 20i32,
+        .IG_STORY_VIDEO_HIGHLIGHT_SHARE => 21i32,
+        .IG_STORY_REPLY => 22i32,
+        .IG_STORY_REACTION => 23i32,
+        .IG_STORY_VIDEO_MENTION => 24i32,
+        .IG_STORY_HIGHLIGHT_REPLY => 25i32,
+        .IG_STORY_HIGHLIGHT_REACTION => 26i32,
+        .IG_EXTERNAL_LINK => 27i32,
+        .IG_RECEIVER_FETCH => 28i32,
+        .FB_FEED_SHARE => 1000i32,
+        .FB_STORY_REPLY => 1001i32,
+        .FB_STORY_SHARE => 1002i32,
+        .FB_STORY_MENTION => 1003i32,
+        .FB_FEED_VIDEO_SHARE => 1004i32,
+        .FB_GAMING_CUSTOM_UPDATE => 1005i32,
+        .FB_PRODUCER_STORY_REPLY => 1006i32,
+        .FB_EVENT => 1007i32,
+        .FB_FEED_POST_PRIVATE_REPLY => 1008i32,
+        .FB_SHORT => 1009i32,
+        .FB_COMMENT_MENTION_SHARE => 1010i32,
+        .FB_POST_MENTION => 1011i32,
+        .FB_PROFILE_DIRECTORY_ITEM => 1013i32,
+        .FB_FEED_POST_REACTION_REPLY => 1014i32,
+        .FB_QUICKSNAP_REPLY => 1015i32,
+        .MSG_STATUS_REPLY => 1016i32,
+        .FB_GROUP_POST => 1017i32,
+        .FB_DAILY_GAME_CHALLENGE => 1018i32,
+        .FB_QUICKSNAP_REACTION_REPLY => 1019i32,
+        .MSG_EXTERNAL_LINK_SHARE => 2000i32,
+        .MSG_P2P_PAYMENT => 2001i32,
+        .MSG_LOCATION_SHARING => 2002i32,
+        .MSG_LOCATION_SHARING_V2 => 2003i32,
+        .MSG_HIGHLIGHTS_TAB_FRIEND_UPDATES_REPLY => 2004i32,
+        .MSG_HIGHLIGHTS_TAB_LOCAL_EVENT_REPLY => 2005i32,
+        .MSG_RECEIVER_FETCH => 2006i32,
+        .MSG_IG_MEDIA_SHARE => 2007i32,
+        .MSG_GEN_AI_SEARCH_PLUGIN_RESPONSE => 2008i32,
+        .MSG_REELS_LIST => 2009i32,
+        .MSG_CONTACT => 2010i32,
+        .MSG_THREADS_POST_SHARE => 2011i32,
+        .MSG_FILE => 2012i32,
+        .MSG_AVATAR_DETAILS => 2013i32,
+        .MSG_AI_CONTACT => 2014i32,
+        .MSG_MEMORIES_SHARE => 2015i32,
+        .MSG_SHARED_ALBUM_REPLY => 2016i32,
+        .MSG_SHARED_ALBUM => 2017i32,
+        .MSG_OCCAMADILLO_XMA => 2018i32,
+        .MSG_GEN_AI_SUBSCRIPTION => 2021i32,
+        .MSG_GEN_AI_REMINDER => 2022i32,
+        .MSG_GEN_AI_MEMU_ONBOARDING_RESPONSE => 2023i32,
+        .MSG_NOTE_REPLY => 2024i32,
+        .MSG_NOTE_MENTION => 2025i32,
+        .GEN_AI_ENTITY => 2026i32,
+        .MSG_OPG_P2P_PAYMENT => 2027i32,
+        .GEN_AI_RICH_RESPONSE => 2028i32,
+        .MSG_MUSIC_STICKER => 2029i32,
+        .MSG_PHONE_NUMBER => 2030i32,
+        .AI_ACTIVITY_SHARE => 2031i32,
+        .MSG_PRIVATE_XMA => 2032i32,
+        .MSG_SOCIAL_CUE_MEMORIES => 2033i32,
+        .MSG_MANUS_GROWTH_REFERRAL => 2060i32,
+        .MSG_MOMENT_LINK => 2061i32,
+        .MSG_HORIZON_WEEL => 2062i32,
+        .MSG_MOMENT_ADDED => 2063i32,
+        .MSG_STORYTELLING_PROMPT => 2067i32,
+        .MSG_SUPERVISION_INVITE => 2068i32,
+        .MSG_SOCIAL_CUE_MLE => 2069i32,
+        .MSG_SOCIAL_CUE_POST => 2070i32,
+        .MSG_SPECTRA_GAME => 2071i32,
+        .MSG_HORIZON_GAMING_CHALLENGE => 2072i32,
+        .RTC_AUDIO_CALL => 3000i32,
+        .RTC_VIDEO_CALL => 3001i32,
+        .RTC_MISSED_AUDIO_CALL => 3002i32,
+        .RTC_MISSED_VIDEO_CALL => 3003i32,
+        .RTC_GROUP_AUDIO_CALL => 3004i32,
+        .RTC_GROUP_VIDEO_CALL => 3005i32,
+        .RTC_MISSED_GROUP_AUDIO_CALL => 3006i32,
+        .RTC_MISSED_GROUP_VIDEO_CALL => 3007i32,
+        .RTC_ONGOING_AUDIO_CALL => 3008i32,
+        .RTC_ONGOING_VIDEO_CALL => 3009i32,
+        .MSG_RECEIVER_FETCH_FALLBACK => 3025i32,
+        .DATACLASS_SENDER_COPY => 4000i32,
+    }
+}
+
+pub fn ExtendedContentMessage_ExtendedContentType.from_i32(v: i32) -> Option<ExtendedContentMessage_ExtendedContentType> {
+    match v {
+        0i32 => .Some(.UNSUPPORTED),
+        4i32 => .Some(.IG_STORY_PHOTO_MENTION),
+        9i32 => .Some(.IG_SINGLE_IMAGE_POST_SHARE),
+        10i32 => .Some(.IG_MULTIPOST_SHARE),
+        11i32 => .Some(.IG_SINGLE_VIDEO_POST_SHARE),
+        12i32 => .Some(.IG_STORY_PHOTO_SHARE),
+        13i32 => .Some(.IG_STORY_VIDEO_SHARE),
+        14i32 => .Some(.IG_CLIPS_SHARE),
+        15i32 => .Some(.IG_IGTV_SHARE),
+        16i32 => .Some(.IG_SHOP_SHARE),
+        19i32 => .Some(.IG_PROFILE_SHARE),
+        20i32 => .Some(.IG_STORY_PHOTO_HIGHLIGHT_SHARE),
+        21i32 => .Some(.IG_STORY_VIDEO_HIGHLIGHT_SHARE),
+        22i32 => .Some(.IG_STORY_REPLY),
+        23i32 => .Some(.IG_STORY_REACTION),
+        24i32 => .Some(.IG_STORY_VIDEO_MENTION),
+        25i32 => .Some(.IG_STORY_HIGHLIGHT_REPLY),
+        26i32 => .Some(.IG_STORY_HIGHLIGHT_REACTION),
+        27i32 => .Some(.IG_EXTERNAL_LINK),
+        28i32 => .Some(.IG_RECEIVER_FETCH),
+        1000i32 => .Some(.FB_FEED_SHARE),
+        1001i32 => .Some(.FB_STORY_REPLY),
+        1002i32 => .Some(.FB_STORY_SHARE),
+        1003i32 => .Some(.FB_STORY_MENTION),
+        1004i32 => .Some(.FB_FEED_VIDEO_SHARE),
+        1005i32 => .Some(.FB_GAMING_CUSTOM_UPDATE),
+        1006i32 => .Some(.FB_PRODUCER_STORY_REPLY),
+        1007i32 => .Some(.FB_EVENT),
+        1008i32 => .Some(.FB_FEED_POST_PRIVATE_REPLY),
+        1009i32 => .Some(.FB_SHORT),
+        1010i32 => .Some(.FB_COMMENT_MENTION_SHARE),
+        1011i32 => .Some(.FB_POST_MENTION),
+        1013i32 => .Some(.FB_PROFILE_DIRECTORY_ITEM),
+        1014i32 => .Some(.FB_FEED_POST_REACTION_REPLY),
+        1015i32 => .Some(.FB_QUICKSNAP_REPLY),
+        1016i32 => .Some(.MSG_STATUS_REPLY),
+        1017i32 => .Some(.FB_GROUP_POST),
+        1018i32 => .Some(.FB_DAILY_GAME_CHALLENGE),
+        1019i32 => .Some(.FB_QUICKSNAP_REACTION_REPLY),
+        2000i32 => .Some(.MSG_EXTERNAL_LINK_SHARE),
+        2001i32 => .Some(.MSG_P2P_PAYMENT),
+        2002i32 => .Some(.MSG_LOCATION_SHARING),
+        2003i32 => .Some(.MSG_LOCATION_SHARING_V2),
+        2004i32 => .Some(.MSG_HIGHLIGHTS_TAB_FRIEND_UPDATES_REPLY),
+        2005i32 => .Some(.MSG_HIGHLIGHTS_TAB_LOCAL_EVENT_REPLY),
+        2006i32 => .Some(.MSG_RECEIVER_FETCH),
+        2007i32 => .Some(.MSG_IG_MEDIA_SHARE),
+        2008i32 => .Some(.MSG_GEN_AI_SEARCH_PLUGIN_RESPONSE),
+        2009i32 => .Some(.MSG_REELS_LIST),
+        2010i32 => .Some(.MSG_CONTACT),
+        2011i32 => .Some(.MSG_THREADS_POST_SHARE),
+        2012i32 => .Some(.MSG_FILE),
+        2013i32 => .Some(.MSG_AVATAR_DETAILS),
+        2014i32 => .Some(.MSG_AI_CONTACT),
+        2015i32 => .Some(.MSG_MEMORIES_SHARE),
+        2016i32 => .Some(.MSG_SHARED_ALBUM_REPLY),
+        2017i32 => .Some(.MSG_SHARED_ALBUM),
+        2018i32 => .Some(.MSG_OCCAMADILLO_XMA),
+        2021i32 => .Some(.MSG_GEN_AI_SUBSCRIPTION),
+        2022i32 => .Some(.MSG_GEN_AI_REMINDER),
+        2023i32 => .Some(.MSG_GEN_AI_MEMU_ONBOARDING_RESPONSE),
+        2024i32 => .Some(.MSG_NOTE_REPLY),
+        2025i32 => .Some(.MSG_NOTE_MENTION),
+        2026i32 => .Some(.GEN_AI_ENTITY),
+        2027i32 => .Some(.MSG_OPG_P2P_PAYMENT),
+        2028i32 => .Some(.GEN_AI_RICH_RESPONSE),
+        2029i32 => .Some(.MSG_MUSIC_STICKER),
+        2030i32 => .Some(.MSG_PHONE_NUMBER),
+        2031i32 => .Some(.AI_ACTIVITY_SHARE),
+        2032i32 => .Some(.MSG_PRIVATE_XMA),
+        2033i32 => .Some(.MSG_SOCIAL_CUE_MEMORIES),
+        2060i32 => .Some(.MSG_MANUS_GROWTH_REFERRAL),
+        2061i32 => .Some(.MSG_MOMENT_LINK),
+        2062i32 => .Some(.MSG_HORIZON_WEEL),
+        2063i32 => .Some(.MSG_MOMENT_ADDED),
+        2067i32 => .Some(.MSG_STORYTELLING_PROMPT),
+        2068i32 => .Some(.MSG_SUPERVISION_INVITE),
+        2069i32 => .Some(.MSG_SOCIAL_CUE_MLE),
+        2070i32 => .Some(.MSG_SOCIAL_CUE_POST),
+        2071i32 => .Some(.MSG_SPECTRA_GAME),
+        2072i32 => .Some(.MSG_HORIZON_GAMING_CHALLENGE),
+        3000i32 => .Some(.RTC_AUDIO_CALL),
+        3001i32 => .Some(.RTC_VIDEO_CALL),
+        3002i32 => .Some(.RTC_MISSED_AUDIO_CALL),
+        3003i32 => .Some(.RTC_MISSED_VIDEO_CALL),
+        3004i32 => .Some(.RTC_GROUP_AUDIO_CALL),
+        3005i32 => .Some(.RTC_GROUP_VIDEO_CALL),
+        3006i32 => .Some(.RTC_MISSED_GROUP_AUDIO_CALL),
+        3007i32 => .Some(.RTC_MISSED_GROUP_VIDEO_CALL),
+        3008i32 => .Some(.RTC_ONGOING_AUDIO_CALL),
+        3009i32 => .Some(.RTC_ONGOING_VIDEO_CALL),
+        3025i32 => .Some(.MSG_RECEIVER_FETCH_FALLBACK),
+        4000i32 => .Some(.DATACLASS_SENDER_COPY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct ExtendedContentMessage {
+    pub associated_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub target_type: Option<i32> = .None
+    pub target_username: Option<str> = .None
+    pub target_id: Option<str> = .None
+    pub target_expiring_at_sec: Option<i64> = .None
+    pub xma_layout_type: Option<i32> = .None
+    pub ctas: Vec<ExtendedContentMessage_CTA> = []
+    pub previews: Vec<sangria.wire.waCommon.SubProtocol> = []
+    pub title_text: Option<str> = .None
+    pub subtitle_text: Option<str> = .None
+    pub max_title_num_of_lines: Option<u32> = .None
+    pub max_subtitle_num_of_lines: Option<u32> = .None
+    pub favicon: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub header_image: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub header_title: Option<str> = .None
+    pub overlay_icon_glyph: Option<i32> = .None
+    pub overlay_title: Option<str> = .None
+    pub overlay_description: Option<str> = .None
+    pub sent_with_message_id: Option<str> = .None
+    pub message_text: Option<str> = .None
+    pub header_subtitle: Option<str> = .None
+    pub xma_dataclass: Option<str> = .None
+    pub content_ref: Option<str> = .None
+    pub mentioned_jid: Vec<str> = []
+    pub commands: Vec<sangria.wire.waCommon.Command> = []
+    pub mentions: Vec<sangria.wire.waCommon.Mention> = []
+    pub xma_dataclass_type: Option<i32> = .None
+    pub signed_xma_dataclass_validation: Option<str> = .None
+    pub feature_shared_session_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ExtendedContentMessage.encode(m: ExtendedContentMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.associated_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.target_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.target_username is .Some(v) { w.present_string(3u32, v) }
+    if m.target_id is .Some(v) { w.present_string(4u32, v) }
+    if m.target_expiring_at_sec is .Some(v) { w.present_int64(5u32, v) }
+    if m.xma_layout_type is .Some(v) { w.present_enum_i32(6u32, v) }
+    for sub in m.ctas {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    for sub in m.previews {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.title_text is .Some(v) { w.present_string(9u32, v) }
+    if m.subtitle_text is .Some(v) { w.present_string(10u32, v) }
+    if m.max_title_num_of_lines is .Some(v) { w.present_uint32(11u32, v) }
+    if m.max_subtitle_num_of_lines is .Some(v) { w.present_uint32(12u32, v) }
+    if m.favicon is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.header_image is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.header_title is .Some(v) { w.present_string(15u32, v) }
+    if m.overlay_icon_glyph is .Some(v) { w.present_enum_i32(16u32, v) }
+    if m.overlay_title is .Some(v) { w.present_string(17u32, v) }
+    if m.overlay_description is .Some(v) { w.present_string(18u32, v) }
+    if m.sent_with_message_id is .Some(v) { w.present_string(19u32, v) }
+    if m.message_text is .Some(v) { w.present_string(20u32, v) }
+    if m.header_subtitle is .Some(v) { w.present_string(21u32, v) }
+    if m.xma_dataclass is .Some(v) { w.present_string(22u32, v) }
+    if m.content_ref is .Some(v) { w.present_string(23u32, v) }
+    for v in m.mentioned_jid { w.present_string(24u32, v) }
+    for sub in m.commands {
+        let sb = sub.encode()
+        w.message(25u32, sb.view_of())
+    }
+    for sub in m.mentions {
+        let sb = sub.encode()
+        w.message(26u32, sb.view_of())
+    }
+    if m.xma_dataclass_type is .Some(v) { w.present_enum_i32(27u32, v) }
+    if m.signed_xma_dataclass_validation is .Some(v) { w.present_string(28u32, v) }
+    if m.feature_shared_session_id is .Some(v) { w.present_string(29u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ExtendedContentMessage.decode(data: [u8]) -> ExtendedContentMessage fails { proto.Error } {
+    let out = ExtendedContentMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.associated_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.target_type = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.target_username = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.target_id = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.target_expiring_at_sec = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .Varint => out.xma_layout_type = .Some(r.enum_i32(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.ctas.push(ExtendedContentMessage_CTA.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.previews.push(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.title_text = .Some(r.string(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.subtitle_text = .Some(r.string(data, f)?),
+            11u32 if f.wire() is .Varint => out.max_title_num_of_lines = .Some(r.uint32(data, f)?),
+            12u32 if f.wire() is .Varint => out.max_subtitle_num_of_lines = .Some(r.uint32(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.favicon = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.header_image = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            15u32 if f.wire() is .LengthDelimited => out.header_title = .Some(r.string(data, f)?),
+            16u32 if f.wire() is .Varint => out.overlay_icon_glyph = .Some(r.enum_i32(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.overlay_title = .Some(r.string(data, f)?),
+            18u32 if f.wire() is .LengthDelimited => out.overlay_description = .Some(r.string(data, f)?),
+            19u32 if f.wire() is .LengthDelimited => out.sent_with_message_id = .Some(r.string(data, f)?),
+            20u32 if f.wire() is .LengthDelimited => out.message_text = .Some(r.string(data, f)?),
+            21u32 if f.wire() is .LengthDelimited => out.header_subtitle = .Some(r.string(data, f)?),
+            22u32 if f.wire() is .LengthDelimited => out.xma_dataclass = .Some(r.string(data, f)?),
+            23u32 if f.wire() is .LengthDelimited => out.content_ref = .Some(r.string(data, f)?),
+            24u32 if f.wire() is .LengthDelimited => out.mentioned_jid.push(r.string(data, f)?),
+            25u32 if f.wire() is .LengthDelimited => out.commands.push(sangria.wire.waCommon.Command.decode(f.payload(data))?),
+            26u32 if f.wire() is .LengthDelimited => out.mentions.push(sangria.wire.waCommon.Mention.decode(f.payload(data))?),
+            27u32 if f.wire() is .Varint => out.xma_dataclass_type = .Some(r.enum_i32(data, f)?),
+            28u32 if f.wire() is .LengthDelimited => out.signed_xma_dataclass_validation = .Some(r.string(data, f)?),
+            29u32 if f.wire() is .LengthDelimited => out.feature_shared_session_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ExtendedContentMessage_CTA {
+    pub button_type: Option<i32> = .None
+    pub title: Option<str> = .None
+    pub action_url: Option<str> = .None
+    pub native_url: Option<str> = .None
+    pub cta_type: Option<str> = .None
+    pub action_content_blob: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ExtendedContentMessage_CTA.encode(m: ExtendedContentMessage_CTA) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.button_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.title is .Some(v) { w.present_string(2u32, v) }
+    if m.action_url is .Some(v) { w.present_string(3u32, v) }
+    if m.native_url is .Some(v) { w.present_string(4u32, v) }
+    if m.cta_type is .Some(v) { w.present_string(5u32, v) }
+    if m.action_content_blob is .Some(v) { w.present_string(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ExtendedContentMessage_CTA.decode(data: [u8]) -> ExtendedContentMessage_CTA fails { proto.Error } {
+    let out = ExtendedContentMessage_CTA {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.button_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.action_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.native_url = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.cta_type = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.action_content_blob = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

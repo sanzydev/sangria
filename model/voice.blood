@@ -1,0 +1,17 @@
+namespace sangria.model
+
+@derive(Eq, Show)
+pub struct CallMeta {
+    pub from: Jid
+    pub timestamp: u64 = 0u64
+    pub creator: Jid = Jid.empty()
+    pub creator_alt: Jid = Jid.empty()
+    pub call_id: str = ""
+    pub group_jid: Jid = Jid.empty()
+}
+
+@derive(Eq, Show)
+pub struct CallEndpointMeta {
+    pub platform: str = ""
+    pub version: str = ""
+}

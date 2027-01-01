@@ -66,20 +66,20 @@ pub struct UploadedMedia {
     pub direct_path: str
 }
 
-pub fn build_media_conn_iq(req_id: str) -> sangria.codec.binary.Node {
-    sangria.codec.binary.Node {
+pub fn build_media_conn_iq(req_id: str) -> sangria.stanza.Node {
+    sangria.stanza.Node {
         tag: "iq",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
-            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:m") },
-            sangria.codec.binary.Attr { key: "type", value: .Text("set") },
-            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("w:m") },
+            sangria.stanza.Attr { key: "type", value: .Text("set") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
         ],
-        content: .Children([sangria.codec.binary.Node { tag: "media_conn" }]),
+        content: .Children([sangria.stanza.Node { tag: "media_conn" }]),
     }
 }
 
-pub fn parse_media_conn_resp(node: sangria.codec.binary.Node) -> Option<MediaConn> {
+pub fn parse_media_conn_resp(node: sangria.stanza.Node) -> Option<MediaConn> {
     let .Some(mc) = node.child_by_tag("media_conn") else { return .None }
     let .Some(auth) = mc.attr_text("auth") else { return .None }
     let ttl = mc.attr_u64("ttl") ?? 0u64
@@ -437,7 +437,7 @@ pub fn build_location_message(
 pub fn build_quoted_reply_message(
     text: str,
     quoted_id: str,
-    quoted_participant: sangria.types.Jid,
+    quoted_participant: sangria.model.Jid,
     quoted_msg: sangria.codec.proto.WaMessage,
     mentions: [str],
 ) -> sangria.codec.proto.WaMessage {

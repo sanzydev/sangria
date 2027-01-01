@@ -1,0 +1,123 @@
+namespace sangria.model
+
+@derive(Eq, Show, Copy)
+pub enum GroupAddPolicy {
+    AdminOnly,
+    AllMembers,
+}
+
+pub fn GroupAddPolicy.wire_name(p: GroupAddPolicy) -> str {
+    match p {
+        .AdminOnly => "admin_add",
+        .AllMembers => "all_member_add",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum GroupHistorySharePolicy {
+    AdminOnly,
+    AllMembers,
+}
+
+@derive(Eq, Show)
+pub struct GroupNameMeta {
+    pub name: str = ""
+    pub set_at: u64 = 0u64
+    pub set_by: Jid = Jid.empty()
+    pub set_by_pn: Jid = Jid.empty()
+}
+
+@derive(Eq, Show)
+pub struct GroupTopicMeta {
+    pub topic: str = ""
+    pub topic_id: str = ""
+    pub set_at: u64 = 0u64
+    pub set_by: Jid = Jid.empty()
+    pub set_by_pn: Jid = Jid.empty()
+    pub deleted: bool = false
+}
+
+@derive(Eq, Show)
+pub struct GroupMemberAddRequest {
+    pub code: str = ""
+    pub expiration: u64 = 0u64
+}
+
+@derive(Eq, Show)
+pub struct GroupMember {
+    pub jid: Jid
+    pub phone_number: Jid = Jid.empty()
+    pub lid: Jid = Jid.empty()
+    pub is_admin: bool = false
+    pub is_super_admin: bool = false
+    pub display_name: str = ""
+    pub error_code: i32 = 0i32
+    pub add_request: Option<GroupMemberAddRequest> = .None
+}
+
+@derive(Eq, Show)
+pub struct GroupRecord {
+    pub jid: Jid
+    pub owner_jid: Jid = Jid.empty()
+    pub owner_pn: Jid = Jid.empty()
+    pub name: GroupNameMeta = GroupNameMeta {}
+    pub topic: GroupTopicMeta = GroupTopicMeta {}
+    pub is_locked: bool = false
+    pub is_announce: bool = false
+    pub announce_version_id: str = ""
+    pub is_ephemeral: bool = false
+    pub disappearing_timer: u32 = 0u32
+    pub is_incognito: bool = false
+    pub is_parent: bool = false
+    pub default_approval_mode: str = ""
+    pub linked_parent_jid: Jid = Jid.empty()
+    pub is_default_sub_group: bool = false
+    pub is_join_approval_required: bool = false
+    pub addressing_mode: AddressMode = .PhoneNumber
+    pub created_at: u64 = 0u64
+    pub creator_country_code: str = ""
+    pub participant_version_id: str = ""
+    pub participants: Vec<GroupMember> = []
+    pub participant_count: u64 = 0u64
+    pub member_add_mode: GroupAddPolicy = .AllMembers
+    pub suspended: bool = false
+}
+
+@derive(Eq, Show)
+pub struct GroupDeleteMeta {
+    pub deleted: bool = false
+    pub reason: str = ""
+}
+
+@derive(Eq, Show, Copy)
+pub enum GroupLinkRelation {
+    Parent,
+    Sub,
+    Sibling,
+}
+
+@derive(Eq, Show, Copy)
+pub enum GroupUnlinkReason {
+    Default,
+    DeleteParent,
+}
+
+@derive(Eq, Show)
+pub struct GroupLinkTarget {
+    pub jid: Jid
+    pub name: GroupNameMeta = GroupNameMeta {}
+    pub is_default_sub_group: bool = false
+}
+
+@derive(Eq, Show)
+pub struct GroupLinkChange {
+    pub relation: GroupLinkRelation
+    pub unlink_reason: Option<GroupUnlinkReason> = .None
+    pub target: GroupLinkTarget
+}
+
+@derive(Eq, Show)
+pub struct GroupJoinRequest {
+    pub jid: Jid
+    pub requested_at: u64 = 0u64
+}

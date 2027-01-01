@@ -1,0 +1,45 @@
+namespace sangria.tests
+
+test "binary attr parser and child path" {
+    let inner = sangria.stanza.Node {
+        tag: "leaf",
+        attrs: [
+            sangria.stanza.Attr { key: "from", value: .Jid(sangria.model.Jid.new("628000", "s.whatsapp.net")) },
+            sangria.stanza.Attr { key: "id", value: .Text("abc") },
+            sangria.stanza.Attr { key: "t", value: .Text("1700000000") },
+            sangria.stanza.Attr { key: "ok", value: .Text("true") },
+            sangria.stanza.Attr { key: "cnt", value: .Uint(5u64) },
+        ],
+    }
+    let root = sangria.stanza.Node {
+        tag: "root",
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "mid",
+                content: .Children([inner]),
+            },
+        ]),
+    }
+    let leaf = root.child_by_path(["mid", "leaf"])
+    assert(leaf is .Some(_))
+    if leaf is .Some(n) {
+        let ap = n.attr_parser()
+        assert(ap.jid("from") == sangria.model.Jid.new("628000", "s.whatsapp.net"))
+        assert(ap.string("id") == "abc")
+        assert(ap.unix_time("t") == 1700000000i64)
+        assert(ap.bool("ok"))
+        assert(ap.uint64("cnt") == 5u64)
+        assert(ap.optional_string("missing") == "")
+        assert(ap.is_ok())
+        let _ = ap.string("missing_req")
+        assert(!ap.is_ok())
+    }
+}
+
+test "binary token submodule lookup" {
+    assert(sangria.stanza.DICT_VERSION == 3u8)
+    assert(sangria.stanza.dict.index_of_single_token("iq") is .Some(_))
+    assert(sangria.stanza.dict.index_of_double_token("read-self") == .Some((0u8, 0u8)))
+    assert(sangria.stanza.dict.get_double_token(0u8, 0u8) == .Some("read-self"))
+    assert(sangria.stanza.dict.get_double_token(9u8, 0u8) is .None)
+}

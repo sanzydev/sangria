@@ -1,0 +1,96 @@
+namespace sangria.sync
+
+pub const RECOVERY_MAX_BYTES: u64 = 16_777_216u64
+
+@derive(Eq, Show)
+pub struct SyncdPlainTextRecord {
+    pub value: Option<SyncActionData> = .None
+    pub key_id: Option<Vec<u8>> = .None
+    pub mac: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SyncdPlainTextRecord.encode(m: SyncdPlainTextRecord) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.value is .Some(v) {
+        let vb = v.encode()
+        w.message(1u32, vb.view_of())
+    }
+    if m.key_id is .Some(b) { w.present_bytes(2u32, b.view_of()) }
+    if m.mac is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SyncdPlainTextRecord.decode(data: [u8]) -> SyncdPlainTextRecord fails { proto.Error } {
+    let out = SyncdPlainTextRecord {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.value = .Some(SyncActionData.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.key_id = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.mac = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SyncdSnapshotRecovery {
+    pub version: Option<u64> = .None
+    pub collection_name: Option<str> = .None
+    pub mutation_records: Vec<SyncdPlainTextRecord> = []
+    pub collection_lthash: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SyncdSnapshotRecovery.encode(m: SyncdSnapshotRecovery) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.version is .Some(v) {
+        let vw = proto.Writer.new()
+        vw.present_uint64(1u32, v)
+        let vb = vw.finish()
+        w.message(1u32, vb.view_of())
+    }
+    if m.collection_name is .Some(s) { w.present_string(2u32, s) }
+    for rec in m.mutation_records {
+        let rb = rec.encode()
+        w.message(3u32, rb.view_of())
+    }
+    if m.collection_lthash is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SyncdSnapshotRecovery.decode(data: [u8]) -> SyncdSnapshotRecovery fails { proto.Error } {
+    let out = SyncdSnapshotRecovery {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.version = decode_version_msg(f.payload(data))?,
+            2u32 if f.wire() is .LengthDelimited => out.collection_name = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.mutation_records.push(SyncdPlainTextRecord.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.collection_lthash = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+pub fn parse_snapshot_recovery(raw: [u8], is_compressed: bool) -> SyncdSnapshotRecovery fails { AppStateError } {
+    let payload: Vec<u8> = if is_compressed {
+        try {
+            std.compress.gzip.decompress(raw, RECOVERY_MAX_BYTES)?
+        } catch {
+            _ => fail AppStateError.InvalidBlob,
+        }
+    } else {
+        raw.to_vec()
+    }
+    try {
+        SyncdSnapshotRecovery.decode(payload.view_of())?
+    } catch {
+        _ => fail AppStateError.InvalidBlob,
+    }
+}

@@ -1,0 +1,15 @@
+namespace sangria.stanza
+
+@derive(Eq, Show, Copy)
+pub enum BinaryError {
+    UnexpectedEof,
+    InvalidNode,
+    InvalidToken { token: u8 },
+    InvalidJIDType,
+    NonStringKey,
+    InvalidPackedValue,
+    InvalidUtf8,
+    LengthOverflow,
+    DecompressFailed,
+    DepthLimit,
+}

@@ -1,0 +1,106 @@
+namespace sangria.wire.waArmadilloBackupCommon
+
+@derive(Eq, Show)
+pub struct Subprotocol {
+    pub payload: Option<Vec<u8>> = .None
+    pub version: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Subprotocol.encode(m: Subprotocol) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.version is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Subprotocol.decode(data: [u8]) -> Subprotocol fails { proto.Error } {
+    let out = Subprotocol {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.version = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct FrankingMetadata {
+    pub franking_tag: Option<Vec<u8>> = .None
+    pub reporting_tag: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn FrankingMetadata.encode(m: FrankingMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.franking_tag is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.reporting_tag is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn FrankingMetadata.decode(data: [u8]) -> FrankingMetadata fails { proto.Error } {
+    let out = FrankingMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            3u32 if f.wire() is .LengthDelimited => out.franking_tag = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.reporting_tag = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Metadata {
+    pub sender_id: Option<str> = .None
+    pub message_id: Option<str> = .None
+    pub timestamp_ms: Option<i64> = .None
+    pub franking_metadata: Option<FrankingMetadata> = .None
+    pub payload_version: Option<i32> = .None
+    pub future_proof_behavior: Option<i32> = .None
+    pub thread_type_tag: Option<i32> = .None
+    pub client_timestamp_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Metadata.encode(m: Metadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sender_id is .Some(v) { w.present_string(1u32, v) }
+    if m.message_id is .Some(v) { w.present_string(2u32, v) }
+    if m.timestamp_ms is .Some(v) { w.present_int64(3u32, v) }
+    if m.franking_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.payload_version is .Some(v) { w.present_int32(5u32, v) }
+    if m.future_proof_behavior is .Some(v) { w.present_int32(6u32, v) }
+    if m.thread_type_tag is .Some(v) { w.present_int32(7u32, v) }
+    if m.client_timestamp_ms is .Some(v) { w.present_int64(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Metadata.decode(data: [u8]) -> Metadata fails { proto.Error } {
+    let out = Metadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sender_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.message_id = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.timestamp_ms = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.franking_metadata = .Some(FrankingMetadata.decode(f.payload(data))?),
+            5u32 if f.wire() is .Varint => out.payload_version = .Some(r.int32(data, f)?),
+            6u32 if f.wire() is .Varint => out.future_proof_behavior = .Some(r.int32(data, f)?),
+            7u32 if f.wire() is .Varint => out.thread_type_tag = .Some(r.int32(data, f)?),
+            8u32 if f.wire() is .Varint => out.client_timestamp_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

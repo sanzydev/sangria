@@ -1,0 +1,524 @@
+namespace sangria.wire.instamadilloXmaContentRef
+
+@derive(Eq, Show, Copy)
+pub enum XmaActionType {
+    XMA_ACTION_TYPE_UNSPECIFIED,
+    XMA_ACTION_TYPE_SHARE,
+    XMA_ACTION_TYPE_REPLY,
+    XMA_ACTION_TYPE_REACT,
+    XMA_ACTION_TYPE_MENTION,
+}
+
+pub fn XmaActionType.to_i32(v: XmaActionType) -> i32 {
+    match v {
+        .XMA_ACTION_TYPE_UNSPECIFIED => 0i32,
+        .XMA_ACTION_TYPE_SHARE => 1i32,
+        .XMA_ACTION_TYPE_REPLY => 2i32,
+        .XMA_ACTION_TYPE_REACT => 3i32,
+        .XMA_ACTION_TYPE_MENTION => 4i32,
+    }
+}
+
+pub fn XmaActionType.from_i32(v: i32) -> Option<XmaActionType> {
+    match v {
+        0i32 => .Some(.XMA_ACTION_TYPE_UNSPECIFIED),
+        1i32 => .Some(.XMA_ACTION_TYPE_SHARE),
+        2i32 => .Some(.XMA_ACTION_TYPE_REPLY),
+        3i32 => .Some(.XMA_ACTION_TYPE_REACT),
+        4i32 => .Some(.XMA_ACTION_TYPE_MENTION),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ReceiverFetchContentType {
+    RECEIVER_FETCH_CONTENT_TYPE_UNSPECIFIED,
+    RECEIVER_FETCH_CONTENT_TYPE_NOTE,
+    RECEIVER_FETCH_CONTENT_TYPE_STORY,
+    RECEIVER_FETCH_CONTENT_TYPE_PROFILE,
+    RECEIVER_FETCH_CONTENT_TYPE_CLIP,
+    RECEIVER_FETCH_CONTENT_TYPE_FEED,
+    RECEIVER_FETCH_CONTENT_TYPE_LIVE,
+    RECEIVER_FETCH_CONTENT_TYPE_COMMENT,
+    RECEIVER_FETCH_CONTENT_TYPE_LOCATION_SHARE,
+    RECEIVER_FETCH_CONTENT_TYPE_REELS_AUDIO,
+    RECEIVER_FETCH_CONTENT_TYPE_MEDIA_NOTE,
+    RECEIVER_FETCH_CONTENT_TYPE_STORY_HIGHLIGHT,
+    RECEIVER_FETCH_CONTENT_TYPE_SOCIAL_CONTEXT,
+}
+
+pub fn ReceiverFetchContentType.to_i32(v: ReceiverFetchContentType) -> i32 {
+    match v {
+        .RECEIVER_FETCH_CONTENT_TYPE_UNSPECIFIED => 0i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_NOTE => 1i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_STORY => 2i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_PROFILE => 3i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_CLIP => 4i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_FEED => 5i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_LIVE => 6i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_COMMENT => 7i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_LOCATION_SHARE => 8i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_REELS_AUDIO => 9i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_MEDIA_NOTE => 10i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_STORY_HIGHLIGHT => 11i32,
+        .RECEIVER_FETCH_CONTENT_TYPE_SOCIAL_CONTEXT => 12i32,
+    }
+}
+
+pub fn ReceiverFetchContentType.from_i32(v: i32) -> Option<ReceiverFetchContentType> {
+    match v {
+        0i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_UNSPECIFIED),
+        1i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_NOTE),
+        2i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_STORY),
+        3i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_PROFILE),
+        4i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_CLIP),
+        5i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_FEED),
+        6i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_LIVE),
+        7i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_COMMENT),
+        8i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_LOCATION_SHARE),
+        9i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_REELS_AUDIO),
+        10i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_MEDIA_NOTE),
+        11i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_STORY_HIGHLIGHT),
+        12i32 => .Some(.RECEIVER_FETCH_CONTENT_TYPE_SOCIAL_CONTEXT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MediaNoteFetchParamsMessageType {
+    MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_UNSPECIFIED,
+    MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_MENTION,
+    MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_REPLY,
+}
+
+pub fn MediaNoteFetchParamsMessageType.to_i32(v: MediaNoteFetchParamsMessageType) -> i32 {
+    match v {
+        .MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_UNSPECIFIED => 0i32,
+        .MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_MENTION => 1i32,
+        .MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_REPLY => 2i32,
+    }
+}
+
+pub fn MediaNoteFetchParamsMessageType.from_i32(v: i32) -> Option<MediaNoteFetchParamsMessageType> {
+    match v {
+        0i32 => .Some(.MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_UNSPECIFIED),
+        1i32 => .Some(.MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_MENTION),
+        2i32 => .Some(.MEDIA_NOTE_FETCH_PARAMS_MESSAGE_TYPE_REPLY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct XmaContentRef {
+    pub action_type: Option<i32> = .None
+    pub content_type: Option<i32> = .None
+    pub target_url: Option<str> = .None
+    pub user_name: Option<str> = .None
+    pub owner_fbid: Option<str> = .None
+    pub fetch_params: Option<ReceiverFetchXmaFetchParams> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn XmaContentRef.encode(m: XmaContentRef) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.action_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.content_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.target_url is .Some(v) { w.present_string(3u32, v) }
+    if m.user_name is .Some(v) { w.present_string(4u32, v) }
+    if m.owner_fbid is .Some(v) { w.present_string(5u32, v) }
+    if m.fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn XmaContentRef.decode(data: [u8]) -> XmaContentRef fails { proto.Error } {
+    let out = XmaContentRef {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.action_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .Varint => out.content_type = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.target_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.user_name = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.owner_fbid = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.fetch_params = .Some(ReceiverFetchXmaFetchParams.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaFetchParams {
+    pub note_fetch_params: Option<ReceiverFetchXmaNoteFetchParams> = .None
+    pub story_fetch_params: Option<ReceiverFetchXmaStoryFetchParams> = .None
+    pub profile_fetch_params: Option<ReceiverFetchXmaProfileFetchParams> = .None
+    pub clip_fetch_params: Option<ReceiverFetchXmaClipFetchParams> = .None
+    pub feed_fetch_params: Option<ReceiverFetchXmaFeedFetchParams> = .None
+    pub live_fetch_params: Option<ReceiverFetchXmaLiveFetchParams> = .None
+    pub comment_fetch_params: Option<ReceiverFetchXmaCommentFetchParams> = .None
+    pub location_share_fetch_params: Option<ReceiverFetchXmaLocationShareFetchParams> = .None
+    pub reels_audio_fetch_params: Option<ReceiverFetchXmaReelsAudioFetchParams> = .None
+    pub media_note_fetch_params: Option<ReceiverFetchXmaMediaNoteFetchParams> = .None
+    pub social_context_fetch_params: Option<ReceiverFetchXmaSocialContextFetchParams> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaFetchParams.encode(m: ReceiverFetchXmaFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.note_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.story_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.profile_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.clip_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.feed_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.live_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.comment_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.location_share_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.reels_audio_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.media_note_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.social_context_fetch_params is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaFetchParams.decode(data: [u8]) -> ReceiverFetchXmaFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.note_fetch_params = .Some(ReceiverFetchXmaNoteFetchParams.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.story_fetch_params = .Some(ReceiverFetchXmaStoryFetchParams.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.profile_fetch_params = .Some(ReceiverFetchXmaProfileFetchParams.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.clip_fetch_params = .Some(ReceiverFetchXmaClipFetchParams.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.feed_fetch_params = .Some(ReceiverFetchXmaFeedFetchParams.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.live_fetch_params = .Some(ReceiverFetchXmaLiveFetchParams.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.comment_fetch_params = .Some(ReceiverFetchXmaCommentFetchParams.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.location_share_fetch_params = .Some(ReceiverFetchXmaLocationShareFetchParams.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.reels_audio_fetch_params = .Some(ReceiverFetchXmaReelsAudioFetchParams.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.media_note_fetch_params = .Some(ReceiverFetchXmaMediaNoteFetchParams.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.social_context_fetch_params = .Some(ReceiverFetchXmaSocialContextFetchParams.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaNoteFetchParams {
+    pub note_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaNoteFetchParams.encode(m: ReceiverFetchXmaNoteFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.note_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaNoteFetchParams.decode(data: [u8]) -> ReceiverFetchXmaNoteFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaNoteFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.note_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaStoryFetchParams {
+    pub story_igid: Option<str> = .None
+    pub reel_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaStoryFetchParams.encode(m: ReceiverFetchXmaStoryFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.story_igid is .Some(v) { w.present_string(1u32, v) }
+    if m.reel_id is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaStoryFetchParams.decode(data: [u8]) -> ReceiverFetchXmaStoryFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaStoryFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.story_igid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.reel_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaProfileFetchParams {
+    pub profile_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaProfileFetchParams.encode(m: ReceiverFetchXmaProfileFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.profile_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaProfileFetchParams.decode(data: [u8]) -> ReceiverFetchXmaProfileFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaProfileFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.profile_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaClipFetchParams {
+    pub media_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaClipFetchParams.encode(m: ReceiverFetchXmaClipFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaClipFetchParams.decode(data: [u8]) -> ReceiverFetchXmaClipFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaClipFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaFeedFetchParams {
+    pub media_igid: Option<str> = .None
+    pub carousel_share_child_media_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaFeedFetchParams.encode(m: ReceiverFetchXmaFeedFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_igid is .Some(v) { w.present_string(1u32, v) }
+    if m.carousel_share_child_media_igid is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaFeedFetchParams.decode(data: [u8]) -> ReceiverFetchXmaFeedFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaFeedFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_igid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.carousel_share_child_media_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaLiveFetchParams {
+    pub live_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaLiveFetchParams.encode(m: ReceiverFetchXmaLiveFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.live_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaLiveFetchParams.decode(data: [u8]) -> ReceiverFetchXmaLiveFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaLiveFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.live_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaCommentFetchParams {
+    pub comment_fbid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaCommentFetchParams.encode(m: ReceiverFetchXmaCommentFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.comment_fbid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaCommentFetchParams.decode(data: [u8]) -> ReceiverFetchXmaCommentFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaCommentFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.comment_fbid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaLocationShareFetchParams {
+    pub location_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaLocationShareFetchParams.encode(m: ReceiverFetchXmaLocationShareFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.location_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaLocationShareFetchParams.decode(data: [u8]) -> ReceiverFetchXmaLocationShareFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaLocationShareFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.location_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaReelsAudioFetchParams {
+    pub audio_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaReelsAudioFetchParams.encode(m: ReceiverFetchXmaReelsAudioFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.audio_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaReelsAudioFetchParams.decode(data: [u8]) -> ReceiverFetchXmaReelsAudioFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaReelsAudioFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.audio_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaMediaNoteFetchParams {
+    pub media_note_igid: Option<str> = .None
+    pub message_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaMediaNoteFetchParams.encode(m: ReceiverFetchXmaMediaNoteFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_note_igid is .Some(v) { w.present_string(1u32, v) }
+    if m.message_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaMediaNoteFetchParams.decode(data: [u8]) -> ReceiverFetchXmaMediaNoteFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaMediaNoteFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_note_igid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.message_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReceiverFetchXmaSocialContextFetchParams {
+    pub media_igid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReceiverFetchXmaSocialContextFetchParams.encode(m: ReceiverFetchXmaSocialContextFetchParams) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_igid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReceiverFetchXmaSocialContextFetchParams.decode(data: [u8]) -> ReceiverFetchXmaSocialContextFetchParams fails { proto.Error } {
+    let out = ReceiverFetchXmaSocialContextFetchParams {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_igid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -98,8 +98,8 @@ pub fn encode_pair_code(entropy: [u8; 5]) -> str {
     }
 }
 
-pub fn build_login_payload(jid: sangria.types.Jid, session_id: i32) -> sangria.codec.proto.ClientPayload {
-    let version = "${sangria.transport.noise.WA_VERSION_PRIMARY}.${sangria.transport.noise.WA_VERSION_SECONDARY}.${sangria.transport.noise.WA_VERSION_TERTIARY}"
+pub fn build_login_payload(jid: sangria.model.Jid, session_id: i32) -> sangria.codec.proto.ClientPayload {
+    let version = "${sangria.link.WA_VERSION_PRIMARY}.${sangria.link.WA_VERSION_SECONDARY}.${sangria.link.WA_VERSION_TERTIARY}"
     let username: u64 = std.num.parse_u64(jid.user) ?? 0u64
     sangria.codec.proto.ClientPayload {
         username: .Some(username),
@@ -107,9 +107,9 @@ pub fn build_login_payload(jid: sangria.types.Jid, session_id: i32) -> sangria.c
         user_agent: .Some(sangria.codec.proto.UserAgent {
             platform: .Some(14i32),
             app_version: .Some(sangria.codec.proto.AppVersion {
-                primary: .Some(sangria.transport.noise.WA_VERSION_PRIMARY),
-                secondary: .Some(sangria.transport.noise.WA_VERSION_SECONDARY),
-                tertiary: .Some(sangria.transport.noise.WA_VERSION_TERTIARY),
+                primary: .Some(sangria.link.WA_VERSION_PRIMARY),
+                secondary: .Some(sangria.link.WA_VERSION_SECONDARY),
+                tertiary: .Some(sangria.link.WA_VERSION_TERTIARY),
             }),
             mcc: .Some("000"),
             mnc: .Some("000"),
@@ -136,80 +136,80 @@ pub fn build_login_payload(jid: sangria.types.Jid, session_id: i32) -> sangria.c
 }
 
 pub fn build_text_message_node(
-    to: sangria.types.Jid,
+    to: sangria.model.Jid,
     msg_id: str,
     enc_type: str,
     ciphertext: Vec<u8>,
-) -> sangria.codec.binary.Node {
-    let enc_node = sangria.codec.binary.Node {
+) -> sangria.stanza.Node {
+    let enc_node = sangria.stanza.Node {
         tag: "enc",
         attrs: [
-            sangria.codec.binary.Attr { key: "v", value: .Text("2") },
-            sangria.codec.binary.Attr { key: "type", value: .Text(enc_type.clone()) },
+            sangria.stanza.Attr { key: "v", value: .Text("2") },
+            sangria.stanza.Attr { key: "type", value: .Text(enc_type.clone()) },
         ],
         content: .Bytes(ciphertext.clone()),
     }
-    let to_node = sangria.codec.binary.Node {
+    let to_node = sangria.stanza.Node {
         tag: "to",
-        attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(to.clone()) }],
+        attrs: [sangria.stanza.Attr { key: "jid", value: .Jid(to.clone()) }],
         content: .Children([enc_node]),
     }
-    let participants = sangria.codec.binary.Node {
+    let participants = sangria.stanza.Node {
         tag: "participants",
         content: .Children([to_node]),
     }
-    sangria.codec.binary.Node {
+    sangria.stanza.Node {
         tag: "message",
         attrs: [
-            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
-            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
-            sangria.codec.binary.Attr { key: "type", value: .Text("text") },
+            sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
+            sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
+            sangria.stanza.Attr { key: "type", value: .Text("text") },
         ],
         content: .Children([participants]),
     }
 }
 
 pub fn build_receipt_node(
-    to: sangria.types.Jid,
+    to: sangria.model.Jid,
     msg_id: str,
     receipt_type: str,
-) -> sangria.codec.binary.Node {
-    let attrs: Vec<sangria.codec.binary.Attr> = [
-        sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
-        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+) -> sangria.stanza.Node {
+    let attrs: Vec<sangria.stanza.Attr> = [
+        sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
+        sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
     ]
     if receipt_type.len() > 0u64 {
-        attrs.push(sangria.codec.binary.Attr { key: "type", value: .Text(receipt_type.clone()) })
+        attrs.push(sangria.stanza.Attr { key: "type", value: .Text(receipt_type.clone()) })
     }
-    sangria.codec.binary.Node { tag: "receipt", attrs, content: .Empty }
+    sangria.stanza.Node { tag: "receipt", attrs, content: .Empty }
 }
 
 pub fn build_retry_receipt_node(
-    to: sangria.types.Jid,
+    to: sangria.model.Jid,
     msg_id: str,
     retry_count: u32,
     reg_id_be: [u8; 4],
-) -> sangria.codec.binary.Node {
-    let retry_node = sangria.codec.binary.Node {
+) -> sangria.stanza.Node {
+    let retry_node = sangria.stanza.Node {
         tag: "retry",
         attrs: [
-            sangria.codec.binary.Attr { key: "v", value: .Text("1") },
-            sangria.codec.binary.Attr { key: "count", value: .Uint(retry_count.to_u64()) },
-            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+            sangria.stanza.Attr { key: "v", value: .Text("1") },
+            sangria.stanza.Attr { key: "count", value: .Uint(retry_count.to_u64()) },
+            sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
         ],
         content: .Empty,
     }
-    let reg_node = sangria.codec.binary.Node {
+    let reg_node = sangria.stanza.Node {
         tag: "registration",
         attrs: [],
         content: .Bytes(reg_id_be[0u64..4u64].to_vec()),
     }
-    sangria.codec.binary.Node {
+    sangria.stanza.Node {
         tag: "receipt",
         attrs: [
-            sangria.codec.binary.Attr { key: "to", value: .Jid(to.clone()) },
-            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
-            sangria.codec.binary.Attr { key: "type", value: .Text("retry") },
+            sangria.stanza.Attr { key: "to", value: .Jid(to.clone()) },
+            sangria.stanza.Attr { key: "id", value: .Text(msg_id.clone()) },
+            sangria.stanza.Attr { key: "type", value: .Text("retry") },
         ],
         content: .Children([retry_node, reg_node]),
     }
@@ -287,7 +287,7 @@ pub fn decrypt_media(media_key: [u8; 32], info: str, payload: [u8]) -> Vec<u8> f
     }
 }
 
-pub fn handle_echo_event(event: sangria.types.Event) -> Option<(sangria.types.Jid, str)> {
+pub fn handle_echo_event(event: sangria.model.Event) -> Option<(sangria.model.Jid, str)> {
     if event is .Message(msg) {
         if !msg.is_from_me && msg.text == "ping" {
             return .Some((msg.chat.clone(), "pong"))

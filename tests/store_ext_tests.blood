@@ -1,0 +1,135 @@
+namespace sangria.tests
+
+test "store client version and payload" {
+    let v = try { sangria.vault.parse_client_version("2.3000.1060380832")? } catch { _ => sangria.vault.ClientVersion { major: 0u32, minor: 0u32, build: 0u32 } }
+    assert(v.major == 2u32)
+    assert(v.minor == 3000u32)
+    assert(v.build == 1060380832u32)
+    assert(v.to_string() == "2.3000.1060380832")
+    assert(!v.is_zero())
+    assert(sangria.vault.ClientVersion { major: 2u32, minor: 2999u32, build: 1u32 }.less_than(v))
+    let h = v.md5_hash()
+    assert(h.len == 16u64)
+
+    let dev = sangria.vault.sql.create_device_record([1u8; 32], [2u8; 32], 42u32, [3u8; 32].to_vec(), [4u8; 32], [9u8; 64])
+    let prof = sangria.vault.ClientProfile.default().with_os("sangria", sangria.vault.ClientVersion { major: 0u32, minor: 1u32, build: 0u32 })
+    let reg = try { sangria.vault.build_client_payload(dev.clone(), prof.clone())? } catch { _ => sangria.codec.proto.ClientPayload {} }
+    assert(reg.device_pairing_data is .Some(_))
+    assert(reg.passive == .Some(false))
+
+    dev.jid = sangria.model.Jid.new_ad("6281234567890", 0u8, 12u8)
+    let login = try { sangria.vault.build_client_payload(dev, prof)? } catch { _ => sangria.codec.proto.ClientPayload {} }
+    assert(login.username == .Some(6281234567890u64))
+    assert(login.device == .Some(12u32))
+    assert(login.passive == .Some(true))
+    assert(login.lid_db_migrated == .Some(true))
+}
+
+test "store session cache and signal adapter" {
+    let mem = sangria.vault.MemoryStore.new()
+    let dev = sangria.vault.sql.create_device_record([5u8; 32], [6u8; 32], 99u32, [7u8; 32].to_vec(), [8u8; 32], [1u8; 64])
+    mem.save_device(dev)
+    mem.put_session("100:0", [1u8, 2u8].to_vec())
+    let adapter = sangria.vault.SignalStoreAdapter.new(mem)
+    let hit = adapter.cache.prefetch(adapter.memory, ["100:0", "200:0"])
+    assert(hit.len() == 1u64)
+    assert(hit[0] == "100:0")
+    adapter.store_session("200:0", [9u8, 8u8].to_vec(), true)
+    assert(adapter.contains_session("200:0"))
+    assert(!adapter.memory.has_session("200:0"))
+    let flushed = adapter.flush_sessions()
+    assert(flushed == 1u64)
+    assert(adapter.memory.has_session("200:0"))
+    assert(adapter.load_signed_pre_key(1u32) is .Some(_))
+    assert(adapter.load_signed_pre_key(2u32) is .None)
+    let reg_id = try { adapter.local_registration_id()? } catch { _ => 0u32 }
+    assert(reg_id == 99u32)
+}
+
+test "store memory lifecycle and migration" {
+    let mem = sangria.vault.MemoryStore.new()
+    mem.put_session("628123:0", [1u8].to_vec())
+    mem.put_identity("628123:0", [2u8; 32])
+    mem.put_sender_key("grp@g.us", "628123:0", [3u8].to_vec())
+    let pn = sangria.model.Jid.new("628123", "s.whatsapp.net")
+    let lid = sangria.model.Jid.new("111222", "lid")
+    let moved = mem.migrate_pn_to_lid(pn.clone(), lid.clone())
+    assert(moved == 3u64)
+    assert(mem.has_session("111222_1:0"))
+    assert(!mem.has_session("628123:0"))
+    assert(mem.get_sender_key("grp@g.us", "111222_1:0") is .Some(_))
+    assert(mem.migrate_pn_to_lid(pn, lid) == 0u64)
+
+    mem.put_app_state_mutation_mac(sangria.vault.AppStateMutationMac { name: "regular", version: 1u64, index_mac: [1u8].to_vec(), value_mac: [2u8].to_vec() })
+    mem.put_app_state_mutation_mac(sangria.vault.AppStateMutationMac { name: "regular", version: 2u64, index_mac: [1u8].to_vec(), value_mac: [9u8].to_vec() })
+    let vmac = mem.get_app_state_mutation_mac("regular", [1u8][0u64..1u64])
+    assert(vmac == .Some([9u8].to_vec()))
+    mem.delete_app_state_mutation_mac("regular", [1u8][0u64..1u64])
+    assert(mem.get_app_state_mutation_mac("regular", [1u8][0u64..1u64]) is .None)
+
+    mem.put_nct_salt([7u8, 8u8].to_vec())
+    assert(mem.get_nct_salt() == .Some([7u8, 8u8].to_vec()))
+    mem.delete_nct_salt()
+    assert(mem.get_nct_salt() is .None)
+
+    mem.put_buffered_event(sangria.vault.BufferedEventRecord { ciphertext_hash: [4u8; 32], plaintext: .Some([1u8].to_vec()), server_timestamp: 10i64, insert_timestamp: 100i64 })
+    mem.clear_buffered_event_plaintext([4u8; 32])
+    let ev = mem.get_buffered_event([4u8; 32])
+    assert(ev is .Some(_))
+    assert(mem.delete_old_buffered_hashes(200i64) == 1u64)
+
+    mem.add_outgoing_event(sangria.vault.OutgoingEventRecord { chat_jid: "a@lid", msg_id: "m1", format: "msg", plaintext: [5u8].to_vec(), timestamp_ms: 50i64 })
+    assert(mem.get_outgoing_event("b@s.whatsapp.net", "a@lid", "m1") is .Some(_))
+    assert(mem.delete_old_outgoing_events(100i64) == 1u64)
+
+    mem.put_lid_mapping("111222", "628123")
+    let alt = mem.get_alt_jid(sangria.model.Jid.new_ad("628123", 0u8, 4u8))
+    assert(alt.user == "111222")
+    assert(alt.device == 4u16)
+    assert(alt.server == "lid")
+}
+
+test "store disabled lidmap queries and migrations" {
+    let disabled = sangria.vault.DisabledStore.deleted()
+    let rejected = try {
+        let _ = disabled.get_session("x:0")?
+        false
+    } catch {
+        sangria.vault.StoreError.DeviceDeleted => true,
+        _ => false,
+    }
+    assert(rejected)
+
+    let lmap = sangria.vault.sql.CachedLidMap.new()
+    let lid = sangria.model.Jid.new("500", "lid")
+    let pn = sangria.model.Jid.new("628000", "s.whatsapp.net")
+    let ok_put = try {
+        lmap.put_mapping(lid.clone(), pn.clone())?
+        true
+    } catch {
+        _ => false,
+    }
+    assert(ok_put)
+    let got_lid = try { lmap.get_lid_for_pn(pn.clone())? } catch { _ => .None }
+    assert(got_lid == .Some(lid.clone()))
+    let got_pn = try { lmap.get_pn_for_lid(lid)? } catch { _ => .None }
+    assert(got_pn == .Some(pn))
+
+    let bad_len = try {
+        sangria.vault.sql.validate_device_key_lengths(31u64, 32u64, 32u64, 64u64)?
+        false
+    } catch {
+        sangria.vault.StoreError.InvalidLength => true,
+        _ => false,
+    }
+    assert(bad_len)
+
+    assert(sangria.vault.sql.build_in_clause(3u64, 2u64) == "$2, $3, $4")
+    assert(sangria.vault.sql.build_chat_setting_upsert("pinned") == "INSERT INTO sangria_chat_settings (our_jid, chat_jid, pinned) VALUES ($1, $2, $3) ON CONFLICT (our_jid, chat_jid) DO UPDATE SET pinned = excluded.pinned")
+    let mig_all = sangria.vault.sql.migrations.pending_migrations(0u32)
+    assert(mig_all.len() == 14u64)
+    let mig_tail = sangria.vault.sql.migrations.pending_migrations(14u32)
+    assert(mig_tail.len() == 2u64)
+    assert(mig_tail[0].version == 15u32)
+    assert(mig_tail[1].version == 16u32)
+}

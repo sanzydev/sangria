@@ -1,0 +1,119 @@
+namespace sangria.wire.waE2EGuest
+
+@derive(Eq, Show)
+pub struct Message {
+    pub conversation: Option<str> = .None
+    pub extended_text_message: Option<Vec<u8>> = .None
+    pub message_context_info: Option<MessageContextInfo> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Message.encode(m: Message) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.conversation is .Some(v) { w.present_string(1u32, v) }
+    if m.extended_text_message is .Some(b) { w.message(6u32, b.view_of()) }
+    if m.message_context_info is .Some(sub) {
+        let sb = sub.encode()
+        w.message(35u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Message.decode(data: [u8]) -> Message fails { proto.Error } {
+    let out = Message {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.conversation = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.extended_text_message = .Some(r.bytes(data, f)?),
+            35u32 if f.wire() is .LengthDelimited => out.message_context_info = .Some(MessageContextInfo.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Message_ExtendedTextMessage {
+    pub text: Option<str> = .None
+    pub context_info: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Message_ExtendedTextMessage.encode(m: Message_ExtendedTextMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    if m.context_info is .Some(b) { w.message(17u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Message_ExtendedTextMessage.decode(data: [u8]) -> Message_ExtendedTextMessage fails { proto.Error } {
+    let out = Message_ExtendedTextMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.context_info = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Message_ContextInfo {
+    pub stanza_id: Option<str> = .None
+    pub participant: Option<str> = .None
+    pub quoted_message: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Message_ContextInfo.encode(m: Message_ContextInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.stanza_id is .Some(v) { w.present_string(1u32, v) }
+    if m.participant is .Some(v) { w.present_string(2u32, v) }
+    if m.quoted_message is .Some(b) { w.message(3u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Message_ContextInfo.decode(data: [u8]) -> Message_ContextInfo fails { proto.Error } {
+    let out = Message_ContextInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.stanza_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.participant = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.quoted_message = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageContextInfo {
+    pub message_secret: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageContextInfo.encode(m: MessageContextInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_secret is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageContextInfo.decode(data: [u8]) -> MessageContextInfo fails { proto.Error } {
+    let out = MessageContextInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            3u32 if f.wire() is .LengthDelimited => out.message_secret = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

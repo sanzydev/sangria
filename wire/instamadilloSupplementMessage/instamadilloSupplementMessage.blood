@@ -1,0 +1,285 @@
+namespace sangria.wire.instamadilloSupplementMessage
+
+@derive(Eq, Show)
+pub struct SupplementMessagePayload {
+    pub target_message_otid: Option<str> = .None
+    pub uniquing_key_for_supplemental_data: Option<str> = .None
+    pub content: Option<SupplementMessageContent> = .None
+    pub target_message_wa_server_time_sec: Option<str> = .None
+    pub target_wa_thread_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SupplementMessagePayload.encode(m: SupplementMessagePayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.target_message_otid is .Some(v) { w.present_string(1u32, v) }
+    if m.uniquing_key_for_supplemental_data is .Some(v) { w.present_string(2u32, v) }
+    if m.content is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.target_message_wa_server_time_sec is .Some(v) { w.present_string(4u32, v) }
+    if m.target_wa_thread_id is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SupplementMessagePayload.decode(data: [u8]) -> SupplementMessagePayload fails { proto.Error } {
+    let out = SupplementMessagePayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.target_message_otid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.uniquing_key_for_supplemental_data = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.content = .Some(SupplementMessageContent.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.target_message_wa_server_time_sec = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.target_wa_thread_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SupplementMessageContent {
+    pub reaction: Option<Reaction> = .None
+    pub content_view: Option<ContentView> = .None
+    pub edit_text: Option<EditText> = .None
+    pub media_reaction: Option<MediaReaction> = .None
+    pub original_transport_payload: Option<OriginalTransportPayload> = .None
+    pub media_interventions: Option<MediaInterventions> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SupplementMessageContent.encode(m: SupplementMessageContent) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.reaction is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.content_view is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.edit_text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.media_reaction is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.original_transport_payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.media_interventions is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SupplementMessageContent.decode(data: [u8]) -> SupplementMessageContent fails { proto.Error } {
+    let out = SupplementMessageContent {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.reaction = .Some(Reaction.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.content_view = .Some(ContentView.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.edit_text = .Some(EditText.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.media_reaction = .Some(MediaReaction.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.original_transport_payload = .Some(OriginalTransportPayload.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.media_interventions = .Some(MediaInterventions.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MediaReaction {
+    pub media_id: Option<str> = .None
+    pub reaction: Option<Reaction> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MediaReaction.encode(m: MediaReaction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_id is .Some(v) { w.present_string(1u32, v) }
+    if m.reaction is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MediaReaction.decode(data: [u8]) -> MediaReaction fails { proto.Error } {
+    let out = MediaReaction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.reaction = .Some(Reaction.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Reaction {
+    pub reaction_type: Option<str> = .None
+    pub reaction_status: Option<str> = .None
+    pub emoji: Option<str> = .None
+    pub super_react_type: Option<str> = .None
+    pub action_log_otid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Reaction.encode(m: Reaction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.reaction_type is .Some(v) { w.present_string(1u32, v) }
+    if m.reaction_status is .Some(v) { w.present_string(2u32, v) }
+    if m.emoji is .Some(v) { w.present_string(3u32, v) }
+    if m.super_react_type is .Some(v) { w.present_string(4u32, v) }
+    if m.action_log_otid is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Reaction.decode(data: [u8]) -> Reaction fails { proto.Error } {
+    let out = Reaction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.reaction_type = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.reaction_status = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.emoji = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.super_react_type = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.action_log_otid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ContentView {
+    pub seen: Option<bool> = .None
+    pub screenshotted: Option<bool> = .None
+    pub replayed: Option<bool> = .None
+    pub mimetype: Option<str> = .None
+    pub object_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ContentView.encode(m: ContentView) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.seen is .Some(v) { w.present_bool(1u32, v) }
+    if m.screenshotted is .Some(v) { w.present_bool(2u32, v) }
+    if m.replayed is .Some(v) { w.present_bool(3u32, v) }
+    if m.mimetype is .Some(v) { w.present_string(4u32, v) }
+    if m.object_id is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ContentView.decode(data: [u8]) -> ContentView fails { proto.Error } {
+    let out = ContentView {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.seen = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.screenshotted = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .Varint => out.replayed = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EditText {
+    pub new_content: Option<str> = .None
+    pub edit_count: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EditText.encode(m: EditText) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.new_content is .Some(v) { w.present_string(1u32, v) }
+    if m.edit_count is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EditText.decode(data: [u8]) -> EditText fails { proto.Error } {
+    let out = EditText {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.new_content = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.edit_count = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct OriginalTransportPayload {
+    pub original_transport_payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OriginalTransportPayload.encode(m: OriginalTransportPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.original_transport_payload is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OriginalTransportPayload.decode(data: [u8]) -> OriginalTransportPayload fails { proto.Error } {
+    let out = OriginalTransportPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.original_transport_payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MediaInterventions {
+    pub media_id: Option<str> = .None
+    pub intervention_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MediaInterventions.encode(m: MediaInterventions) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.media_id is .Some(v) { w.present_string(1u32, v) }
+    if m.intervention_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MediaInterventions.decode(data: [u8]) -> MediaInterventions fails { proto.Error } {
+    let out = MediaInterventions {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.media_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.intervention_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,446 @@
+namespace sangria.wire.waMsgApplication
+
+@derive(Eq, Show, Copy)
+pub enum MessageApplication_Metadata_ThreadType {
+    DEFAULT,
+    VANISH_MODE,
+    DISAPPEARING_MESSAGES,
+}
+
+pub fn MessageApplication_Metadata_ThreadType.to_i32(v: MessageApplication_Metadata_ThreadType) -> i32 {
+    match v {
+        .DEFAULT => 0i32,
+        .VANISH_MODE => 1i32,
+        .DISAPPEARING_MESSAGES => 2i32,
+    }
+}
+
+pub fn MessageApplication_Metadata_ThreadType.from_i32(v: i32) -> Option<MessageApplication_Metadata_ThreadType> {
+    match v {
+        0i32 => .Some(.DEFAULT),
+        1i32 => .Some(.VANISH_MODE),
+        2i32 => .Some(.DISAPPEARING_MESSAGES),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MessageApplication_EphemeralSetting_EphemeralityType {
+    UNKNOWN,
+    SEEN_ONCE,
+    SEEN_BASED_WITH_TIMER,
+    SEND_BASED_WITH_TIMER,
+}
+
+pub fn MessageApplication_EphemeralSetting_EphemeralityType.to_i32(v: MessageApplication_EphemeralSetting_EphemeralityType) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .SEEN_ONCE => 1i32,
+        .SEEN_BASED_WITH_TIMER => 2i32,
+        .SEND_BASED_WITH_TIMER => 3i32,
+    }
+}
+
+pub fn MessageApplication_EphemeralSetting_EphemeralityType.from_i32(v: i32) -> Option<MessageApplication_EphemeralSetting_EphemeralityType> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.SEEN_ONCE),
+        2i32 => .Some(.SEEN_BASED_WITH_TIMER),
+        3i32 => .Some(.SEND_BASED_WITH_TIMER),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication {
+    pub payload: Option<MessageApplication_Payload> = .None
+    pub metadata: Option<MessageApplication_Metadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication.encode(m: MessageApplication) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication.decode(data: [u8]) -> MessageApplication fails { proto.Error } {
+    let out = MessageApplication {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(MessageApplication_Payload.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.metadata = .Some(MessageApplication_Metadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_Metadata {
+    pub chat_ephemeral_setting: Option<MessageApplication_EphemeralSetting> = .None
+    pub ephemeral_setting_list: Option<MessageApplication_Metadata_EphemeralSettingMap> = .None
+    pub ephemeral_shared_secret: Option<Vec<u8>> = .None
+    pub forwarding_score: Option<u32> = .None
+    pub is_forwarded: Option<bool> = .None
+    pub business_metadata: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub franking_key: Option<Vec<u8>> = .None
+    pub franking_version: Option<i32> = .None
+    pub quoted_message: Option<MessageApplication_Metadata_QuotedMessage> = .None
+    pub thread_type: Option<i32> = .None
+    pub readonly_metadata_dataclass: Option<str> = .None
+    pub group_id: Option<str> = .None
+    pub group_size: Option<u32> = .None
+    pub group_index: Option<u32> = .None
+    pub bot_response_id: Option<str> = .None
+    pub collapsible_id: Option<str> = .None
+    pub secondary_otid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_Metadata.encode(m: MessageApplication_Metadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_ephemeral_setting is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ephemeral_setting_list is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.ephemeral_shared_secret is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.forwarding_score is .Some(v) { w.present_uint32(5u32, v) }
+    if m.is_forwarded is .Some(v) { w.present_bool(6u32, v) }
+    if m.business_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.franking_key is .Some(v) { w.present_bytes(8u32, v.view_of()) }
+    if m.franking_version is .Some(v) { w.present_int32(9u32, v) }
+    if m.quoted_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.thread_type is .Some(v) { w.present_enum_i32(11u32, v) }
+    if m.readonly_metadata_dataclass is .Some(v) { w.present_string(12u32, v) }
+    if m.group_id is .Some(v) { w.present_string(13u32, v) }
+    if m.group_size is .Some(v) { w.present_uint32(14u32, v) }
+    if m.group_index is .Some(v) { w.present_uint32(15u32, v) }
+    if m.bot_response_id is .Some(v) { w.present_string(16u32, v) }
+    if m.collapsible_id is .Some(v) { w.present_string(17u32, v) }
+    if m.secondary_otid is .Some(v) { w.present_string(18u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_Metadata.decode(data: [u8]) -> MessageApplication_Metadata fails { proto.Error } {
+    let out = MessageApplication_Metadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.chat_ephemeral_setting = .Some(MessageApplication_EphemeralSetting.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ephemeral_setting_list = .Some(MessageApplication_Metadata_EphemeralSettingMap.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.ephemeral_shared_secret = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.forwarding_score = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .Varint => out.is_forwarded = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.business_metadata = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.franking_key = .Some(r.bytes(data, f)?),
+            9u32 if f.wire() is .Varint => out.franking_version = .Some(r.int32(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.quoted_message = .Some(MessageApplication_Metadata_QuotedMessage.decode(f.payload(data))?),
+            11u32 if f.wire() is .Varint => out.thread_type = .Some(r.enum_i32(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.readonly_metadata_dataclass = .Some(r.string(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.group_id = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .Varint => out.group_size = .Some(r.uint32(data, f)?),
+            15u32 if f.wire() is .Varint => out.group_index = .Some(r.uint32(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.bot_response_id = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.collapsible_id = .Some(r.string(data, f)?),
+            18u32 if f.wire() is .LengthDelimited => out.secondary_otid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_Metadata_QuotedMessage {
+    pub stanza_id: Option<str> = .None
+    pub remote_jid: Option<str> = .None
+    pub participant: Option<str> = .None
+    pub payload: Option<MessageApplication_Payload> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_Metadata_QuotedMessage.encode(m: MessageApplication_Metadata_QuotedMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.stanza_id is .Some(v) { w.present_string(1u32, v) }
+    if m.remote_jid is .Some(v) { w.present_string(2u32, v) }
+    if m.participant is .Some(v) { w.present_string(3u32, v) }
+    if m.payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_Metadata_QuotedMessage.decode(data: [u8]) -> MessageApplication_Metadata_QuotedMessage fails { proto.Error } {
+    let out = MessageApplication_Metadata_QuotedMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.stanza_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.remote_jid = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.participant = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.payload = .Some(MessageApplication_Payload.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_Metadata_EphemeralSettingMap {
+    pub chat_jid: Option<str> = .None
+    pub ephemeral_setting: Option<MessageApplication_EphemeralSetting> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_Metadata_EphemeralSettingMap.encode(m: MessageApplication_Metadata_EphemeralSettingMap) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.ephemeral_setting is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_Metadata_EphemeralSettingMap.decode(data: [u8]) -> MessageApplication_Metadata_EphemeralSettingMap fails { proto.Error } {
+    let out = MessageApplication_Metadata_EphemeralSettingMap {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.chat_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.ephemeral_setting = .Some(MessageApplication_EphemeralSetting.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_Payload {
+    pub core_content: Option<MessageApplication_Content> = .None
+    pub signal: Option<MessageApplication_Signal> = .None
+    pub application_data: Option<MessageApplication_ApplicationData> = .None
+    pub sub_protocol: Option<MessageApplication_SubProtocolPayload> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_Payload.encode(m: MessageApplication_Payload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.core_content is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.signal is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.application_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.sub_protocol is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_Payload.decode(data: [u8]) -> MessageApplication_Payload fails { proto.Error } {
+    let out = MessageApplication_Payload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.core_content = .Some(MessageApplication_Content.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.signal = .Some(MessageApplication_Signal.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.application_data = .Some(MessageApplication_ApplicationData.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.sub_protocol = .Some(MessageApplication_SubProtocolPayload.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_SubProtocolPayload {
+    pub consumer_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub business_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub payment_message: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub multi_device: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub voip: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub armadillo: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub future_proof: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_SubProtocolPayload.encode(m: MessageApplication_SubProtocolPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.consumer_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.business_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.payment_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.multi_device is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.voip is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.armadillo is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.future_proof is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_SubProtocolPayload.decode(data: [u8]) -> MessageApplication_SubProtocolPayload fails { proto.Error } {
+    let out = MessageApplication_SubProtocolPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.consumer_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.business_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.payment_message = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.multi_device = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.voip = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.armadillo = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            1u32 if f.wire() is .Varint => out.future_proof = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_ApplicationData {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_ApplicationData.encode(m: MessageApplication_ApplicationData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_ApplicationData.decode(data: [u8]) -> MessageApplication_ApplicationData fails { proto.Error } {
+    let out = MessageApplication_ApplicationData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_Signal {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_Signal.encode(m: MessageApplication_Signal) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_Signal.decode(data: [u8]) -> MessageApplication_Signal fails { proto.Error } {
+    let out = MessageApplication_Signal {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_Content {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_Content.encode(m: MessageApplication_Content) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_Content.decode(data: [u8]) -> MessageApplication_Content fails { proto.Error } {
+    let out = MessageApplication_Content {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageApplication_EphemeralSetting {
+    pub ephemeral_expiration: Option<u32> = .None
+    pub ephemeral_setting_timestamp: Option<i64> = .None
+    pub ephemerality_type: Option<i32> = .None
+    pub is_ephemeral_setting_reset: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageApplication_EphemeralSetting.encode(m: MessageApplication_EphemeralSetting) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ephemeral_expiration is .Some(v) { w.present_uint32(2u32, v) }
+    if m.ephemeral_setting_timestamp is .Some(v) { w.present_int64(3u32, v) }
+    if m.ephemerality_type is .Some(v) { w.present_enum_i32(5u32, v) }
+    if m.is_ephemeral_setting_reset is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageApplication_EphemeralSetting.decode(data: [u8]) -> MessageApplication_EphemeralSetting fails { proto.Error } {
+    let out = MessageApplication_EphemeralSetting {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .Varint => out.ephemeral_expiration = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.ephemeral_setting_timestamp = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .Varint => out.ephemerality_type = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .Varint => out.is_ephemeral_setting_reset = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

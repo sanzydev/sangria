@@ -1,0 +1,87 @@
+namespace sangria.wire.waMmsRetry
+
+@derive(Eq, Show, Copy)
+pub enum MediaRetryNotification_ResultType {
+    GENERAL_ERROR,
+    SUCCESS,
+    NOT_FOUND,
+    DECRYPTION_ERROR,
+}
+
+pub fn MediaRetryNotification_ResultType.to_i32(v: MediaRetryNotification_ResultType) -> i32 {
+    match v {
+        .GENERAL_ERROR => 0i32,
+        .SUCCESS => 1i32,
+        .NOT_FOUND => 2i32,
+        .DECRYPTION_ERROR => 3i32,
+    }
+}
+
+pub fn MediaRetryNotification_ResultType.from_i32(v: i32) -> Option<MediaRetryNotification_ResultType> {
+    match v {
+        0i32 => .Some(.GENERAL_ERROR),
+        1i32 => .Some(.SUCCESS),
+        2i32 => .Some(.NOT_FOUND),
+        3i32 => .Some(.DECRYPTION_ERROR),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct MediaRetryNotification {
+    pub stanza_id: Option<str> = .None
+    pub direct_path: Option<str> = .None
+    pub result_val: Option<i32> = .None
+    pub message_secret: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MediaRetryNotification.encode(m: MediaRetryNotification) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.stanza_id is .Some(v) { w.present_string(1u32, v) }
+    if m.direct_path is .Some(v) { w.present_string(2u32, v) }
+    if m.result_val is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.message_secret is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MediaRetryNotification.decode(data: [u8]) -> MediaRetryNotification fails { proto.Error } {
+    let out = MediaRetryNotification {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.stanza_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.result_val = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.message_secret = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ServerErrorReceipt {
+    pub stanza_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ServerErrorReceipt.encode(m: ServerErrorReceipt) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.stanza_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ServerErrorReceipt.decode(data: [u8]) -> ServerErrorReceipt fails { proto.Error } {
+    let out = ServerErrorReceipt {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.stanza_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

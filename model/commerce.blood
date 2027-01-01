@@ -1,0 +1,35 @@
+namespace sangria.model
+
+@derive(Eq, Show)
+pub struct OrderPrice {
+    pub subtotal: i64 = 0i64
+    pub total: i64 = 0i64
+    pub currency: str = ""
+    pub status: str = ""
+}
+
+@derive(Eq, Show)
+pub struct OrderVariant {
+    pub properties: str = ""
+}
+
+@derive(Eq, Show)
+pub struct OrderLineItem {
+    pub id: str
+    pub image_id: str = ""
+    pub image_url: str = ""
+    pub price: i64 = 0i64
+    pub currency: str = ""
+    pub name: str = ""
+    pub quantity: i64 = 0i64
+    pub variant: OrderVariant = OrderVariant {}
+}
+
+@derive(Eq, Show)
+pub struct OrderRecord {
+    pub id: str
+    pub created_at: u64 = 0u64
+    pub catalog_id: str = ""
+    pub price: OrderPrice = OrderPrice {}
+    pub items: Vec<OrderLineItem> = []
+}

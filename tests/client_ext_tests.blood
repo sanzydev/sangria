@@ -1,0 +1,163 @@
+namespace sangria.tests
+
+test "client broadcast and business parsing" {
+    let alice = sangria.model.Jid.new("6280000000011", "s.whatsapp.net")
+    let bob = sangria.model.Jid.new("6280000000012", "s.whatsapp.net")
+    let own = sangria.model.Jid.new("6280000000099", "s.whatsapp.net")
+    let resp = sangria.stanza.Node {
+        tag: "iq",
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "privacy",
+                content: .Children([
+                    sangria.stanza.Node {
+                        tag: "list",
+                        attrs: [sangria.stanza.Attr { key: "type", value: .Text("blacklist") }],
+                        content: .Children([
+                            sangria.stanza.Node { tag: "user", attrs: [sangria.stanza.Attr { key: "jid", value: .Jid(bob.clone()) }] },
+                        ]),
+                    },
+                    sangria.stanza.Node {
+                        tag: "list",
+                        attrs: [
+                            sangria.stanza.Attr { key: "type", value: .Text("whitelist") },
+                            sangria.stanza.Attr { key: "default", value: .Text("true") },
+                        ],
+                        content: .Children([
+                            sangria.stanza.Node { tag: "user", attrs: [sangria.stanza.Attr { key: "jid", value: .Jid(alice.clone()) }] },
+                        ]),
+                    },
+                ]),
+            },
+        ]),
+    }
+    let lists = sangria.client.parse_status_privacy_response(resp)
+    assert(lists.len() == 2u64)
+    assert(lists[0].is_default && lists[0].audience == .Whitelist)
+    let recips = sangria.client.resolve_status_broadcast_recipients(lists[0].clone(), [], own.clone())
+    assert(recips.len() == 2u64)
+
+    let bl = sangria.client.resolve_status_broadcast_recipients(
+        lists[1].clone(),
+        [
+            sangria.vault.ContactRecord { jid: alice.to_string(), full_name: "Alice" },
+            sangria.vault.ContactRecord { jid: bob.to_string(), full_name: "Bob" },
+        ],
+        own,
+    )
+    assert(bl.len() == 2u64 && bl[0] == alice)
+
+    let order_node = sangria.stanza.Node {
+        tag: "order",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text("ORD-1") },
+            sangria.stanza.Attr { key: "creation_ts", value: .Text("1700000100") },
+        ],
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "price",
+                content: .Children([
+                    sangria.stanza.Node { tag: "total", content: .Bytes(std.bytes.of_str("50000")) },
+                    sangria.stanza.Node { tag: "currency", content: .Bytes(std.bytes.of_str("IDR")) },
+                ]),
+            },
+            sangria.stanza.Node {
+                tag: "product",
+                content: .Children([
+                    sangria.stanza.Node { tag: "id", content: .Bytes(std.bytes.of_str("P1")) },
+                    sangria.stanza.Node { tag: "name", content: .Bytes(std.bytes.of_str("Coffee")) },
+                    sangria.stanza.Node { tag: "quantity", content: .Bytes(std.bytes.of_str("2")) },
+                ]),
+            },
+        ]),
+    }
+    let parsed_order = sangria.client.parse_order_details_node(order_node)?
+    assert(parsed_order.id == "ORD-1")
+    assert(parsed_order.price.total == 50000i64 && parsed_order.price.currency == "IDR")
+    assert(parsed_order.items.len() == 1u64 && parsed_order.items[0].name == "Coffee")
+}
+
+test "client cstoken tctoken keepalive push update" {
+    let lid = sangria.model.Jid.new("12345", "lid")
+    let psa = sangria.model.Jid.new("0", "s.whatsapp.net")
+    assert(sangria.client.should_send_cs_token(lid.clone()))
+    assert(!sangria.client.should_send_cs_token(psa))
+    assert(sangria.client.derive_cs_token([1u8; 32][0u64..32u64], lid.clone()) is .Some(_))
+    assert(sangria.client.derive_cs_token([1u8; 32][0u64..32u64], psa) is .None)
+
+    assert(sangria.client.should_send_new_tc_token(0i64, 1_000_000i64))
+    assert(!sangria.client.should_send_new_tc_token(604_800i64, 604_900i64))
+    assert(sangria.client.should_send_new_tc_token(604_800i64, 1_209_700i64))
+    assert(sangria.client.is_tc_token_expired(100i64, 3_000_000i64))
+    let tc_iq = sangria.client.build_issue_privacy_token_iq("tc-1", lid, 1_700_000_000i64)
+    assert(tc_iq.attr_text("xmlns") == .Some("privacy"))
+
+    let ka = sangria.client.KeepAliveState.new(1000u64)
+    let ping = sangria.client.build_keepalive_iq(mut ka, "ka-1")
+    assert(ping.attr_text("xmlns") == .Some("w:p"))
+    let pong = sangria.stanza.Node {
+        tag: "iq",
+        attrs: [sangria.stanza.Attr { key: "id", value: .Text("ka-1") }],
+    }
+    assert(ka.is_keepalive_response(pong))
+    assert(!ka.record_timeout(100_000u64))
+    assert(ka.record_timeout(200_000u64))
+    assert(ka.record_success(201_000u64))
+
+    let push_iq = sangria.client.build_register_push_config_iq("p-1", sangria.client.PushConfig.Fcm { token: "tok" })
+    assert(push_iq.child_by_tag("config") is .Some(_))
+
+    let ver = sangria.client.parse_client_revision_html("var cfg = {\"client_revision\":1060380832,\"foo\":1};")?
+    assert(ver.major == 2u32 && ver.minor == 3000u32 && ver.build == 1060380832u32)
+}
+
+test "client mediaretry msgsecret and reportingtoken" {
+    let media_key = [7u8; 32]
+    let iv = [3u8; 12]
+    let ct = sangria.client.encrypt_media_retry_receipt("M1", media_key[0u64..32u64], iv)?
+    let node = sangria.client.build_media_retry_receipt_node(
+        "M1",
+        sangria.model.Jid.new("628000", "s.whatsapp.net"),
+        sangria.model.Jid.new("628111", "s.whatsapp.net"),
+        sangria.model.Jid.new("628111", "s.whatsapp.net"),
+        false,
+        false,
+        ct.view_of(),
+        iv,
+    )
+    assert(node.child_by_path(["encrypt", "enc_p"]) is .Some(_))
+
+    let notif = sangria.wire.waMmsRetry.MediaRetryNotification {
+        stanza_id: .Some("M1"),
+        direct_path: .Some("/mms/img/ok"),
+    }
+    let rkey = sangria.client.derive_media_retry_key(media_key[0u64..32u64])?
+    let nct = sangria.crypto.aes_256_gcm_seal(rkey, iv, std.bytes.of_str("M1").view_of(), notif.encode().view_of())?
+    let notice = sangria.client.MediaRetryNotice {
+        message_id: "M1",
+        chat_id: sangria.model.Jid.new("628111", "s.whatsapp.net"),
+        ciphertext: nct,
+        iv: iv[0u64..12u64].to_vec(),
+    }
+    let dec = sangria.client.decrypt_media_retry_notification(notice, media_key[0u64..32u64])?
+    assert(dec.direct_path == .Some("/mms/img/ok"))
+
+    let alice = sangria.model.Jid.new("628000", "s.whatsapp.net")
+    let bob = sangria.model.Jid.new("628111", "s.whatsapp.net")
+    let secret = [9u8; 32]
+    let sealed = sangria.client.encrypt_msg_secret(.PollVote, bob.clone(), "POLL1", alice.clone(), secret[0u64..32u64], std.bytes.of_str("vote").view_of(), iv)?
+    let opened = sangria.client.decrypt_msg_secret(.PollVote, bob.clone(), "POLL1", alice.clone(), secret[0u64..32u64], sealed.view_of(), iv)?
+    assert(std.text.from_utf8(opened)? == "vote")
+    assert(sangria.client.hash_poll_options(["yes", "no"]).len() == 2u64)
+
+    let msg_pb = sangria.wire.waE2E.Message { conversation: .Some("hi") }.encode()
+    let rep_node = sangria.client.build_reporting_token_node(
+        msg_pb.view_of(),
+        secret[0u64..32u64],
+        alice,
+        bob,
+        "MSG1",
+        [sangria.client.ReportingField { field_number: 1u32 }],
+    )?
+    assert(rep_node.child_by_tag("reporting_token") is .Some(_))
+}

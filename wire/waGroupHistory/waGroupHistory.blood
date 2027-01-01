@@ -1,0 +1,204 @@
+namespace sangria.wire.waGroupHistory
+
+@derive(Show)
+pub struct GroupHistory {
+    pub messages: Vec<sangria.wire.waWeb.WebMessageInfo> = []
+    pub uncounted_associated_message_lists: Vec<UnCountedAssociatedMessageList> = []
+    pub comment_messages: Vec<sangria.wire.waWeb.WebMessageInfo> = []
+    pub out_of_window_pinned_messages: Vec<sangria.wire.waWeb.WebMessageInfo> = []
+    pub theme_message: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupHistory.encode(m: GroupHistory) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for sub in m.uncounted_associated_message_lists {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for sub in m.comment_messages {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    for sub in m.out_of_window_pinned_messages {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.theme_message is .Some(b) { w.message(5u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupHistory.decode(data: [u8]) -> GroupHistory fails { proto.Error } {
+    let out = GroupHistory {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.messages.push(sangria.wire.waWeb.WebMessageInfo.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.uncounted_associated_message_lists.push(UnCountedAssociatedMessageList.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.comment_messages.push(sangria.wire.waWeb.WebMessageInfo.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.out_of_window_pinned_messages.push(sangria.wire.waWeb.WebMessageInfo.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.theme_message = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct UnCountedAssociatedMessageList {
+    pub messages: Vec<sangria.wire.waWeb.WebMessageInfo> = []
+    pub parent_message: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub association_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn UnCountedAssociatedMessageList.encode(m: UnCountedAssociatedMessageList) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.parent_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.association_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn UnCountedAssociatedMessageList.decode(data: [u8]) -> UnCountedAssociatedMessageList fails { proto.Error } {
+    let out = UnCountedAssociatedMessageList {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.messages.push(sangria.wire.waWeb.WebMessageInfo.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.parent_message = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.association_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WebMessageInfoWithMessageBytes {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub message_bytes: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WebMessageInfoWithMessageBytes.encode(m: WebMessageInfoWithMessageBytes) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.message_bytes is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WebMessageInfoWithMessageBytes.decode(data: [u8]) -> WebMessageInfoWithMessageBytes fails { proto.Error } {
+    let out = WebMessageInfoWithMessageBytes {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.message_bytes = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct UnCountedAssociatedMessageListWithMessageBytes {
+    pub messages: Vec<WebMessageInfoWithMessageBytes> = []
+    pub parent_message: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn UnCountedAssociatedMessageListWithMessageBytes.encode(m: UnCountedAssociatedMessageListWithMessageBytes) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.parent_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn UnCountedAssociatedMessageListWithMessageBytes.decode(data: [u8]) -> UnCountedAssociatedMessageListWithMessageBytes fails { proto.Error } {
+    let out = UnCountedAssociatedMessageListWithMessageBytes {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.messages.push(WebMessageInfoWithMessageBytes.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.parent_message = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GroupHistoryWithMessageBytes {
+    pub messages: Vec<WebMessageInfoWithMessageBytes> = []
+    pub uncounted_associated_message_lists: Vec<UnCountedAssociatedMessageListWithMessageBytes> = []
+    pub comment_messages: Vec<WebMessageInfoWithMessageBytes> = []
+    pub out_of_window_pinned_messages: Vec<WebMessageInfoWithMessageBytes> = []
+    pub theme_message: Option<WebMessageInfoWithMessageBytes> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupHistoryWithMessageBytes.encode(m: GroupHistoryWithMessageBytes) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for sub in m.uncounted_associated_message_lists {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for sub in m.comment_messages {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    for sub in m.out_of_window_pinned_messages {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.theme_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupHistoryWithMessageBytes.decode(data: [u8]) -> GroupHistoryWithMessageBytes fails { proto.Error } {
+    let out = GroupHistoryWithMessageBytes {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.messages.push(WebMessageInfoWithMessageBytes.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.uncounted_associated_message_lists.push(UnCountedAssociatedMessageListWithMessageBytes.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.comment_messages.push(WebMessageInfoWithMessageBytes.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.out_of_window_pinned_messages.push(WebMessageInfoWithMessageBytes.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.theme_message = .Some(WebMessageInfoWithMessageBytes.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

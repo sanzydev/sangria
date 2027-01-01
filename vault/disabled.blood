@@ -1,0 +1,74 @@
+namespace sangria.vault
+
+@derive(Eq, Show, Copy)
+pub struct DisabledStore {
+    pub reason: StoreError = StoreError.Disabled
+}
+
+pub fn DisabledStore.new() -> DisabledStore {
+    DisabledStore { reason: StoreError.Disabled }
+}
+
+pub fn DisabledStore.deleted() -> DisabledStore {
+    DisabledStore { reason: StoreError.DeviceDeleted }
+}
+
+pub fn DisabledStore.put_identity(s: DisabledStore, address: str, pub_key: [u8; 32]) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.delete_identity(s: DisabledStore, address: str) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.is_trusted_identity(s: DisabledStore, address: str, pub_key: [u8; 32]) -> bool fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.get_session(s: DisabledStore, address: str) -> Option<Vec<u8>> fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.put_session(s: DisabledStore, address: str, state: Vec<u8>) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.delete_session(s: DisabledStore, address: str) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.get_pre_key(s: DisabledStore, key_id: u32) -> Option<PreKeyRecord> fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.remove_pre_key(s: DisabledStore, key_id: u32) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.put_sender_key(s: DisabledStore, group_id: str, sender_id: str, state: Vec<u8>) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.get_sender_key(s: DisabledStore, group_id: str, sender_id: str) -> Option<Vec<u8>> fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.get_lid_for_pn(s: DisabledStore, pn: sangria.model.Jid) -> sangria.model.Jid fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.get_pn_for_lid(s: DisabledStore, lid: sangria.model.Jid) -> sangria.model.Jid fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.put_lid_mapping(s: DisabledStore, lid: sangria.model.Jid, pn: sangria.model.Jid) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.put_device(s: DisabledStore, dev: sangria.model.DeviceRecord) fails { StoreError } {
+    fail s.reason
+}
+
+pub fn DisabledStore.delete_device(s: DisabledStore, dev: sangria.model.DeviceRecord) fails { StoreError } {
+    fail s.reason
+}

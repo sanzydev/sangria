@@ -4,36 +4,36 @@ pub enum RuntimeNotice {
     Connected,
     RestartRequired,
     StreamError { code: str },
-    IqResponse { req_id: str, ok: bool, node: sangria.codec.binary.Node },
+    IqResponse { req_id: str, ok: bool, node: sangria.stanza.Node },
     QrRef { qr_url: str },
-    PairSuccessReady { iq_id: str, node: sangria.codec.binary.Node },
+    PairSuccessReady { iq_id: str, node: sangria.stanza.Node },
     LowPreKeys { count: u32 },
-    IdentityChanged { from: sangria.types.Jid },
-    ServerSync(Vec<sangria.appstate.ServerSyncNotice>),
+    IdentityChanged { from: sangria.model.Jid },
+    ServerSync(Vec<sangria.sync.ServerSyncNotice>),
     Presence(PresenceEvent),
     ChatState(ChatStateEvent),
     Call(CallEvent),
-    IncomingMessageNode { source: MessageSource, node: sangria.codec.binary.Node },
-    IncomingRetry { receipt_node: sangria.codec.binary.Node, retry: IncomingRetry },
-    ReceiptNode(sangria.codec.binary.Node),
+    IncomingMessageNode { source: MessageSource, node: sangria.stanza.Node },
+    IncomingRetry { receipt_node: sangria.stanza.Node, retry: IncomingRetry },
+    ReceiptNode(sangria.stanza.Node),
     Disconnected { reason: str },
 }
 
 pub struct SessionRuntime {
-    pub dev: sangria.types.DeviceRecord
+    pub dev: sangria.model.DeviceRecord
     pub corr: IqCorrelator
     pub retry_cache: RetryCache
-    pub store: sangria.store.MemoryStore
+    pub store: sangria.vault.MemoryStore
     pub connected: bool = false
-    pub outbox: Vec<sangria.codec.binary.Node> = []
+    pub outbox: Vec<sangria.stanza.Node> = []
 }
 
-pub fn SessionRuntime.new(dev: sangria.types.DeviceRecord) -> SessionRuntime {
+pub fn SessionRuntime.new(dev: sangria.model.DeviceRecord) -> SessionRuntime {
     SessionRuntime {
         dev: dev.clone(),
         corr: IqCorrelator.new(),
         retry_cache: RetryCache.new(),
-        store: sangria.store.MemoryStore.new(),
+        store: sangria.vault.MemoryStore.new(),
     }
 }
 
@@ -46,30 +46,30 @@ pub fn SessionRuntime.make_message_id(rt: SessionRuntime, now_sec: u64, rnd16: [
     generate_message_id(now_sec, own_user, rnd16)
 }
 
-pub fn SessionRuntime.prepare_ping_iq(mut rt: SessionRuntime, now_ms: u64) -> sangria.codec.binary.Node {
+pub fn SessionRuntime.prepare_ping_iq(mut rt: SessionRuntime, now_ms: u64) -> sangria.stanza.Node {
     let id = rt.corr.register(now_ms, 10_000u64)
-    sangria.codec.binary.Node {
+    sangria.stanza.Node {
         tag: "iq",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text(id) },
-            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:p") },
-            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
-            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+            sangria.stanza.Attr { key: "id", value: .Text(id) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("w:p") },
+            sangria.stanza.Attr { key: "type", value: .Text("get") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
         ],
     }
 }
 
-pub fn SessionRuntime.queue_node(mut rt: SessionRuntime, node: sangria.codec.binary.Node) {
+pub fn SessionRuntime.queue_node(mut rt: SessionRuntime, node: sangria.stanza.Node) {
     rt.outbox.push(node.clone())
 }
 
-pub fn SessionRuntime.drain_outbox(mut rt: SessionRuntime) -> Vec<sangria.codec.binary.Node> {
+pub fn SessionRuntime.drain_outbox(mut rt: SessionRuntime) -> Vec<sangria.stanza.Node> {
     let items = rt.outbox.clone()
     rt.outbox.truncate(0u64)
     items
 }
 
-pub fn SessionRuntime.ingest_node(mut rt: SessionRuntime, node: sangria.codec.binary.Node) -> Vec<RuntimeNotice> {
+pub fn SessionRuntime.ingest_node(mut rt: SessionRuntime, node: sangria.stanza.Node) -> Vec<RuntimeNotice> {
     let events: Vec<RuntimeNotice> = []
     let own_user = rt.dev.jid.user.clone()
     let own_lid_user = if rt.dev.lid.is_empty() { "" } else { rt.dev.lid.user.clone() }
@@ -91,12 +91,12 @@ pub fn SessionRuntime.ingest_node(mut rt: SessionRuntime, node: sangria.codec.bi
             }
         }
         if node.child_by_tag("pair-device") is .Some(pd) {
-            rt.outbox.push(sangria.codec.binary.Node {
+            rt.outbox.push(sangria.stanza.Node {
                 tag: "iq",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
-                    sangria.codec.binary.Attr { key: "id", value: .Text(iq_id) },
-                    sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+                    sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+                    sangria.stanza.Attr { key: "id", value: .Text(iq_id) },
+                    sangria.stanza.Attr { key: "type", value: .Text("result") },
                 ],
             })
             if pd.child_by_tag("ref") is .Some(rn) {
@@ -108,12 +108,12 @@ pub fn SessionRuntime.ingest_node(mut rt: SessionRuntime, node: sangria.codec.bi
         } else if node.child_by_tag("pair-success") is .Some(_) {
             events.push(.PairSuccessReady { iq_id, node: node.clone() })
         } else if node.child_by_tag("ping") is .Some(_) {
-            rt.outbox.push(sangria.codec.binary.Node {
+            rt.outbox.push(sangria.stanza.Node {
                 tag: "iq",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
-                    sangria.codec.binary.Attr { key: "id", value: .Text(iq_id) },
-                    sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+                    sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+                    sangria.stanza.Attr { key: "id", value: .Text(iq_id) },
+                    sangria.stanza.Attr { key: "type", value: .Text("result") },
                 ],
             })
         }
@@ -127,7 +127,7 @@ pub fn SessionRuntime.ingest_node(mut rt: SessionRuntime, node: sangria.codec.bi
                 .Other => (),
             }
         } else if notif_type == "server_sync" {
-            let notices = sangria.appstate.parse_server_sync_notification(node)
+            let notices = sangria.sync.parse_server_sync_notification(node)
             if notices.len() > 0u64 {
                 events.push(.ServerSync(notices))
             }

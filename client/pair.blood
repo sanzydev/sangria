@@ -15,18 +15,18 @@ pub enum PairError {
 
 @derive(Eq, Show)
 pub struct PairSuccessResult {
-    pub jid: sangria.types.Jid
-    pub lid: sangria.types.Jid
+    pub jid: sangria.model.Jid
+    pub lid: sangria.model.Jid
     pub platform: str
     pub business_name: str
     pub adv_details: Vec<u8>
     pub adv_account_sig: [u8; 64]
     pub account_sig_key: [u8; 32]
     pub adv_device_sig: [u8; 64]
-    pub reply_node: sangria.codec.binary.Node
+    pub reply_node: sangria.stanza.Node
 }
 
-pub fn encode_account_identity(dev: sangria.types.DeviceRecord) -> Vec<u8> {
+pub fn encode_account_identity(dev: sangria.model.DeviceRecord) -> Vec<u8> {
     let msg = sangria.codec.proto.AdvSignedDeviceIdentity {
         details: .Some(dev.adv_details.clone()),
         account_signature_key: .Some(dev.adv_account_sig_key[0u64..32u64].to_vec()),
@@ -63,8 +63,8 @@ priv fn put_u32_be(v: u32) -> [u8; 4] {
     ]
 }
 
-pub fn build_registration_payload(dev: sangria.types.DeviceRecord) -> sangria.codec.proto.ClientPayload {
-    let version = "${sangria.transport.noise.WA_VERSION_PRIMARY}.${sangria.transport.noise.WA_VERSION_SECONDARY}.${sangria.transport.noise.WA_VERSION_TERTIARY}"
+pub fn build_registration_payload(dev: sangria.model.DeviceRecord) -> sangria.codec.proto.ClientPayload {
+    let version = "${sangria.link.WA_VERSION_PRIMARY}.${sangria.link.WA_VERSION_SECONDARY}.${sangria.link.WA_VERSION_TERTIARY}"
     let build_hash = sangria.crypto.md5(std.bytes.of_str(version).view_of())
     let reg_id_be = put_u32_be(dev.registration_id)
     let spk_id_be = put_u32_be(dev.signed_pre_key_id)
@@ -84,9 +84,9 @@ pub fn build_registration_payload(dev: sangria.types.DeviceRecord) -> sangria.co
         user_agent: .Some(sangria.codec.proto.UserAgent {
             platform: .Some(14i32),
             app_version: .Some(sangria.codec.proto.AppVersion {
-                primary: .Some(sangria.transport.noise.WA_VERSION_PRIMARY),
-                secondary: .Some(sangria.transport.noise.WA_VERSION_SECONDARY),
-                tertiary: .Some(sangria.transport.noise.WA_VERSION_TERTIARY),
+                primary: .Some(sangria.link.WA_VERSION_PRIMARY),
+                secondary: .Some(sangria.link.WA_VERSION_SECONDARY),
+                tertiary: .Some(sangria.link.WA_VERSION_TERTIARY),
             }),
             mcc: .Some("000"),
             mnc: .Some("000"),
@@ -153,8 +153,8 @@ pub fn sign_adv_device_identity(
 pub fn process_pair_success_node(
     req_id: str,
     device_identity_hmac_bytes: [u8],
-    jid: sangria.types.Jid,
-    lid: sangria.types.Jid,
+    jid: sangria.model.Jid,
+    lid: sangria.model.Jid,
     platform: str,
     business_name: str,
     adv_secret: [u8],
@@ -217,21 +217,21 @@ pub fn process_pair_success_node(
         device_signature: .Some(device_sig[0u64..64u64].to_vec()),
     }
     let key_index = dev_details.key_index ?? 0u32
-    let dev_node = sangria.codec.binary.Node {
+    let dev_node = sangria.stanza.Node {
         tag: "device-identity",
-        attrs: [sangria.codec.binary.Attr { key: "key-index", value: .Uint(key_index.to_u64()) }],
+        attrs: [sangria.stanza.Attr { key: "key-index", value: .Uint(key_index.to_u64()) }],
         content: .Bytes(reply_id.encode()),
     }
-    let pair_sign = sangria.codec.binary.Node {
+    let pair_sign = sangria.stanza.Node {
         tag: "pair-device-sign",
         content: .Children([dev_node]),
     }
-    let reply_node = sangria.codec.binary.Node {
+    let reply_node = sangria.stanza.Node {
         tag: "iq",
         attrs: [
-            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
-            sangria.codec.binary.Attr { key: "type", value: .Text("result") },
-            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+            sangria.stanza.Attr { key: "type", value: .Text("result") },
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
         ],
         content: .Children([pair_sign]),
     }

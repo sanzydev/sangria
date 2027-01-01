@@ -1,0 +1,115 @@
+namespace sangria.wire.instamadilloCoreTypeLink
+
+@derive(Eq, Show)
+pub struct Link {
+    pub text: Option<str> = .None
+    pub link_context: Option<LinkContext> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Link.encode(m: Link) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    if m.link_context is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Link.decode(data: [u8]) -> Link fails { proto.Error } {
+    let out = Link {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.link_context = .Some(LinkContext.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct LinkContext {
+    pub link_image_url: Option<ImageUrl> = .None
+    pub link_preview_title: Option<str> = .None
+    pub link_url: Option<str> = .None
+    pub link_summary: Option<str> = .None
+    pub link_music_preview_url: Option<str> = .None
+    pub link_music_preview_countries_allowed: Vec<str> = []
+    pub link_preview_thumbnail: Option<sangria.wire.instamadilloCoreTypeMedia.Thumbnail> = .None
+    pub link_preview_body: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn LinkContext.encode(m: LinkContext) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.link_image_url is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.link_preview_title is .Some(v) { w.present_string(2u32, v) }
+    if m.link_url is .Some(v) { w.present_string(3u32, v) }
+    if m.link_summary is .Some(v) { w.present_string(4u32, v) }
+    if m.link_music_preview_url is .Some(v) { w.present_string(5u32, v) }
+    for v in m.link_music_preview_countries_allowed { w.present_string(6u32, v) }
+    if m.link_preview_thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.link_preview_body is .Some(v) { w.present_string(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn LinkContext.decode(data: [u8]) -> LinkContext fails { proto.Error } {
+    let out = LinkContext {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.link_image_url = .Some(ImageUrl.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.link_preview_title = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.link_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.link_summary = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.link_music_preview_url = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.link_music_preview_countries_allowed.push(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.link_preview_thumbnail = .Some(sangria.wire.instamadilloCoreTypeMedia.Thumbnail.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.link_preview_body = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ImageUrl {
+    pub url: Option<str> = .None
+    pub width: Option<i32> = .None
+    pub height: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ImageUrl.encode(m: ImageUrl) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(v) { w.present_string(1u32, v) }
+    if m.width is .Some(v) { w.present_int32(2u32, v) }
+    if m.height is .Some(v) { w.present_int32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ImageUrl.decode(data: [u8]) -> ImageUrl fails { proto.Error } {
+    let out = ImageUrl {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.width = .Some(r.int32(data, f)?),
+            3u32 if f.wire() is .Varint => out.height = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

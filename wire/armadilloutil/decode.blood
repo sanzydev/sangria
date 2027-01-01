@@ -1,0 +1,24 @@
+namespace sangria.wire.armadilloutil
+
+@derive(Eq, Show, Copy)
+pub enum SubProtocolError {
+    UnsupportedVersion,
+    DecodeFailed,
+}
+
+pub fn unwrap_subprotocol_payload(msg: sangria.wire.waCommon.SubProtocol, expected_version: i32) -> Vec<u8> fails { SubProtocolError } {
+    if (msg.version ?? 0i32) != expected_version {
+        fail SubProtocolError.UnsupportedVersion
+    }
+    match msg.payload {
+        .Some(b) => b.clone(),
+        .None => [],
+    }
+}
+
+pub fn wrap_subprotocol_payload(payload: Vec<u8>, version: i32) -> sangria.wire.waCommon.SubProtocol {
+    sangria.wire.waCommon.SubProtocol {
+        payload: .Some(payload.clone()),
+        version: .Some(version),
+    }
+}

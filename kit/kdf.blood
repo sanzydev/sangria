@@ -1,0 +1,5 @@
+namespace sangria.kit
+
+pub fn expand_key_sha256(key: [u8], salt: [u8], info: [u8], length: u8) -> Vec<u8> fails { sangria.crypto.CryptoError } {
+    sangria.crypto.hkdf_sha256(key, salt, info, length.to_u64())?
+}

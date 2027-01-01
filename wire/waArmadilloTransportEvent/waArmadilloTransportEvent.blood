@@ -1,0 +1,225 @@
+namespace sangria.wire.waArmadilloTransportEvent
+
+@derive(Eq, Show, Copy)
+pub enum TransportEvent_Event_IcdcAlert_Type {
+    NONE,
+    DETECTED,
+    CLEARED,
+}
+
+pub fn TransportEvent_Event_IcdcAlert_Type.to_i32(v: TransportEvent_Event_IcdcAlert_Type) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .DETECTED => 1i32,
+        .CLEARED => 2i32,
+    }
+}
+
+pub fn TransportEvent_Event_IcdcAlert_Type.from_i32(v: i32) -> Option<TransportEvent_Event_IcdcAlert_Type> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.DETECTED),
+        2i32 => .Some(.CLEARED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum TransportEvent_Event_DeviceChange_Type {
+    NONE,
+    ADDED,
+    REMOVED,
+    REPLACED,
+}
+
+pub fn TransportEvent_Event_DeviceChange_Type.to_i32(v: TransportEvent_Event_DeviceChange_Type) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .ADDED => 1i32,
+        .REMOVED => 2i32,
+        .REPLACED => 3i32,
+    }
+}
+
+pub fn TransportEvent_Event_DeviceChange_Type.from_i32(v: i32) -> Option<TransportEvent_Event_DeviceChange_Type> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.ADDED),
+        2i32 => .Some(.REMOVED),
+        3i32 => .Some(.REPLACED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum TransportEvent_Placeholder_Type {
+    DECRYPTION_FAILURE,
+    UNAVAILABLE_MESSAGE,
+}
+
+pub fn TransportEvent_Placeholder_Type.to_i32(v: TransportEvent_Placeholder_Type) -> i32 {
+    match v {
+        .DECRYPTION_FAILURE => 1i32,
+        .UNAVAILABLE_MESSAGE => 2i32,
+    }
+}
+
+pub fn TransportEvent_Placeholder_Type.from_i32(v: i32) -> Option<TransportEvent_Placeholder_Type> {
+    match v {
+        1i32 => .Some(.DECRYPTION_FAILURE),
+        2i32 => .Some(.UNAVAILABLE_MESSAGE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct TransportEvent {
+    pub placeholder: Option<TransportEvent_Placeholder> = .None
+    pub event: Option<TransportEvent_Event> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransportEvent.encode(m: TransportEvent) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.placeholder is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.event is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransportEvent.decode(data: [u8]) -> TransportEvent fails { proto.Error } {
+    let out = TransportEvent {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.placeholder = .Some(TransportEvent_Placeholder.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.event = .Some(TransportEvent_Event.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransportEvent_Event {
+    pub device_change: Option<TransportEvent_Event_DeviceChange> = .None
+    pub icdc_alert: Option<TransportEvent_Event_IcdcAlert> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransportEvent_Event.encode(m: TransportEvent_Event) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.device_change is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.icdc_alert is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransportEvent_Event.decode(data: [u8]) -> TransportEvent_Event fails { proto.Error } {
+    let out = TransportEvent_Event {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.device_change = .Some(TransportEvent_Event_DeviceChange.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.icdc_alert = .Some(TransportEvent_Event_IcdcAlert.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransportEvent_Event_IcdcAlert {
+    pub type_val: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransportEvent_Event_IcdcAlert.encode(m: TransportEvent_Event_IcdcAlert) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransportEvent_Event_IcdcAlert.decode(data: [u8]) -> TransportEvent_Event_IcdcAlert fails { proto.Error } {
+    let out = TransportEvent_Event_IcdcAlert {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransportEvent_Event_DeviceChange {
+    pub type_val: Option<i32> = .None
+    pub device_name: Option<str> = .None
+    pub device_platform: Option<str> = .None
+    pub device_model: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransportEvent_Event_DeviceChange.encode(m: TransportEvent_Event_DeviceChange) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.device_name is .Some(v) { w.present_string(2u32, v) }
+    if m.device_platform is .Some(v) { w.present_string(3u32, v) }
+    if m.device_model is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransportEvent_Event_DeviceChange.decode(data: [u8]) -> TransportEvent_Event_DeviceChange fails { proto.Error } {
+    let out = TransportEvent_Event_DeviceChange {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.device_name = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.device_platform = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.device_model = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransportEvent_Placeholder {
+    pub type_val: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransportEvent_Placeholder.encode(m: TransportEvent_Placeholder) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransportEvent_Placeholder.decode(data: [u8]) -> TransportEvent_Placeholder fails { proto.Error } {
+    let out = TransportEvent_Placeholder {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

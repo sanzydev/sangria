@@ -1,0 +1,335 @@
+namespace sangria.wire.waCommon
+
+@derive(Eq, Show, Copy)
+pub enum FutureProofBehavior {
+    PLACEHOLDER,
+    NO_PLACEHOLDER,
+    IGNORE,
+}
+
+pub fn FutureProofBehavior.to_i32(v: FutureProofBehavior) -> i32 {
+    match v {
+        .PLACEHOLDER => 0i32,
+        .NO_PLACEHOLDER => 1i32,
+        .IGNORE => 2i32,
+    }
+}
+
+pub fn FutureProofBehavior.from_i32(v: i32) -> Option<FutureProofBehavior> {
+    match v {
+        0i32 => .Some(.PLACEHOLDER),
+        1i32 => .Some(.NO_PLACEHOLDER),
+        2i32 => .Some(.IGNORE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Command_CommandType {
+    EVERYONE,
+    SILENT,
+    AI,
+    AI_IMAGINE,
+}
+
+pub fn Command_CommandType.to_i32(v: Command_CommandType) -> i32 {
+    match v {
+        .EVERYONE => 1i32,
+        .SILENT => 2i32,
+        .AI => 3i32,
+        .AI_IMAGINE => 4i32,
+    }
+}
+
+pub fn Command_CommandType.from_i32(v: i32) -> Option<Command_CommandType> {
+    match v {
+        1i32 => .Some(.EVERYONE),
+        2i32 => .Some(.SILENT),
+        3i32 => .Some(.AI),
+        4i32 => .Some(.AI_IMAGINE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Mention_MentionType {
+    PROFILE,
+}
+
+pub fn Mention_MentionType.to_i32(v: Mention_MentionType) -> i32 {
+    match v {
+        .PROFILE => 0i32,
+    }
+}
+
+pub fn Mention_MentionType.from_i32(v: i32) -> Option<Mention_MentionType> {
+    match v {
+        0i32 => .Some(.PROFILE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum LimitSharing_Trigger {
+    UNKNOWN,
+    CHAT_SETTING,
+    BIZ_SUPPORTS_FB_HOSTING,
+    UNKNOWN_GROUP,
+}
+
+pub fn LimitSharing_Trigger.to_i32(v: LimitSharing_Trigger) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .CHAT_SETTING => 1i32,
+        .BIZ_SUPPORTS_FB_HOSTING => 2i32,
+        .UNKNOWN_GROUP => 3i32,
+    }
+}
+
+pub fn LimitSharing_Trigger.from_i32(v: i32) -> Option<LimitSharing_Trigger> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.CHAT_SETTING),
+        2i32 => .Some(.BIZ_SUPPORTS_FB_HOSTING),
+        3i32 => .Some(.UNKNOWN_GROUP),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct MessageKey {
+    pub remote_jid: Option<str> = .None
+    pub from_me: Option<bool> = .None
+    pub id: Option<str> = .None
+    pub participant: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageKey.encode(m: MessageKey) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.remote_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.from_me is .Some(v) { w.present_bool(2u32, v) }
+    if m.id is .Some(v) { w.present_string(3u32, v) }
+    if m.participant is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageKey.decode(data: [u8]) -> MessageKey fails { proto.Error } {
+    let out = MessageKey {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.remote_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.from_me = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.participant = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Command {
+    pub command_type: Option<i32> = .None
+    pub offset: Option<u32> = .None
+    pub length: Option<u32> = .None
+    pub validation_token: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Command.encode(m: Command) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.command_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.offset is .Some(v) { w.present_uint32(2u32, v) }
+    if m.length is .Some(v) { w.present_uint32(3u32, v) }
+    if m.validation_token is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Command.decode(data: [u8]) -> Command fails { proto.Error } {
+    let out = Command {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.command_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .Varint => out.offset = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.length = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.validation_token = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Mention {
+    pub mention_type: Option<i32> = .None
+    pub mentioned_jid: Option<str> = .None
+    pub offset: Option<u32> = .None
+    pub length: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Mention.encode(m: Mention) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.mention_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.mentioned_jid is .Some(v) { w.present_string(2u32, v) }
+    if m.offset is .Some(v) { w.present_uint32(3u32, v) }
+    if m.length is .Some(v) { w.present_uint32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Mention.decode(data: [u8]) -> Mention fails { proto.Error } {
+    let out = Mention {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.mention_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mentioned_jid = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.offset = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.length = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MessageText {
+    pub text: Option<str> = .None
+    pub mentioned_jid: Vec<str> = []
+    pub commands: Vec<Command> = []
+    pub mentions: Vec<Mention> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MessageText.encode(m: MessageText) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    for v in m.mentioned_jid { w.present_string(2u32, v) }
+    for sub in m.commands {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    for sub in m.mentions {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MessageText.decode(data: [u8]) -> MessageText fails { proto.Error } {
+    let out = MessageText {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mentioned_jid.push(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.commands.push(Command.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.mentions.push(Mention.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SubProtocol {
+    pub payload: Option<Vec<u8>> = .None
+    pub version: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SubProtocol.encode(m: SubProtocol) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.version is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SubProtocol.decode(data: [u8]) -> SubProtocol fails { proto.Error } {
+    let out = SubProtocol {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.version = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct LimitSharing {
+    pub sharing_limited: Option<bool> = .None
+    pub trigger: Option<i32> = .None
+    pub limit_sharing_setting_timestamp: Option<i64> = .None
+    pub initiated_by_me: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn LimitSharing.encode(m: LimitSharing) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sharing_limited is .Some(v) { w.present_bool(1u32, v) }
+    if m.trigger is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.limit_sharing_setting_timestamp is .Some(v) { w.present_int64(3u32, v) }
+    if m.initiated_by_me is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn LimitSharing.decode(data: [u8]) -> LimitSharing fails { proto.Error } {
+    let out = LimitSharing {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.sharing_limited = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.trigger = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.limit_sharing_setting_timestamp = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .Varint => out.initiated_by_me = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ACP2Setting {
+    pub enabled: Option<bool> = .None
+    pub trigger: Option<i32> = .None
+    pub setting_timestamp: Option<i64> = .None
+    pub initiated_by_me: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ACP2Setting.encode(m: ACP2Setting) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.enabled is .Some(v) { w.present_bool(1u32, v) }
+    if m.trigger is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.setting_timestamp is .Some(v) { w.present_int64(3u32, v) }
+    if m.initiated_by_me is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ACP2Setting.decode(data: [u8]) -> ACP2Setting fails { proto.Error } {
+    let out = ACP2Setting {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.enabled = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.trigger = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.setting_timestamp = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .Varint => out.initiated_by_me = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

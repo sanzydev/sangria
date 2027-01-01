@@ -1,0 +1,106 @@
+namespace sangria.client
+
+@derive(Eq, Show, Copy)
+pub enum BusinessError {
+    MissingOrderNode,
+    MissingOrderId,
+}
+
+pub fn build_get_order_details_iq(req_id: str, order_id: str, token_base64: str) -> sangria.stanza.Node {
+    sangria.stanza.Node {
+        tag: "iq",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("fb:thrift_iq") },
+            sangria.stanza.Attr { key: "type", value: .Text("get") },
+            sangria.stanza.Attr { key: "smax_id", value: .Text("5") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "order",
+                attrs: [
+                    sangria.stanza.Attr { key: "op", value: .Text("get") },
+                    sangria.stanza.Attr { key: "id", value: .Text(order_id.clone()) },
+                ],
+                content: .Children([
+                    sangria.stanza.Node {
+                        tag: "image_dimensions",
+                        content: .Children([
+                            sangria.stanza.Node { tag: "width", content: .Bytes(std.bytes.of_str("100")) },
+                            sangria.stanza.Node { tag: "height", content: .Bytes(std.bytes.of_str("100")) },
+                        ]),
+                    },
+                    sangria.stanza.Node { tag: "token", content: .Bytes(std.bytes.of_str(token_base64)) },
+                ]),
+            },
+        ]),
+    }
+}
+
+priv fn child_text_utf8(parent: view sangria.stanza.Node, tag: str) -> str {
+    let .Some(child) = parent.child_by_tag(tag) else { return "" }
+    match child.content_bytes() {
+        .Some(raw) => try { std.text.from_utf8(raw)? } catch { _ => "" },
+        .None => "",
+    }
+}
+
+priv fn parse_i64_or_zero(s: str) -> i64 {
+    try { std.num.parse_i64(s)? } catch { _ => 0i64 }
+}
+
+pub fn parse_order_details_node(node: sangria.stanza.Node) -> sangria.model.OrderRecord fails { BusinessError } {
+    let order_node: sangria.stanza.Node = if node.tag == "order" {
+        node.clone()
+    } else {
+        match node.child_by_tag("order") {
+            .Some(c) => c.to_owned(),
+            .None => fail BusinessError.MissingOrderNode,
+        }
+    }
+    let ap = order_node.attr_parser()
+    let id = ap.string("id")
+    let created_at = ap.optional_uint64("creation_ts")
+    if id.len() == 0u64 {
+        fail BusinessError.MissingOrderId
+    }
+    let price = sangria.model.OrderPrice {}
+    if order_node.child_by_tag("price") is .Some(pn) {
+        price = sangria.model.OrderPrice {
+            subtotal: parse_i64_or_zero(child_text_utf8(pn, "subtotal")),
+            total: parse_i64_or_zero(child_text_utf8(pn, "total")),
+            currency: child_text_utf8(pn, "currency"),
+            status: child_text_utf8(pn, "price_status"),
+        }
+    }
+    let catalog_id = if order_node.child_by_tag("catalog") is .Some(cn) {
+        child_text_utf8(cn, "id")
+    } else {
+        ""
+    }
+    let items: Vec<sangria.model.OrderLineItem> = []
+    for prod in order_node.children_by_tag("product") {
+        let image_id = ""
+        let image_url = ""
+        if prod.child_by_tag("image") is .Some(im) {
+            image_id = child_text_utf8(im, "id")
+            image_url = child_text_utf8(im, "url")
+        }
+        let variant_props = ""
+        if prod.child_by_tag("variant_info") is .Some(vi) {
+            variant_props = child_text_utf8(vi, "properties")
+        }
+        items.push(sangria.model.OrderLineItem {
+            id: child_text_utf8(prod, "id"),
+            image_id,
+            image_url,
+            price: parse_i64_or_zero(child_text_utf8(prod, "price")),
+            currency: child_text_utf8(prod, "currency"),
+            name: child_text_utf8(prod, "name"),
+            quantity: parse_i64_or_zero(child_text_utf8(prod, "quantity")),
+            variant: sangria.model.OrderVariant { properties: variant_props },
+        })
+    }
+    sangria.model.OrderRecord { id, created_at, catalog_id, price, items }
+}

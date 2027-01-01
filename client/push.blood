@@ -1,0 +1,91 @@
+namespace sangria.client
+
+@derive(Eq, Show)
+pub enum PushConfig {
+    Fcm { token: str },
+    Apns { token: str, voip_token: str, msg_id_enc_key: [u8; 32] },
+    Web { endpoint: str, auth: Vec<u8>, p256dh: Vec<u8> },
+}
+
+priv fn strip_b64_padding(s: str) -> str {
+    let n = s.len()
+    while n > 0u64 && s.byte(n - 1u64) == 61u8 {
+        n = n - 1u64
+    }
+    if n == s.len() { return s.clone() }
+    let raw = std.bytes.of_str(s)
+    try {
+        std.text.from_utf8(raw.view_of()[0u64..n].to_vec())?
+    } catch {
+        _ => s.clone(),
+    }
+}
+
+pub fn PushConfig.to_attrs(cfg: PushConfig) -> Vec<sangria.stanza.Attr> {
+    match cfg {
+        .Fcm { token } => [
+            sangria.stanza.Attr { key: "id", value: .Text(token.clone()) },
+            sangria.stanza.Attr { key: "num_acc", value: .Int(1i64) },
+            sangria.stanza.Attr { key: "platform", value: .Text("gcm") },
+        ],
+        .Apns { token, voip_token, msg_id_enc_key } => {
+            let pkey = strip_b64_padding(std.enc.base64_str(msg_id_enc_key[0u64..32u64], std.enc.Base64.Url))
+            let attrs: Vec<sangria.stanza.Attr> = [
+                sangria.stanza.Attr { key: "id", value: .Text(token.clone()) },
+                sangria.stanza.Attr { key: "platform", value: .Text("apple") },
+                sangria.stanza.Attr { key: "version", value: .Int(2i64) },
+                sangria.stanza.Attr { key: "reg_push", value: .Int(1i64) },
+                sangria.stanza.Attr { key: "preview", value: .Int(1i64) },
+                sangria.stanza.Attr { key: "pkey", value: .Text(pkey) },
+                sangria.stanza.Attr { key: "background_location", value: .Int(1i64) },
+                sangria.stanza.Attr { key: "call", value: .Text("Opening.m4r") },
+                sangria.stanza.Attr { key: "default", value: .Text("note.m4r") },
+                sangria.stanza.Attr { key: "groups", value: .Text("note.m4r") },
+                sangria.stanza.Attr { key: "lg", value: .Text("en") },
+                sangria.stanza.Attr { key: "lc", value: .Text("US") },
+                sangria.stanza.Attr { key: "nse_call", value: .Int(0i64) },
+                sangria.stanza.Attr { key: "nse_ver", value: .Int(2i64) },
+                sangria.stanza.Attr { key: "nse_read", value: .Int(0i64) },
+                sangria.stanza.Attr { key: "voip_payload_type", value: .Int(2i64) },
+            ]
+            if voip_token.len() > 0u64 {
+                attrs.push(sangria.stanza.Attr { key: "voip", value: .Text(voip_token.clone()) })
+            }
+            attrs
+        },
+        .Web { endpoint, auth, p256dh } => [
+            sangria.stanza.Attr { key: "platform", value: .Text("web") },
+            sangria.stanza.Attr { key: "endpoint", value: .Text(endpoint.clone()) },
+            sangria.stanza.Attr { key: "auth", value: .Text(std.enc.base64_str(auth.view_of(), std.enc.Base64.Standard)) },
+            sangria.stanza.Attr { key: "p256dh", value: .Text(std.enc.base64_str(p256dh.view_of(), std.enc.Base64.Standard)) },
+        ],
+    }
+}
+
+pub fn build_get_push_config_iq(req_id: str) -> sangria.stanza.Node {
+    sangria.stanza.Node {
+        tag: "iq",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("urn:xmpp:whatsapp:push") },
+            sangria.stanza.Attr { key: "type", value: .Text("get") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([sangria.stanza.Node.new("settings")]),
+    }
+}
+
+pub fn build_register_push_config_iq(req_id: str, cfg: PushConfig) -> sangria.stanza.Node {
+    sangria.stanza.Node {
+        tag: "iq",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("urn:xmpp:whatsapp:push") },
+            sangria.stanza.Attr { key: "type", value: .Text("set") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.stanza.Node { tag: "config", attrs: cfg.to_attrs() },
+        ]),
+    }
+}

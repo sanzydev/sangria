@@ -35,7 +35,7 @@ impl verify.Model<ConnModelState, ConnModelAction> for ConnModel {
     }
 
     fn step(m: ConnModel, s: ConnModelState, a: ConnModelAction) -> Option<ConnModelState> {
-        let cur: sangria.transport.ws.ConnState = match s.phase {
+        let cur: sangria.link.ConnState = match s.phase {
             0u8 => .Disconnected,
             1u8 => .Connecting,
             2u8 => .Handshaking,
@@ -43,7 +43,7 @@ impl verify.Model<ConnModelState, ConnModelAction> for ConnModel {
             4u8 => .Reconnecting,
             _ => .LoggedOut,
         }
-        let ev: sangria.transport.ws.ConnEvent = match a {
+        let ev: sangria.link.ConnEvent = match a {
             .DialStart => .DialStart,
             .SocketOpened => .SocketOpened,
             .HandshakeOk => .HandshakeOk,
@@ -52,7 +52,7 @@ impl verify.Model<ConnModelState, ConnModelAction> for ConnModel {
             .Logout => .Logout,
             .RetryTimer => .RetryTimer,
         }
-        let .Some(next) = sangria.transport.ws.transition_conn_state(cur, ev) else { return .None }
+        let .Some(next) = sangria.link.transition_conn_state(cur, ev) else { return .None }
         let next_phase: u8 = match next {
             .Disconnected => 0u8,
             .Connecting => 1u8,
@@ -143,8 +143,8 @@ test "verify iq correlator runtime and prekey single consumption" {
     assert corr.pending_count() == 0u64
     assert corr.cancel_all() == 0u64
 
-    let st = sangria.store.MemoryStore.new()
-    st.put_pre_key(sangria.store.PreKeyRecord { key_id: 7u32, priv_key: [1u8; 32], pub_key: [2u8; 32] })
+    let st = sangria.vault.MemoryStore.new()
+    st.put_pre_key(sangria.vault.PreKeyRecord { key_id: 7u32, priv_key: [1u8; 32], pub_key: [2u8; 32] })
     assert st.take_pre_key(7u32) is .Some(_)
     assert st.take_pre_key(7u32) is .None
 }

@@ -1,0 +1,226 @@
+namespace sangria.model
+
+@derive(Eq, Show)
+pub struct VerifiedNameInfo {
+    pub verified_level: str = ""
+    pub version: i32 = 0i32
+    pub host_storage: i32 = 0i32
+    pub actual_actors: i32 = 0i32
+    pub privacy_mode_ts: u64 = 0u64
+    pub business_name: str = ""
+}
+
+@derive(Eq, Show)
+pub struct UserProfile {
+    pub verified_name: Option<VerifiedNameInfo> = .None
+    pub status: str = ""
+    pub picture_id: str = ""
+    pub devices: Vec<Jid> = []
+    pub lid: Jid = Jid.empty()
+}
+
+@derive(Eq, Show)
+pub struct BotCommand {
+    pub name: str
+    pub description: str = ""
+}
+
+@derive(Eq, Show)
+pub struct BotProfile {
+    pub jid: Jid
+    pub name: str = ""
+    pub attributes: str = ""
+    pub description: str = ""
+    pub category: str = ""
+    pub is_default: bool = false
+    pub prompts: Vec<str> = []
+    pub persona_id: str = ""
+    pub commands: Vec<BotCommand> = []
+    pub commands_description: str = ""
+}
+
+@derive(Eq, Show)
+pub struct AvatarInfo {
+    pub url: str = ""
+    pub id: str = ""
+    pub kind: str = ""
+    pub direct_path: str = ""
+    pub hash: Vec<u8> = []
+}
+
+@derive(Eq, Show)
+pub struct ContactEntry {
+    pub found: bool = false
+    pub first_name: str = ""
+    pub full_name: str = ""
+    pub push_name: str = ""
+    pub business_name: str = ""
+    pub redacted_phone: str = ""
+}
+
+@derive(Eq, Show)
+pub struct ChatSettingsEntry {
+    pub found: bool = false
+    pub muted_until: i64 = 0i64
+    pub pinned: bool = false
+    pub archived: bool = false
+}
+
+@derive(Eq, Show)
+pub struct PhoneCheckResult {
+    pub query: str = ""
+    pub jid: Jid = Jid.empty()
+    pub is_registered: bool = false
+    pub phone_number: Jid = Jid.empty()
+    pub verified_name: Option<VerifiedNameInfo> = .None
+}
+
+@derive(Eq, Show)
+pub struct BusinessLinkTarget {
+    pub jid: Jid
+    pub push_name: str = ""
+    pub verified_name: str = ""
+    pub is_signed: bool = false
+    pub verified_level: str = ""
+    pub message: str = ""
+}
+
+@derive(Eq, Show)
+pub struct ContactQrTarget {
+    pub jid: Jid
+    pub kind: str = ""
+    pub push_name: str = ""
+}
+
+@derive(Eq, Show, Copy)
+pub enum PrivacyValue {
+    Undefined,
+    All,
+    Contacts,
+    ContactAllowlist,
+    ContactBlacklist,
+    MatchLastSeen,
+    Known,
+    None,
+    OnStandard,
+    Off,
+}
+
+pub fn PrivacyValue.wire_name(v: PrivacyValue) -> str {
+    match v {
+        .Undefined => "",
+        .All => "all",
+        .Contacts => "contacts",
+        .ContactAllowlist => "contact_allowlist",
+        .ContactBlacklist => "contact_blacklist",
+        .MatchLastSeen => "match_last_seen",
+        .Known => "known",
+        .None => "none",
+        .OnStandard => "on_standard",
+        .Off => "off",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum PrivacyKey {
+    GroupAdd,
+    LastSeen,
+    Status,
+    Profile,
+    ReadReceipts,
+    Online,
+    CallAdd,
+    Messages,
+    Defense,
+    Stickers,
+}
+
+pub fn PrivacyKey.wire_name(k: PrivacyKey) -> str {
+    match k {
+        .GroupAdd => "groupadd",
+        .LastSeen => "last",
+        .Status => "status",
+        .Profile => "profile",
+        .ReadReceipts => "readreceipts",
+        .Online => "online",
+        .CallAdd => "calladd",
+        .Messages => "messages",
+        .Defense => "defense",
+        .Stickers => "stickers",
+    }
+}
+
+@derive(Eq, Show)
+pub struct PrivacyPolicy {
+    pub group_add: PrivacyValue = .Undefined
+    pub last_seen: PrivacyValue = .Undefined
+    pub status: PrivacyValue = .Undefined
+    pub profile: PrivacyValue = .Undefined
+    pub read_receipts: PrivacyValue = .Undefined
+    pub call_add: PrivacyValue = .Undefined
+    pub online: PrivacyValue = .Undefined
+    pub messages: PrivacyValue = .Undefined
+    pub defense: PrivacyValue = .Undefined
+    pub stickers: PrivacyValue = .Undefined
+}
+
+@derive(Eq, Show, Copy)
+pub enum StatusAudience {
+    Contacts,
+    Blacklist,
+    Whitelist,
+}
+
+@derive(Eq, Show)
+pub struct StatusPrivacyList {
+    pub audience: StatusAudience = .Contacts
+    pub list: Vec<Jid> = []
+    pub is_default: bool = false
+}
+
+@derive(Eq, Show)
+pub struct BlockEntry {
+    pub lid: Jid
+    pub pn: Jid = Jid.empty()
+    pub active: bool = true
+}
+
+@derive(Eq, Show)
+pub struct BlockDirectory {
+    pub addressing_mode: AddressMode = .Lid
+    pub dhash: str = ""
+    pub items: Vec<BlockEntry> = []
+}
+
+pub fn BlockDirectory.is_blocked(b: BlockDirectory, jid: Jid) -> bool {
+    for item in b.items {
+        if item.lid == jid || item.pn == jid {
+            return true
+        }
+    }
+    false
+}
+
+@derive(Eq, Show)
+pub struct BusinessHoursRule {
+    pub day_of_week: str = ""
+    pub mode: str = ""
+    pub open_time: str = ""
+    pub close_time: str = ""
+}
+
+@derive(Eq, Show)
+pub struct BusinessCategory {
+    pub id: str = ""
+    pub name: str = ""
+}
+
+@derive(Eq, Show)
+pub struct BusinessProfileInfo {
+    pub jid: Jid
+    pub address: str = ""
+    pub email: str = ""
+    pub categories: Vec<BusinessCategory> = []
+    pub timezone: str = ""
+    pub hours: Vec<BusinessHoursRule> = []
+}

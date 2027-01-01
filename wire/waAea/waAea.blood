@@ -1,0 +1,50 @@
+namespace sangria.wire.waAea
+
+@derive(Eq, Show, Copy)
+pub enum NonE2EEAttestation_AccountType {
+    E2EE,
+    HYBRID_E2EE,
+    NON_E2EE,
+}
+
+pub fn NonE2EEAttestation_AccountType.to_i32(v: NonE2EEAttestation_AccountType) -> i32 {
+    match v {
+        .E2EE => 0i32,
+        .HYBRID_E2EE => 1i32,
+        .NON_E2EE => 2i32,
+    }
+}
+
+pub fn NonE2EEAttestation_AccountType.from_i32(v: i32) -> Option<NonE2EEAttestation_AccountType> {
+    match v {
+        0i32 => .Some(.E2EE),
+        1i32 => .Some(.HYBRID_E2EE),
+        2i32 => .Some(.NON_E2EE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct NonE2EEAttestation {
+    pub account_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NonE2EEAttestation.encode(m: NonE2EEAttestation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.account_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NonE2EEAttestation.decode(data: [u8]) -> NonE2EEAttestation fails { proto.Error } {
+    let out = NonE2EEAttestation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

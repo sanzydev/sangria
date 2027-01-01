@@ -1,0 +1,81 @@
+namespace sangria.vault
+
+@derive(Eq, Show)
+pub struct CachedSessionEntry {
+    pub address: str
+    pub state: Vec<u8>
+    pub found: bool = false
+    pub dirty: bool = false
+}
+
+@derive(Eq, Show)
+pub struct SessionCache {
+    pub entries: Vec<CachedSessionEntry> = []
+}
+
+pub fn SessionCache.new() -> SessionCache {
+    SessionCache {}
+}
+
+pub fn SessionCache.prefetch(mut c: SessionCache, store: MemoryStore, addresses: [str]) -> Vec<str> {
+    let existing: Vec<str> = []
+    for addr in addresses {
+        let already = false
+        for e in c.entries {
+            if e.address == addr {
+                already = true
+                if e.found { existing.push(addr.clone()) }
+            }
+        }
+        if !already {
+            match store.get_session(addr) {
+                .Some(raw) => {
+                    c.entries.push(CachedSessionEntry { address: addr.clone(), state: raw, found: true, dirty: false })
+                    existing.push(addr.clone())
+                },
+                .None => {
+                    c.entries.push(CachedSessionEntry { address: addr.clone(), state: [], found: false, dirty: false })
+                },
+            }
+        }
+    }
+    existing
+}
+
+pub fn SessionCache.get(c: SessionCache, address: str) -> Option<Vec<u8>> {
+    for e in c.entries {
+        if e.address == address && e.found {
+            return .Some(e.state.clone())
+        }
+    }
+    .None
+}
+
+pub fn SessionCache.put(mut c: SessionCache, address: str, state: Vec<u8>) {
+    for e in mut c.entries {
+        if e.address == address {
+            e.state = state.clone()
+            e.found = true
+            e.dirty = true
+            return
+        }
+    }
+    c.entries.push(CachedSessionEntry { address: address.clone(), state: state.clone(), found: true, dirty: true })
+}
+
+pub fn SessionCache.flush(mut c: SessionCache, mut store: MemoryStore) -> u64 {
+    let flushed: u64 = 0u64
+    for e in mut c.entries {
+        if e.dirty {
+            store.put_session(e.address, e.state.clone())
+            e.dirty = false
+            flushed = flushed + 1u64
+        }
+    }
+    c.entries = []
+    flushed
+}
+
+pub fn SessionCache.clear(mut c: SessionCache) {
+    c.entries = []
+}

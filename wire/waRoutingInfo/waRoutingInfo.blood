@@ -1,0 +1,41 @@
+namespace sangria.wire.waRoutingInfo
+
+@derive(Eq, Show)
+pub struct RoutingInfo {
+    pub region_id: Vec<i32> = []
+    pub cluster_id: Vec<i32> = []
+    pub task_id: Option<i32> = .None
+    pub debug: Option<bool> = .None
+    pub tcp_bbr: Option<bool> = .None
+    pub tcp_keepalive: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn RoutingInfo.encode(m: RoutingInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.region_id { w.present_int32(1u32, v) }
+    for v in m.cluster_id { w.present_int32(2u32, v) }
+    if m.task_id is .Some(v) { w.present_int32(3u32, v) }
+    if m.debug is .Some(v) { w.present_bool(4u32, v) }
+    if m.tcp_bbr is .Some(v) { w.present_bool(5u32, v) }
+    if m.tcp_keepalive is .Some(v) { w.present_bool(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn RoutingInfo.decode(data: [u8]) -> RoutingInfo fails { proto.Error } {
+    let out = RoutingInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 => r.read_repeated_int32(data, f, mut out.region_id)?,
+            2u32 => r.read_repeated_int32(data, f, mut out.cluster_id)?,
+            3u32 if f.wire() is .Varint => out.task_id = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .Varint => out.debug = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.tcp_bbr = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .Varint => out.tcp_keepalive = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

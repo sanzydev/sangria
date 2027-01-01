@@ -1,0 +1,440 @@
+namespace sangria.sync
+
+@derive(Eq, Show)
+pub struct PatchList {
+    pub name: str
+    pub has_more_patches: bool = false
+    pub patches: Vec<SyncdPatch> = []
+    pub snapshot_ref: Option<ExternalBlobReference> = .None
+    pub snapshot: Option<SyncdSnapshot> = .None
+}
+
+pub fn parse_patch_list_node(node: sangria.stanza.Node) -> PatchList fails { SyncError } {
+    let ap = node.attr_parser()
+    let name = ap.string("name")
+    let has_more = ap.optional_bool("has_more_patches")
+    if !ap.is_ok() {
+        fail SyncError.InvalidBlob
+    }
+    let snapshot_ref: Option<ExternalBlobReference> = .None
+    if node.child_by_tag("snapshot") is .Some(snap_node) {
+        if snap_node.content_bytes() is .Some(raw) {
+            let ref_obj = try {
+                ExternalBlobReference.decode(raw.view_of())?
+            } catch {
+                _ => fail SyncError.InvalidBlob,
+            }
+            snapshot_ref = .Some(ref_obj)
+        }
+    }
+    let patches: Vec<SyncdPatch> = []
+    if node.child_by_tag("patches") is .Some(patches_node) {
+        for pnode in patches_node.children_by_tag("patch") {
+            if pnode.content_bytes() is .Some(raw) {
+                let p = try {
+                    SyncdPatch.decode(raw.view_of())?
+                } catch {
+                    _ => fail SyncError.InvalidBlob,
+                }
+                patches.push(p)
+            }
+        }
+    }
+    PatchList { name, has_more_patches: has_more, patches, snapshot_ref, snapshot: .None }
+}
+
+@derive(Eq, Show)
+pub struct DecodedMutation {
+    pub key_id: Vec<u8>
+    pub operation: i32
+    pub action_value_bytes: Vec<u8>
+    pub version: i32
+    pub index_bytes: Vec<u8>
+    pub index_mac: Vec<u8>
+    pub value_mac: Vec<u8>
+    pub patch_version: u64
+}
+
+@derive(Eq, Show)
+pub struct PatchOutput {
+    pub removed_macs: Vec<Vec<u8>> = []
+    pub added_macs: Vec<sangria.vault.AppStateMutationMac> = []
+    pub mutations: Vec<DecodedMutation> = []
+}
+
+pub fn PatchOutput.remove_mac(mut out: PatchOutput, index_mac: Vec<u8>) {
+    out.removed_macs.push(index_mac.clone())
+    let kept: Vec<sangria.vault.AppStateMutationMac> = []
+    for m in out.added_macs {
+        if !app_const_eq(m.index_mac.view_of(), index_mac.view_of()) {
+            kept.push(m.clone())
+        }
+    }
+    out.added_macs = kept
+}
+
+pub fn PatchOutput.add_mac(mut out: PatchOutput, name: str, version: u64, index_mac: Vec<u8>, value_mac: Vec<u8>) {
+    out.added_macs.push(sangria.vault.AppStateMutationMac {
+        name: name.clone(),
+        version,
+        index_mac: index_mac.clone(),
+        value_mac: value_mac.clone(),
+    })
+}
+
+@derive(Eq, Show)
+pub struct CachedAppStateKey {
+    pub key_id: Vec<u8>
+    pub keys: ExpandedAppStateKeys
+}
+
+@derive(Eq, Show)
+pub struct AppStateProcessor {
+    pub key_cache: Vec<CachedAppStateKey> = []
+}
+
+pub fn AppStateProcessor.new() -> AppStateProcessor {
+    AppStateProcessor {}
+}
+
+pub fn AppStateProcessor.get_key(
+    mut p: AppStateProcessor,
+    store: sangria.vault.MemoryStore,
+    key_id: [u8],
+) -> ExpandedAppStateKeys fails { SyncError } {
+    for entry in p.key_cache {
+        if app_const_eq(entry.key_id.view_of(), key_id) {
+            return entry.keys.clone()
+        }
+    }
+    let rec = match store.get_app_state_key(key_id) {
+        .Some(r) => r,
+        .None => fail SyncError.KeyNotFound,
+    }
+    let expanded = try {
+        expand_app_state_keys(rec.key_data.view_of())?
+    } catch {
+        _ => fail SyncError.CryptoFailed,
+    }
+    p.key_cache.push(CachedAppStateKey { key_id: key_id.to_vec(), keys: expanded.clone() })
+    expanded
+}
+
+pub fn AppStateProcessor.collect_missing_key_ids(
+    p: AppStateProcessor,
+    store: sangria.vault.MemoryStore,
+    list: PatchList,
+) -> Vec<Vec<u8>> {
+    let seen: Vec<Vec<u8>> = []
+    let missing: Vec<Vec<u8>> = []
+    if list.snapshot is .Some(snap) {
+        if snap.key_id is .Some(kid) {
+            record_missing_key(store, kid.view_of(), mut seen, mut missing)
+        }
+        for rec in snap.records {
+            if rec.key_id is .Some(kid) {
+                record_missing_key(store, kid.view_of(), mut seen, mut missing)
+            }
+        }
+    }
+    for patch in list.patches {
+        if patch.key_id is .Some(kid) {
+            record_missing_key(store, kid.view_of(), mut seen, mut missing)
+        }
+    }
+    missing
+}
+
+priv fn record_missing_key(
+    store: sangria.vault.MemoryStore,
+    key_id: [u8],
+    mut seen: Vec<Vec<u8>>,
+    mut missing: Vec<Vec<u8>>,
+) {
+    if key_id.len == 0u64 { return }
+    for s in seen {
+        if app_const_eq(s.view_of(), key_id) { return }
+    }
+    seen.push(key_id.to_vec())
+    if store.get_app_state_key(key_id) is .None {
+        missing.push(key_id.to_vec())
+    }
+}
+
+priv fn extract_value_macs(mutations: [SyncdMutation]) -> Vec<[u8; 32]> {
+    let out: Vec<[u8; 32]> = []
+    for m in mutations {
+        if m.record is .Some(rec) {
+            if rec.value_blob is .Some(vb) {
+                if vb.len() >= 32u64 {
+                    out.push(app_copy_32(vb.view_of(), vb.len() - 32u64))
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn AppStateProcessor.encode_patch(
+    mut p: AppStateProcessor,
+    store: sangria.vault.MemoryStore,
+    key_id: [u8],
+    state: HashState,
+    collection: str,
+    mutations_in: [ActionMutation],
+    ivs: [[u8; 16]],
+) -> (Vec<u8>, HashState) fails { SyncError } {
+    if mutations_in.len != ivs.len {
+        fail SyncError.InvalidBlob
+    }
+    let keys = p.get_key(store, key_id)?
+    let wire_mutations: Vec<SyncdMutation> = []
+    let removed_macs: Vec<Vec<u8>> = []
+    for i in 0u64..mutations_in.len {
+        let action_data = mutations_in[i].to_sync_action_data()
+        let plain = action_data.encode()
+        let (blob, _) = try {
+            encrypt_sync_mutation(0u8, ivs[i], plain.view_of(), key_id, keys.clone())?
+        } catch {
+            _ => fail SyncError.CryptoFailed,
+        }
+        let idx_bytes = action_data.index ?? []
+        let idx_mac = compute_index_mac(idx_bytes.view_of(), keys.index_key)
+        if store.get_app_state_mutation_mac(collection, idx_mac[0u64..32u64]) is .Some(prev) {
+            removed_macs.push(prev)
+        }
+        wire_mutations.push(SyncdMutation {
+            operation: .Some(0i32),
+            record: .Some(SyncdRecord {
+                index_blob: .Some(idx_mac[0u64..32u64].to_vec()),
+                value_blob: .Some(blob),
+                key_id: .Some(key_id.to_vec()),
+            }),
+        })
+    }
+    let next_hash = try {
+        update_lthash_for_mutations(state.hash, wire_mutations.view_of(), removed_macs)?
+    } catch {
+        _ => fail SyncError.CryptoFailed,
+    }
+    let next_state = HashState { version: state.version + 1u64, hash: next_hash }
+    let snap_mac = compute_snapshot_mac(next_state.hash, next_state.version, collection, keys.snapshot_mac_key)
+    let val_macs = extract_value_macs(wire_mutations.view_of())
+    let patch_mac = compute_patch_mac(snap_mac, val_macs.view_of(), next_state.version, collection, keys.patch_mac_key)
+    let patch = SyncdPatch {
+        version: .Some(next_state.version),
+        mutations: wire_mutations,
+        snapshot_mac: .Some(snap_mac[0u64..32u64].to_vec()),
+        patch_mac: .Some(patch_mac[0u64..32u64].to_vec()),
+        key_id: .Some(key_id.to_vec()),
+    }
+    (patch.encode(), next_state)
+}
+
+pub fn AppStateProcessor.decode_mutation(
+    mut p: AppStateProcessor,
+    store: sangria.vault.MemoryStore,
+    m: SyncdMutation,
+    patch_version: u64,
+    validate_macs: bool,
+) -> DecodedMutation fails { SyncError } {
+    let .Some(rec) = m.record else { fail SyncError.InvalidBlob }
+    let .Some(key_id) = rec.key_id else { fail SyncError.InvalidBlob }
+    let .Some(blob) = rec.value_blob else { fail SyncError.InvalidBlob }
+    let idx_mac: Vec<u8> = match rec.index_blob {
+        .Some(b) => b.clone(),
+        .None => [],
+    }
+    let op = m.operation ?? 0i32
+    let keys = p.get_key(store, key_id.view_of())?
+    let empty_idx: [u8; 0] = []
+    let check_idx = if validate_macs { idx_mac.view_of() } else { empty_idx[0u64..0u64] }
+    let (plain, value_mac) = try {
+        decrypt_sync_mutation(op.to_u8(), blob.view_of(), key_id.view_of(), check_idx, keys)?
+    } catch {
+        AppStateError.ContentMacMismatch => fail SyncError.MismatchingContentMac,
+        AppStateError.IndexMacMismatch => fail SyncError.MismatchingIndexMac,
+        AppStateError.InvalidBlob => fail SyncError.InvalidBlob,
+        _ => fail SyncError.CryptoFailed,
+    }
+    let action = try {
+        SyncActionData.decode(plain.view_of())?
+    } catch {
+        _ => fail SyncError.InvalidBlob,
+    }
+    DecodedMutation {
+        key_id: key_id.clone(),
+        operation: op,
+        action_value_bytes: action.value_bytes ?? [],
+        version: action.version ?? 0i32,
+        index_bytes: action.index ?? [],
+        index_mac: idx_mac,
+        value_mac: value_mac[0u64..32u64].to_vec(),
+        patch_version,
+    }
+}
+
+pub fn AppStateProcessor.decode_patches(
+    mut p: AppStateProcessor,
+    mut store: sangria.vault.MemoryStore,
+    list: PatchList,
+    initial_state: HashState,
+    validate_macs: bool,
+) -> (Vec<DecodedMutation>, HashState) fails { SyncError } {
+    let cur = initial_state
+    let all_decoded: Vec<DecodedMutation> = []
+
+    if list.snapshot is .Some(snap) {
+        cur.version = snap.version ?? 0u64
+        let snap_muts: Vec<SyncdMutation> = []
+        for rec in snap.records {
+            snap_muts.push(SyncdMutation { operation: .Some(0i32), record: .Some(rec.clone()) })
+        }
+        let next_hash = try {
+            update_lthash_for_mutations(cur.hash, snap_muts.view_of(), [])?
+        } catch {
+            _ => fail SyncError.CryptoFailed,
+        }
+        cur.hash = next_hash
+        if validate_macs {
+            let kid = snap.key_id ?? []
+            let keys = p.get_key(store, kid.view_of())?
+            let expected = compute_snapshot_mac(cur.hash, cur.version, list.name, keys.snapshot_mac_key)
+            let got = snap.mac ?? []
+            if !app_const_eq(expected[0u64..32u64], got.view_of()) {
+                fail SyncError.MismatchingLtHash
+            }
+        }
+        let out = PatchOutput {}
+        for sm in snap_muts {
+            let dm = p.decode_mutation(store, sm, cur.version, validate_macs)?
+            out.add_mac(list.name, cur.version, dm.index_mac.clone(), dm.value_mac.clone())
+            out.mutations.push(dm)
+        }
+        store.put_app_state_version(sangria.vault.AppStateVersionRecord {
+            name: list.name.clone(),
+            version: cur.version,
+            hash: cur.hash[0u64..128u64].to_vec(),
+        })
+        for rm in out.removed_macs {
+            store.delete_app_state_mutation_mac(list.name, rm.view_of())
+        }
+        for am in out.added_macs {
+            store.put_app_state_mutation_mac(am)
+        }
+        for dm in out.mutations { all_decoded.push(dm.clone()) }
+    }
+
+    for patch in list.patches {
+        let ver = patch.version ?? 0u64
+        let removed_macs: Vec<Vec<u8>> = []
+        for i in 0u64..patch.mutations.len() {
+            let m = patch.mutations[i]
+            let idx = if m.record is .Some(rec) { rec.index_blob ?? [] } else { [] }
+            let found_prev = false
+            let j = i
+            while j > 0u64 {
+                j = j - 1u64
+                let prev_m = patch.mutations[j]
+                let prev_idx = if prev_m.record is .Some(pr) { pr.index_blob ?? [] } else { [] }
+                if app_const_eq(prev_idx.view_of(), idx.view_of()) {
+                    found_prev = true
+                    if (prev_m.operation ?? 0i32) == 0i32 {
+                        if prev_m.record is .Some(pr) {
+                            if pr.value_blob is .Some(vb) {
+                                if vb.len() >= 32u64 {
+                                    removed_macs.push(vb.view_of()[(vb.len() - 32u64)..vb.len()].to_vec())
+                                }
+                            }
+                        }
+                    }
+                    j = 0u64
+                }
+            }
+            if !found_prev {
+                if store.get_app_state_mutation_mac(list.name, idx.view_of()) is .Some(db_mac) {
+                    removed_macs.push(db_mac)
+                }
+            }
+        }
+        let next_hash = try {
+            update_lthash_for_mutations(cur.hash, patch.mutations.view_of(), removed_macs)?
+        } catch {
+            _ => fail SyncError.CryptoFailed,
+        }
+        let next_state = HashState { version: ver, hash: next_hash }
+        if validate_macs {
+            let kid = patch.key_id ?? []
+            let keys = p.get_key(store, kid.view_of())?
+            let expected_snap = compute_snapshot_mac(next_state.hash, next_state.version, list.name, keys.snapshot_mac_key)
+            let got_snap = patch.snapshot_mac ?? []
+            let lt_mismatch = !app_const_eq(expected_snap[0u64..32u64], got_snap.view_of())
+            if lt_mismatch && (ver != cur.version + 1u64 || (cur.is_empty_hash() && ver != 1u64)) {
+                fail SyncError.MismatchingLtHash
+            }
+            let val_macs = extract_value_macs(patch.mutations.view_of())
+            let snap_mac_arr = if got_snap.len() == 32u64 { app_copy_32(got_snap.view_of(), 0u64) } else { [0u8; 32] }
+            let expected_patch = compute_patch_mac(snap_mac_arr, val_macs.view_of(), ver, list.name, keys.patch_mac_key)
+            let got_patch = patch.patch_mac ?? []
+            if !app_const_eq(expected_patch[0u64..32u64], got_patch.view_of()) {
+                fail SyncError.MismatchingPatchMac
+            }
+        }
+        let out = PatchOutput {}
+        for pm in patch.mutations {
+            let dm = p.decode_mutation(store, pm, ver, validate_macs)?
+            if dm.operation == 1i32 {
+                out.remove_mac(dm.index_mac.clone())
+            } else {
+                out.add_mac(list.name, ver, dm.index_mac.clone(), dm.value_mac.clone())
+            }
+            out.mutations.push(dm)
+        }
+        store.put_app_state_version(sangria.vault.AppStateVersionRecord {
+            name: list.name.clone(),
+            version: next_state.version,
+            hash: next_state.hash[0u64..128u64].to_vec(),
+        })
+        for rm in out.removed_macs {
+            store.delete_app_state_mutation_mac(list.name, rm.view_of())
+        }
+        for am in out.added_macs {
+            store.put_app_state_mutation_mac(am)
+        }
+        for dm in out.mutations { all_decoded.push(dm.clone()) }
+        cur = next_state
+    }
+    (all_decoded, cur)
+}
+
+pub fn build_label_message_mutation(target: sangria.model.Jid, label_id: str, message_id: str, labeled: bool) -> ActionMutation {
+    ActionMutation {
+        collection: PATCH_REGULAR.clone(),
+        index: [INDEX_LABEL_MESSAGE.clone(), label_id.clone(), target.to_string(), message_id.clone(), "0", "0"],
+        version: 3i32,
+        value: SyncActionValue {
+            label_association_action: .Some(LabelAssociationAction { labeled: .Some(labeled) }),
+        },
+    }
+}
+
+pub fn build_star_mutation(target: sangria.model.Jid, sender: sangria.model.Jid, message_id: str, from_me: bool, starred: bool) -> ActionMutation {
+    let from_flag = if from_me { "1" } else { "0" }
+    let sender_str = if target.user == sender.user { "0" } else { sender.to_string() }
+    ActionMutation {
+        collection: PATCH_REGULAR_HIGH.clone(),
+        index: [INDEX_STAR.clone(), target.to_string(), message_id.clone(), from_flag, sender_str],
+        version: 2i32,
+        value: SyncActionValue {},
+    }
+}
+
+pub fn build_delete_chat_mutation(target: sangria.model.Jid, delete_media: bool) -> ActionMutation {
+    let flag = if delete_media { "1" } else { "0" }
+    ActionMutation {
+        collection: PATCH_REGULAR_HIGH.clone(),
+        index: [INDEX_DELETE_CHAT.clone(), target.to_string(), flag],
+        version: 6i32,
+        value: SyncActionValue {},
+    }
+}

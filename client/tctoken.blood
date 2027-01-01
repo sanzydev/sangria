@@ -1,0 +1,52 @@
+namespace sangria.client
+
+pub const TC_TOKEN_BUCKET_SEC: i64 = 604_800i64
+pub const TC_TOKEN_NUM_BUCKETS: i64 = 4i64
+pub const TC_TOKEN_PRUNE_INTERVAL_SEC: i64 = 86_400i64
+
+pub fn tc_token_cutoff_ts(now_sec: i64) -> i64 {
+    let current_bucket = now_sec / TC_TOKEN_BUCKET_SEC
+    let cutoff_bucket = current_bucket - (TC_TOKEN_NUM_BUCKETS - 1i64)
+    cutoff_bucket * TC_TOKEN_BUCKET_SEC
+}
+
+pub fn is_tc_token_expired(token_ts: i64, now_sec: i64) -> bool {
+    if token_ts <= 0i64 { return true }
+    token_ts < tc_token_cutoff_ts(now_sec)
+}
+
+pub fn should_send_new_tc_token(last_sender_ts: i64, now_sec: i64) -> bool {
+    if last_sender_ts <= 0i64 { return true }
+    (now_sec / TC_TOKEN_BUCKET_SEC) > (last_sender_ts / TC_TOKEN_BUCKET_SEC)
+}
+
+pub fn should_send_tc_token_in_chat(jid: sangria.model.Jid) -> bool {
+    should_send_cs_token(jid)
+}
+
+pub fn build_issue_privacy_token_iq(req_id: str, target_jid: sangria.model.Jid, ts_sec: i64) -> sangria.stanza.Node {
+    sangria.stanza.Node {
+        tag: "iq",
+        attrs: [
+            sangria.stanza.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("privacy") },
+            sangria.stanza.Attr { key: "type", value: .Text("set") },
+            sangria.stanza.Attr { key: "to", value: .Jid(sangria.model.Jid.new("", sangria.model.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.stanza.Node {
+                tag: "tokens",
+                content: .Children([
+                    sangria.stanza.Node {
+                        tag: "token",
+                        attrs: [
+                            sangria.stanza.Attr { key: "jid", value: .Jid(target_jid.to_non_ad()) },
+                            sangria.stanza.Attr { key: "t", value: .Text("${ts_sec}") },
+                            sangria.stanza.Attr { key: "type", value: .Text("trusted_contact") },
+                        ],
+                    },
+                ]),
+            },
+        ]),
+    }
+}

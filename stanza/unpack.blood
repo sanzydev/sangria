@@ -1,0 +1,19 @@
+namespace sangria.stanza
+
+pub fn unpack_binary_frame(data: [u8], max_out: u64) -> Vec<u8> fails { BinaryError } {
+    if data.len == 0u64 {
+        fail BinaryError.UnexpectedEof
+    }
+    let flags = data[0]
+    let payload = data[1u64..data.len]
+    if (flags & 2u8) != 0u8 {
+        let opts = std.compress.deflate.Options { max_out }
+        try {
+            std.compress.deflate.inflate_zlib(payload, opts)?
+        } catch {
+            _ => fail BinaryError.DecompressFailed,
+        }
+    } else {
+        payload.to_vec()
+    }
+}

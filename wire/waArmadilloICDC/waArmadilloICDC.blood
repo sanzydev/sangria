@@ -1,0 +1,63 @@
+namespace sangria.wire.waArmadilloICDC
+
+@derive(Eq, Show)
+pub struct ICDCIdentityList {
+    pub seq: Option<i32> = .None
+    pub timestamp: Option<i64> = .None
+    pub devices: Vec<Vec<u8>> = []
+    pub signing_device_index: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ICDCIdentityList.encode(m: ICDCIdentityList) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.seq is .Some(v) { w.present_int32(1u32, v) }
+    if m.timestamp is .Some(v) { w.present_int64(2u32, v) }
+    for v in m.devices { w.present_bytes(3u32, v.view_of()) }
+    if m.signing_device_index is .Some(v) { w.present_int32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ICDCIdentityList.decode(data: [u8]) -> ICDCIdentityList fails { proto.Error } {
+    let out = ICDCIdentityList {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.seq = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .Varint => out.timestamp = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.devices.push(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.signing_device_index = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SignedICDCIdentityList {
+    pub details: Option<Vec<u8>> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SignedICDCIdentityList.encode(m: SignedICDCIdentityList) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.signature is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SignedICDCIdentityList.decode(data: [u8]) -> SignedICDCIdentityList fails { proto.Error } {
+    let out = SignedICDCIdentityList {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

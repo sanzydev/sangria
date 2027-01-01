@@ -1,0 +1,1916 @@
+namespace sangria.wire.waArmadilloMiTransportAdminMessage
+
+@derive(Eq, Show, Copy)
+pub enum MiTransportAdminMessage_LimitSharingChanged_SharingType {
+    UNSET,
+    DISABLED,
+    ENABLED,
+}
+
+pub fn MiTransportAdminMessage_LimitSharingChanged_SharingType.to_i32(v: MiTransportAdminMessage_LimitSharingChanged_SharingType) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .DISABLED => 1i32,
+        .ENABLED => 2i32,
+    }
+}
+
+pub fn MiTransportAdminMessage_LimitSharingChanged_SharingType.from_i32(v: i32) -> Option<MiTransportAdminMessage_LimitSharingChanged_SharingType> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.DISABLED),
+        2i32 => .Some(.ENABLED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MiTransportAdminMessage_GroupImageChanged_Action {
+    UNSET,
+    CHANGED,
+    REMOVED,
+}
+
+pub fn MiTransportAdminMessage_GroupImageChanged_Action.to_i32(v: MiTransportAdminMessage_GroupImageChanged_Action) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .CHANGED => 1i32,
+        .REMOVED => 2i32,
+    }
+}
+
+pub fn MiTransportAdminMessage_GroupImageChanged_Action.from_i32(v: i32) -> Option<MiTransportAdminMessage_GroupImageChanged_Action> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.CHANGED),
+        2i32 => .Some(.REMOVED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MiTransportAdminMessage_MessagePinned_Action {
+    UNSET,
+    PINNED,
+    UNPINNED,
+}
+
+pub fn MiTransportAdminMessage_MessagePinned_Action.to_i32(v: MiTransportAdminMessage_MessagePinned_Action) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .PINNED => 1i32,
+        .UNPINNED => 2i32,
+    }
+}
+
+pub fn MiTransportAdminMessage_MessagePinned_Action.from_i32(v: i32) -> Option<MiTransportAdminMessage_MessagePinned_Action> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.PINNED),
+        2i32 => .Some(.UNPINNED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MiTransportAdminMessage_GroupMembershipAddModeChanged_Mode {
+    UNSET,
+    ALL_MEMBERS,
+    ADMINS_ONLY,
+}
+
+pub fn MiTransportAdminMessage_GroupMembershipAddModeChanged_Mode.to_i32(v: MiTransportAdminMessage_GroupMembershipAddModeChanged_Mode) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .ALL_MEMBERS => 1i32,
+        .ADMINS_ONLY => 2i32,
+    }
+}
+
+pub fn MiTransportAdminMessage_GroupMembershipAddModeChanged_Mode.from_i32(v: i32) -> Option<MiTransportAdminMessage_GroupMembershipAddModeChanged_Mode> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.ALL_MEMBERS),
+        2i32 => .Some(.ADMINS_ONLY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MiTransportAdminMessage_GroupAdminChanged_Action {
+    UNSET,
+    ADDED,
+    REMOVED,
+}
+
+pub fn MiTransportAdminMessage_GroupAdminChanged_Action.to_i32(v: MiTransportAdminMessage_GroupAdminChanged_Action) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .ADDED => 1i32,
+        .REMOVED => 2i32,
+    }
+}
+
+pub fn MiTransportAdminMessage_GroupAdminChanged_Action.from_i32(v: i32) -> Option<MiTransportAdminMessage_GroupAdminChanged_Action> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.ADDED),
+        2i32 => .Some(.REMOVED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum MiTransportAdminMessage_GroupParticipantChanged_Action {
+    UNSET,
+    ADDED,
+    REMOVED,
+}
+
+pub fn MiTransportAdminMessage_GroupParticipantChanged_Action.to_i32(v: MiTransportAdminMessage_GroupParticipantChanged_Action) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .ADDED => 1i32,
+        .REMOVED => 2i32,
+    }
+}
+
+pub fn MiTransportAdminMessage_GroupParticipantChanged_Action.from_i32(v: i32) -> Option<MiTransportAdminMessage_GroupParticipantChanged_Action> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.ADDED),
+        2i32 => .Some(.REMOVED),
+        _ => .None,
+    }
+}
+
+@derive(Show)
+pub struct MiTransportAdminMessage {
+    pub chat_theme_changed: Option<MiTransportAdminMessage_ChatThemeChanged> = .None
+    pub nickname_changed: Option<MiTransportAdminMessage_NicknameChanged> = .None
+    pub group_participant_changed: Option<MiTransportAdminMessage_GroupParticipantChanged> = .None
+    pub group_admin_changed: Option<MiTransportAdminMessage_GroupAdminChanged> = .None
+    pub group_name_changed: Option<MiTransportAdminMessage_GroupNameChanged> = .None
+    pub group_membership_add_mode_changed: Option<MiTransportAdminMessage_GroupMembershipAddModeChanged> = .None
+    pub message_pinned: Option<MiTransportAdminMessage_MessagePinned> = .None
+    pub group_image_changed: Option<MiTransportAdminMessage_GroupImageChanged> = .None
+    pub quick_reaction_changed: Option<MiTransportAdminMessage_QuickReactionChanged> = .None
+    pub link_cta: Option<MiTransportAdminMessage_LinkCta> = .None
+    pub icon_changed: Option<MiTransportAdminMessage_IconChanged> = .None
+    pub disappearing_setting_changed: Option<MiTransportAdminMessage_DisappearingSettingChanged> = .None
+    pub limit_sharing_changed: Option<MiTransportAdminMessage_LimitSharingChanged> = .None
+    pub xmat_disappearing_setting: Option<MiTransportAdminMessage_XmatDisappearingSetting> = .None
+    pub xmat_friend_request_confirmed_encrypted: Option<MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted> = .None
+    pub xmat_instant_game_encrypted_dynamic_custom_update: Option<MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate> = .None
+    pub xmat_link_cta: Option<MiTransportAdminMessage_XmatLinkCTA> = .None
+    pub xmat_magic_words: Option<MiTransportAdminMessage_XmatMagicWords> = .None
+    pub xmat_messaging_limit_sharing: Option<MiTransportAdminMessage_XmatMessagingLimitSharing> = .None
+    pub xmat_messenger_qr_code_scanned: Option<MiTransportAdminMessage_XmatMessengerQRCodeScanned> = .None
+    pub xmat_messenger_shared_album_addition: Option<MiTransportAdminMessage_XmatMessengerSharedAlbumAddition> = .None
+    pub xmat_messenger_shared_album_content_removal: Option<MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval> = .None
+    pub xmat_messenger_shared_album_deletion: Option<MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion> = .None
+    pub xmat_messenger_shared_album_rename: Option<MiTransportAdminMessage_XmatMessengerSharedAlbumRename> = .None
+    pub xmat_messenger_shared_album: Option<MiTransportAdminMessage_XmatMessengerSharedAlbum> = .None
+    pub xmat_theme_color: Option<MiTransportAdminMessage_XmatThemeColor> = .None
+    pub xmat_thread_icon: Option<MiTransportAdminMessage_XmatThreadIcon> = .None
+    pub xmat_thread_nickname: Option<MiTransportAdminMessage_XmatThreadNickname> = .None
+    pub xmat_thread_quick_reaction: Option<MiTransportAdminMessage_XmatThreadQuickReaction> = .None
+    pub xmat_update_payments: Option<MiTransportAdminMessage_XmatUpdatePayments> = .None
+    pub xmat_pin_message_v2: Option<MiTransportAdminMessage_XmatPinMessageV2> = .None
+    pub xmat_unpin_message_v2: Option<MiTransportAdminMessage_XmatUnpinMessageV2> = .None
+    pub xmat_genai_task_add: Option<MiTransportAdminMessage_XmatGenAITaskAdd> = .None
+    pub xmat_add_participants: Option<MiTransportAdminMessage_XmatAddParticipants> = .None
+    pub xmat_remove_participant: Option<MiTransportAdminMessage_XmatRemoveParticipant> = .None
+    pub xmat_change_thread_admins: Option<MiTransportAdminMessage_XmatChangeThreadAdmins> = .None
+    pub xmat_change_thread_name: Option<MiTransportAdminMessage_XmatChangeThreadName> = .None
+    pub xmat_group_thread_created: Option<MiTransportAdminMessage_XmatGroupThreadCreated> = .None
+    pub xmat_set_participant_update_mode: Option<MiTransportAdminMessage_XmatSetParticipantUpdateMode> = .None
+    pub xmat_messenger_message_reminder_set: Option<MiTransportAdminMessage_XmatMessengerMessageReminderSet> = .None
+    pub xmat_messenger_message_reminder_triggered: Option<MiTransportAdminMessage_XmatMessengerMessageReminderTriggered> = .None
+    pub xmat_genai_rate_limit_upsell: Option<MiTransportAdminMessage_XmatGenAIRateLimitUpsell> = .None
+    pub xmat_pet_interaction: Option<MiTransportAdminMessage_XmatPetInteraction> = .None
+    pub xmat_homebase_action_summary: Option<MiTransportAdminMessage_XmatHomebaseActionSummary> = .None
+    pub xmat_messenger_chat_font_change: Option<MiTransportAdminMessage_XmatMessengerChatFontChange> = .None
+    pub xmat_homebase_status_changed: Option<MiTransportAdminMessage_XmatHomebaseStatusChanged> = .None
+    pub skip_bump_thread: Option<bool> = .None
+    pub skip_snippet_update: Option<bool> = .None
+    pub readonly_metadata_dataclass: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage.encode(m: MiTransportAdminMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_theme_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.nickname_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.group_participant_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.group_admin_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.group_name_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.group_membership_add_mode_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.message_pinned is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.group_image_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.quick_reaction_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.link_cta is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.icon_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    if m.disappearing_setting_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.limit_sharing_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.xmat_disappearing_setting is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.xmat_friend_request_confirmed_encrypted is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.xmat_instant_game_encrypted_dynamic_custom_update is .Some(sub) {
+        let sb = sub.encode()
+        w.message(16u32, sb.view_of())
+    }
+    if m.xmat_link_cta is .Some(sub) {
+        let sb = sub.encode()
+        w.message(17u32, sb.view_of())
+    }
+    if m.xmat_magic_words is .Some(sub) {
+        let sb = sub.encode()
+        w.message(18u32, sb.view_of())
+    }
+    if m.xmat_messaging_limit_sharing is .Some(sub) {
+        let sb = sub.encode()
+        w.message(19u32, sb.view_of())
+    }
+    if m.xmat_messenger_qr_code_scanned is .Some(sub) {
+        let sb = sub.encode()
+        w.message(20u32, sb.view_of())
+    }
+    if m.xmat_messenger_shared_album_addition is .Some(sub) {
+        let sb = sub.encode()
+        w.message(21u32, sb.view_of())
+    }
+    if m.xmat_messenger_shared_album_content_removal is .Some(sub) {
+        let sb = sub.encode()
+        w.message(22u32, sb.view_of())
+    }
+    if m.xmat_messenger_shared_album_deletion is .Some(sub) {
+        let sb = sub.encode()
+        w.message(23u32, sb.view_of())
+    }
+    if m.xmat_messenger_shared_album_rename is .Some(sub) {
+        let sb = sub.encode()
+        w.message(24u32, sb.view_of())
+    }
+    if m.xmat_messenger_shared_album is .Some(sub) {
+        let sb = sub.encode()
+        w.message(25u32, sb.view_of())
+    }
+    if m.xmat_theme_color is .Some(sub) {
+        let sb = sub.encode()
+        w.message(26u32, sb.view_of())
+    }
+    if m.xmat_thread_icon is .Some(sub) {
+        let sb = sub.encode()
+        w.message(27u32, sb.view_of())
+    }
+    if m.xmat_thread_nickname is .Some(sub) {
+        let sb = sub.encode()
+        w.message(28u32, sb.view_of())
+    }
+    if m.xmat_thread_quick_reaction is .Some(sub) {
+        let sb = sub.encode()
+        w.message(29u32, sb.view_of())
+    }
+    if m.xmat_update_payments is .Some(sub) {
+        let sb = sub.encode()
+        w.message(30u32, sb.view_of())
+    }
+    if m.xmat_pin_message_v2 is .Some(sub) {
+        let sb = sub.encode()
+        w.message(31u32, sb.view_of())
+    }
+    if m.xmat_unpin_message_v2 is .Some(sub) {
+        let sb = sub.encode()
+        w.message(32u32, sb.view_of())
+    }
+    if m.xmat_genai_task_add is .Some(sub) {
+        let sb = sub.encode()
+        w.message(33u32, sb.view_of())
+    }
+    if m.xmat_add_participants is .Some(sub) {
+        let sb = sub.encode()
+        w.message(37u32, sb.view_of())
+    }
+    if m.xmat_remove_participant is .Some(sub) {
+        let sb = sub.encode()
+        w.message(38u32, sb.view_of())
+    }
+    if m.xmat_change_thread_admins is .Some(sub) {
+        let sb = sub.encode()
+        w.message(39u32, sb.view_of())
+    }
+    if m.xmat_change_thread_name is .Some(sub) {
+        let sb = sub.encode()
+        w.message(40u32, sb.view_of())
+    }
+    if m.xmat_group_thread_created is .Some(sub) {
+        let sb = sub.encode()
+        w.message(41u32, sb.view_of())
+    }
+    if m.xmat_set_participant_update_mode is .Some(sub) {
+        let sb = sub.encode()
+        w.message(42u32, sb.view_of())
+    }
+    if m.xmat_messenger_message_reminder_set is .Some(sub) {
+        let sb = sub.encode()
+        w.message(43u32, sb.view_of())
+    }
+    if m.xmat_messenger_message_reminder_triggered is .Some(sub) {
+        let sb = sub.encode()
+        w.message(44u32, sb.view_of())
+    }
+    if m.xmat_genai_rate_limit_upsell is .Some(sub) {
+        let sb = sub.encode()
+        w.message(45u32, sb.view_of())
+    }
+    if m.xmat_pet_interaction is .Some(sub) {
+        let sb = sub.encode()
+        w.message(46u32, sb.view_of())
+    }
+    if m.xmat_homebase_action_summary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(47u32, sb.view_of())
+    }
+    if m.xmat_messenger_chat_font_change is .Some(sub) {
+        let sb = sub.encode()
+        w.message(48u32, sb.view_of())
+    }
+    if m.xmat_homebase_status_changed is .Some(sub) {
+        let sb = sub.encode()
+        w.message(49u32, sb.view_of())
+    }
+    if m.skip_bump_thread is .Some(v) { w.present_bool(34u32, v) }
+    if m.skip_snippet_update is .Some(v) { w.present_bool(35u32, v) }
+    if m.readonly_metadata_dataclass is .Some(v) { w.present_string(36u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage.decode(data: [u8]) -> MiTransportAdminMessage fails { proto.Error } {
+    let out = MiTransportAdminMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.chat_theme_changed = .Some(MiTransportAdminMessage_ChatThemeChanged.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.nickname_changed = .Some(MiTransportAdminMessage_NicknameChanged.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.group_participant_changed = .Some(MiTransportAdminMessage_GroupParticipantChanged.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.group_admin_changed = .Some(MiTransportAdminMessage_GroupAdminChanged.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.group_name_changed = .Some(MiTransportAdminMessage_GroupNameChanged.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.group_membership_add_mode_changed = .Some(MiTransportAdminMessage_GroupMembershipAddModeChanged.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.message_pinned = .Some(MiTransportAdminMessage_MessagePinned.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.group_image_changed = .Some(MiTransportAdminMessage_GroupImageChanged.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.quick_reaction_changed = .Some(MiTransportAdminMessage_QuickReactionChanged.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.link_cta = .Some(MiTransportAdminMessage_LinkCta.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.icon_changed = .Some(MiTransportAdminMessage_IconChanged.decode(f.payload(data))?),
+            12u32 if f.wire() is .LengthDelimited => out.disappearing_setting_changed = .Some(MiTransportAdminMessage_DisappearingSettingChanged.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.limit_sharing_changed = .Some(MiTransportAdminMessage_LimitSharingChanged.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.xmat_disappearing_setting = .Some(MiTransportAdminMessage_XmatDisappearingSetting.decode(f.payload(data))?),
+            15u32 if f.wire() is .LengthDelimited => out.xmat_friend_request_confirmed_encrypted = .Some(MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted.decode(f.payload(data))?),
+            16u32 if f.wire() is .LengthDelimited => out.xmat_instant_game_encrypted_dynamic_custom_update = .Some(MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate.decode(f.payload(data))?),
+            17u32 if f.wire() is .LengthDelimited => out.xmat_link_cta = .Some(MiTransportAdminMessage_XmatLinkCTA.decode(f.payload(data))?),
+            18u32 if f.wire() is .LengthDelimited => out.xmat_magic_words = .Some(MiTransportAdminMessage_XmatMagicWords.decode(f.payload(data))?),
+            19u32 if f.wire() is .LengthDelimited => out.xmat_messaging_limit_sharing = .Some(MiTransportAdminMessage_XmatMessagingLimitSharing.decode(f.payload(data))?),
+            20u32 if f.wire() is .LengthDelimited => out.xmat_messenger_qr_code_scanned = .Some(MiTransportAdminMessage_XmatMessengerQRCodeScanned.decode(f.payload(data))?),
+            21u32 if f.wire() is .LengthDelimited => out.xmat_messenger_shared_album_addition = .Some(MiTransportAdminMessage_XmatMessengerSharedAlbumAddition.decode(f.payload(data))?),
+            22u32 if f.wire() is .LengthDelimited => out.xmat_messenger_shared_album_content_removal = .Some(MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval.decode(f.payload(data))?),
+            23u32 if f.wire() is .LengthDelimited => out.xmat_messenger_shared_album_deletion = .Some(MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion.decode(f.payload(data))?),
+            24u32 if f.wire() is .LengthDelimited => out.xmat_messenger_shared_album_rename = .Some(MiTransportAdminMessage_XmatMessengerSharedAlbumRename.decode(f.payload(data))?),
+            25u32 if f.wire() is .LengthDelimited => out.xmat_messenger_shared_album = .Some(MiTransportAdminMessage_XmatMessengerSharedAlbum.decode(f.payload(data))?),
+            26u32 if f.wire() is .LengthDelimited => out.xmat_theme_color = .Some(MiTransportAdminMessage_XmatThemeColor.decode(f.payload(data))?),
+            27u32 if f.wire() is .LengthDelimited => out.xmat_thread_icon = .Some(MiTransportAdminMessage_XmatThreadIcon.decode(f.payload(data))?),
+            28u32 if f.wire() is .LengthDelimited => out.xmat_thread_nickname = .Some(MiTransportAdminMessage_XmatThreadNickname.decode(f.payload(data))?),
+            29u32 if f.wire() is .LengthDelimited => out.xmat_thread_quick_reaction = .Some(MiTransportAdminMessage_XmatThreadQuickReaction.decode(f.payload(data))?),
+            30u32 if f.wire() is .LengthDelimited => out.xmat_update_payments = .Some(MiTransportAdminMessage_XmatUpdatePayments.decode(f.payload(data))?),
+            31u32 if f.wire() is .LengthDelimited => out.xmat_pin_message_v2 = .Some(MiTransportAdminMessage_XmatPinMessageV2.decode(f.payload(data))?),
+            32u32 if f.wire() is .LengthDelimited => out.xmat_unpin_message_v2 = .Some(MiTransportAdminMessage_XmatUnpinMessageV2.decode(f.payload(data))?),
+            33u32 if f.wire() is .LengthDelimited => out.xmat_genai_task_add = .Some(MiTransportAdminMessage_XmatGenAITaskAdd.decode(f.payload(data))?),
+            37u32 if f.wire() is .LengthDelimited => out.xmat_add_participants = .Some(MiTransportAdminMessage_XmatAddParticipants.decode(f.payload(data))?),
+            38u32 if f.wire() is .LengthDelimited => out.xmat_remove_participant = .Some(MiTransportAdminMessage_XmatRemoveParticipant.decode(f.payload(data))?),
+            39u32 if f.wire() is .LengthDelimited => out.xmat_change_thread_admins = .Some(MiTransportAdminMessage_XmatChangeThreadAdmins.decode(f.payload(data))?),
+            40u32 if f.wire() is .LengthDelimited => out.xmat_change_thread_name = .Some(MiTransportAdminMessage_XmatChangeThreadName.decode(f.payload(data))?),
+            41u32 if f.wire() is .LengthDelimited => out.xmat_group_thread_created = .Some(MiTransportAdminMessage_XmatGroupThreadCreated.decode(f.payload(data))?),
+            42u32 if f.wire() is .LengthDelimited => out.xmat_set_participant_update_mode = .Some(MiTransportAdminMessage_XmatSetParticipantUpdateMode.decode(f.payload(data))?),
+            43u32 if f.wire() is .LengthDelimited => out.xmat_messenger_message_reminder_set = .Some(MiTransportAdminMessage_XmatMessengerMessageReminderSet.decode(f.payload(data))?),
+            44u32 if f.wire() is .LengthDelimited => out.xmat_messenger_message_reminder_triggered = .Some(MiTransportAdminMessage_XmatMessengerMessageReminderTriggered.decode(f.payload(data))?),
+            45u32 if f.wire() is .LengthDelimited => out.xmat_genai_rate_limit_upsell = .Some(MiTransportAdminMessage_XmatGenAIRateLimitUpsell.decode(f.payload(data))?),
+            46u32 if f.wire() is .LengthDelimited => out.xmat_pet_interaction = .Some(MiTransportAdminMessage_XmatPetInteraction.decode(f.payload(data))?),
+            47u32 if f.wire() is .LengthDelimited => out.xmat_homebase_action_summary = .Some(MiTransportAdminMessage_XmatHomebaseActionSummary.decode(f.payload(data))?),
+            48u32 if f.wire() is .LengthDelimited => out.xmat_messenger_chat_font_change = .Some(MiTransportAdminMessage_XmatMessengerChatFontChange.decode(f.payload(data))?),
+            49u32 if f.wire() is .LengthDelimited => out.xmat_homebase_status_changed = .Some(MiTransportAdminMessage_XmatHomebaseStatusChanged.decode(f.payload(data))?),
+            34u32 if f.wire() is .Varint => out.skip_bump_thread = .Some(r.bool(data, f)?),
+            35u32 if f.wire() is .Varint => out.skip_snippet_update = .Some(r.bool(data, f)?),
+            36u32 if f.wire() is .LengthDelimited => out.readonly_metadata_dataclass = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_LimitSharingChanged {
+    pub sharing_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_LimitSharingChanged.encode(m: MiTransportAdminMessage_LimitSharingChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sharing_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_LimitSharingChanged.decode(data: [u8]) -> MiTransportAdminMessage_LimitSharingChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_LimitSharingChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.sharing_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_GroupImageChanged {
+    pub action: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_GroupImageChanged.encode(m: MiTransportAdminMessage_GroupImageChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.action is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_GroupImageChanged.decode(data: [u8]) -> MiTransportAdminMessage_GroupImageChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_GroupImageChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.action = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_MessagePinned {
+    pub action: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_MessagePinned.encode(m: MiTransportAdminMessage_MessagePinned) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.action is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_MessagePinned.decode(data: [u8]) -> MiTransportAdminMessage_MessagePinned fails { proto.Error } {
+    let out = MiTransportAdminMessage_MessagePinned {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.action = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_GroupMembershipAddModeChanged {
+    pub mode: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_GroupMembershipAddModeChanged.encode(m: MiTransportAdminMessage_GroupMembershipAddModeChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.mode is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_GroupMembershipAddModeChanged.decode(data: [u8]) -> MiTransportAdminMessage_GroupMembershipAddModeChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_GroupMembershipAddModeChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.mode = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_GroupAdminChanged {
+    pub target_user_id: Vec<str> = []
+    pub action: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_GroupAdminChanged.encode(m: MiTransportAdminMessage_GroupAdminChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.target_user_id { w.present_string(1u32, v) }
+    if m.action is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_GroupAdminChanged.decode(data: [u8]) -> MiTransportAdminMessage_GroupAdminChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_GroupAdminChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.target_user_id.push(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.action = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_GroupParticipantChanged {
+    pub target_user_id: Vec<str> = []
+    pub action: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_GroupParticipantChanged.encode(m: MiTransportAdminMessage_GroupParticipantChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.target_user_id { w.present_string(1u32, v) }
+    if m.action is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_GroupParticipantChanged.decode(data: [u8]) -> MiTransportAdminMessage_GroupParticipantChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_GroupParticipantChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.target_user_id.push(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.action = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerChatFontChange {
+    pub actor_id: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerChatFontChange.encode(m: MiTransportAdminMessage_XmatMessengerChatFontChange) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.actor_id is .Some(v) { w.present_int64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerChatFontChange.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerChatFontChange fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerChatFontChange {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.actor_id = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatHomebaseStatusChanged {
+    pub status_type: Option<str> = .None
+    pub actor_id: Option<i64> = .None
+    pub actor_name: Option<str> = .None
+    pub pause_duration_seconds: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatHomebaseStatusChanged.encode(m: MiTransportAdminMessage_XmatHomebaseStatusChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.status_type is .Some(v) { w.present_string(1u32, v) }
+    if m.actor_id is .Some(v) { w.present_int64(2u32, v) }
+    if m.actor_name is .Some(v) { w.present_string(3u32, v) }
+    if m.pause_duration_seconds is .Some(v) { w.present_int64(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatHomebaseStatusChanged.decode(data: [u8]) -> MiTransportAdminMessage_XmatHomebaseStatusChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatHomebaseStatusChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.status_type = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.actor_id = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.actor_name = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.pause_duration_seconds = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatHomebaseActionSummary {
+    pub text: Option<str> = .None
+    pub full_text: Option<str> = .None
+    pub cta_text: Option<str> = .None
+    pub household_id: Option<i64> = .None
+    pub destination_view_id: Option<str> = .None
+    pub destination_view_name: Option<str> = .None
+    pub destination_widget_type: Option<str> = .None
+    pub source_message_id: Option<str> = .None
+    pub action_content_blob: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatHomebaseActionSummary.encode(m: MiTransportAdminMessage_XmatHomebaseActionSummary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    if m.full_text is .Some(v) { w.present_string(2u32, v) }
+    if m.cta_text is .Some(v) { w.present_string(3u32, v) }
+    if m.household_id is .Some(v) { w.present_int64(4u32, v) }
+    if m.destination_view_id is .Some(v) { w.present_string(5u32, v) }
+    if m.destination_view_name is .Some(v) { w.present_string(6u32, v) }
+    if m.destination_widget_type is .Some(v) { w.present_string(7u32, v) }
+    if m.source_message_id is .Some(v) { w.present_string(8u32, v) }
+    if m.action_content_blob is .Some(v) { w.present_string(9u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatHomebaseActionSummary.decode(data: [u8]) -> MiTransportAdminMessage_XmatHomebaseActionSummary fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatHomebaseActionSummary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.full_text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.cta_text = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.household_id = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.destination_view_id = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.destination_view_name = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.destination_widget_type = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.source_message_id = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.action_content_blob = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatPetInteraction {
+    pub pet_name: Option<str> = .None
+    pub action_key: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatPetInteraction.encode(m: MiTransportAdminMessage_XmatPetInteraction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pet_name is .Some(v) { w.present_string(1u32, v) }
+    if m.action_key is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatPetInteraction.decode(data: [u8]) -> MiTransportAdminMessage_XmatPetInteraction fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatPetInteraction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.pet_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.action_key = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerMessageReminderTriggered {
+    pub offline_threading_id: Option<i64> = .None
+    pub scheduled_time: Option<str> = .None
+    pub scheduled_time_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerMessageReminderTriggered.encode(m: MiTransportAdminMessage_XmatMessengerMessageReminderTriggered) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.offline_threading_id is .Some(v) { w.present_int64(1u32, v) }
+    if m.scheduled_time is .Some(v) { w.present_string(2u32, v) }
+    if m.scheduled_time_ms is .Some(v) { w.present_int64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerMessageReminderTriggered.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerMessageReminderTriggered fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerMessageReminderTriggered {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.offline_threading_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.scheduled_time = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.scheduled_time_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerMessageReminderSet {
+    pub offline_threading_id: Option<i64> = .None
+    pub scheduled_time: Option<str> = .None
+    pub scheduled_time_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerMessageReminderSet.encode(m: MiTransportAdminMessage_XmatMessengerMessageReminderSet) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.offline_threading_id is .Some(v) { w.present_int64(1u32, v) }
+    if m.scheduled_time is .Some(v) { w.present_string(2u32, v) }
+    if m.scheduled_time_ms is .Some(v) { w.present_int64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerMessageReminderSet.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerMessageReminderSet fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerMessageReminderSet {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.offline_threading_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.scheduled_time = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.scheduled_time_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatSetParticipantUpdateMode {
+    pub participant_update_mode: Option<str> = .None
+    pub setter_id: Option<i64> = .None
+    pub transport_thread_fbid: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatSetParticipantUpdateMode.encode(m: MiTransportAdminMessage_XmatSetParticipantUpdateMode) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.participant_update_mode is .Some(v) { w.present_string(1u32, v) }
+    if m.setter_id is .Some(v) { w.present_int64(2u32, v) }
+    if m.transport_thread_fbid is .Some(v) { w.present_int64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatSetParticipantUpdateMode.decode(data: [u8]) -> MiTransportAdminMessage_XmatSetParticipantUpdateMode fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatSetParticipantUpdateMode {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.participant_update_mode = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.setter_id = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .Varint => out.transport_thread_fbid = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatGroupThreadCreated {
+    pub thread_subtype: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatGroupThreadCreated.encode(m: MiTransportAdminMessage_XmatGroupThreadCreated) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.thread_subtype is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatGroupThreadCreated.decode(data: [u8]) -> MiTransportAdminMessage_XmatGroupThreadCreated fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatGroupThreadCreated {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.thread_subtype = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatChangeThreadName {
+    pub new_thread_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatChangeThreadName.encode(m: MiTransportAdminMessage_XmatChangeThreadName) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.new_thread_name is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatChangeThreadName.decode(data: [u8]) -> MiTransportAdminMessage_XmatChangeThreadName fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatChangeThreadName {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.new_thread_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatChangeThreadAdmins {
+    pub admin_event: Option<str> = .None
+    pub target_id: Option<i64> = .None
+    pub thread_category: Option<str> = .None
+    pub admin_type: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatChangeThreadAdmins.encode(m: MiTransportAdminMessage_XmatChangeThreadAdmins) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.admin_event is .Some(v) { w.present_string(1u32, v) }
+    if m.target_id is .Some(v) { w.present_int64(2u32, v) }
+    if m.thread_category is .Some(v) { w.present_string(3u32, v) }
+    if m.admin_type is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatChangeThreadAdmins.decode(data: [u8]) -> MiTransportAdminMessage_XmatChangeThreadAdmins fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatChangeThreadAdmins {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.admin_event = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.target_id = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.thread_category = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.admin_type = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatRemoveParticipant {
+    pub removed_participant_fbid: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatRemoveParticipant.encode(m: MiTransportAdminMessage_XmatRemoveParticipant) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.removed_participant_fbid is .Some(v) { w.present_int64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatRemoveParticipant.decode(data: [u8]) -> MiTransportAdminMessage_XmatRemoveParticipant fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatRemoveParticipant {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.removed_participant_fbid = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatAddParticipants {
+    pub participants_added: Vec<i64> = []
+    pub added_through_join_requests: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatAddParticipants.encode(m: MiTransportAdminMessage_XmatAddParticipants) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.packed_int64(1u32, m.participants_added.view_of())
+    if m.added_through_join_requests is .Some(v) { w.present_bool(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatAddParticipants.decode(data: [u8]) -> MiTransportAdminMessage_XmatAddParticipants fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatAddParticipants {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 => r.read_repeated_int64(data, f, mut out.participants_added)?,
+            2u32 if f.wire() is .Varint => out.added_through_join_requests = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatGenAIRateLimitUpsell {
+    pub admin_text: Option<str> = .None
+    pub rate_limit_until_sec: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatGenAIRateLimitUpsell.encode(m: MiTransportAdminMessage_XmatGenAIRateLimitUpsell) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.admin_text is .Some(v) { w.present_string(1u32, v) }
+    if m.rate_limit_until_sec is .Some(v) { w.present_int64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatGenAIRateLimitUpsell.decode(data: [u8]) -> MiTransportAdminMessage_XmatGenAIRateLimitUpsell fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatGenAIRateLimitUpsell {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.admin_text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.rate_limit_until_sec = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatGenAITaskAdd {
+    pub task_id: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatGenAITaskAdd.encode(m: MiTransportAdminMessage_XmatGenAITaskAdd) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.task_id is .Some(v) { w.present_int64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatGenAITaskAdd.decode(data: [u8]) -> MiTransportAdminMessage_XmatGenAITaskAdd fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatGenAITaskAdd {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.task_id = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatUnpinMessageV2 {
+    pub pinned_message_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatUnpinMessageV2.encode(m: MiTransportAdminMessage_XmatUnpinMessageV2) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pinned_message_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatUnpinMessageV2.decode(data: [u8]) -> MiTransportAdminMessage_XmatUnpinMessageV2 fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatUnpinMessageV2 {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.pinned_message_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatPinMessageV2 {
+    pub pinned_message_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatPinMessageV2.encode(m: MiTransportAdminMessage_XmatPinMessageV2) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pinned_message_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatPinMessageV2.decode(data: [u8]) -> MiTransportAdminMessage_XmatPinMessageV2 fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatPinMessageV2 {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.pinned_message_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct MiTransportAdminMessage_XmatUpdatePayments {
+    pub receiver_name: Option<str> = .None
+    pub sender_name: Option<str> = .None
+    pub amount: Option<f32> = .None
+    pub transaction_id: Option<i64> = .None
+    pub transaction_status: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatUpdatePayments.encode(m: MiTransportAdminMessage_XmatUpdatePayments) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.receiver_name is .Some(v) { w.present_string(1u32, v) }
+    if m.sender_name is .Some(v) { w.present_string(2u32, v) }
+    if m.amount is .Some(v) { w.present_float(3u32, v) }
+    if m.transaction_id is .Some(v) { w.present_int64(4u32, v) }
+    if m.transaction_status is .Some(v) { w.present_int32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatUpdatePayments.decode(data: [u8]) -> MiTransportAdminMessage_XmatUpdatePayments fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatUpdatePayments {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.receiver_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.sender_name = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Fixed32 => out.amount = .Some(r.float(data, f)?),
+            4u32 if f.wire() is .Varint => out.transaction_id = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .Varint => out.transaction_status = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatThreadQuickReaction {
+    pub thread_quick_reaction_emoji: Option<str> = .None
+    pub thread_quick_reaction_instruction_key_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatThreadQuickReaction.encode(m: MiTransportAdminMessage_XmatThreadQuickReaction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.thread_quick_reaction_emoji is .Some(v) { w.present_string(1u32, v) }
+    if m.thread_quick_reaction_instruction_key_id is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatThreadQuickReaction.decode(data: [u8]) -> MiTransportAdminMessage_XmatThreadQuickReaction fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatThreadQuickReaction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.thread_quick_reaction_emoji = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.thread_quick_reaction_instruction_key_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatThreadNickname {
+    pub participant_id: Option<i64> = .None
+    pub nickname: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatThreadNickname.encode(m: MiTransportAdminMessage_XmatThreadNickname) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.participant_id is .Some(v) { w.present_int64(1u32, v) }
+    if m.nickname is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatThreadNickname.decode(data: [u8]) -> MiTransportAdminMessage_XmatThreadNickname fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatThreadNickname {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.participant_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.nickname = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatThreadIcon {
+    pub thread_icon: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatThreadIcon.encode(m: MiTransportAdminMessage_XmatThreadIcon) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.thread_icon is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatThreadIcon.decode(data: [u8]) -> MiTransportAdminMessage_XmatThreadIcon fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatThreadIcon {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.thread_icon = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatThemeColor {
+    pub theme_id: Option<str> = .None
+    pub theme_color: Option<str> = .None
+    pub gradient: Vec<str> = []
+    pub should_show_icon: Option<bool> = .None
+    pub theme_type: Option<i32> = .None
+    pub accessibility_label: Option<str> = .None
+    pub theme_name_with_subtitle: Option<str> = .None
+    pub theme_emoji: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatThemeColor.encode(m: MiTransportAdminMessage_XmatThemeColor) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.theme_id is .Some(v) { w.present_string(1u32, v) }
+    if m.theme_color is .Some(v) { w.present_string(2u32, v) }
+    for v in m.gradient { w.present_string(3u32, v) }
+    if m.should_show_icon is .Some(v) { w.present_bool(4u32, v) }
+    if m.theme_type is .Some(v) { w.present_int32(5u32, v) }
+    if m.accessibility_label is .Some(v) { w.present_string(6u32, v) }
+    if m.theme_name_with_subtitle is .Some(v) { w.present_string(7u32, v) }
+    if m.theme_emoji is .Some(v) { w.present_string(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatThemeColor.decode(data: [u8]) -> MiTransportAdminMessage_XmatThemeColor fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatThemeColor {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.theme_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.theme_color = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.gradient.push(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.should_show_icon = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.theme_type = .Some(r.int32(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.accessibility_label = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.theme_name_with_subtitle = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.theme_emoji = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerSharedAlbum {
+    pub xma_dataclass: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbum.encode(m: MiTransportAdminMessage_XmatMessengerSharedAlbum) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.xma_dataclass is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbum.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerSharedAlbum fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerSharedAlbum {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.xma_dataclass = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerSharedAlbumRename {
+    pub shared_album_id: Option<i64> = .None
+    pub old_album_title: Option<str> = .None
+    pub new_album_title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumRename.encode(m: MiTransportAdminMessage_XmatMessengerSharedAlbumRename) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.shared_album_id is .Some(v) { w.present_int64(1u32, v) }
+    if m.old_album_title is .Some(v) { w.present_string(2u32, v) }
+    if m.new_album_title is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumRename.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerSharedAlbumRename fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerSharedAlbumRename {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.shared_album_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.old_album_title = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.new_album_title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion {
+    pub shared_album_id: Option<i64> = .None
+    pub album_title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion.encode(m: MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.shared_album_id is .Some(v) { w.present_int64(1u32, v) }
+    if m.album_title is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerSharedAlbumDeletion {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.shared_album_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.album_title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval {
+    pub shared_album_id: Option<i64> = .None
+    pub removed_content_map: Vec<MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple> = []
+    pub removed_content_count: Option<i64> = .None
+    pub album_title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval.encode(m: MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.shared_album_id is .Some(v) { w.present_int64(1u32, v) }
+    for sub in m.removed_content_map {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.removed_content_count is .Some(v) { w.present_int64(3u32, v) }
+    if m.album_title is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.shared_album_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.removed_content_map.push(MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.removed_content_count = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.album_title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple {
+    pub key: Option<i64> = .None
+    pub value: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple.encode(m: MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(v) { w.present_int64(1u32, v) }
+    if m.value is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerSharedAlbumContentRemoval_RemovedContentTuple {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.key = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.value = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerSharedAlbumAddition {
+    pub shared_album_id: Option<i64> = .None
+    pub album_title: Option<str> = .None
+    pub num_of_attachments: Option<i64> = .None
+    pub is_album_creation: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumAddition.encode(m: MiTransportAdminMessage_XmatMessengerSharedAlbumAddition) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.shared_album_id is .Some(v) { w.present_int64(1u32, v) }
+    if m.album_title is .Some(v) { w.present_string(2u32, v) }
+    if m.num_of_attachments is .Some(v) { w.present_int64(3u32, v) }
+    if m.is_album_creation is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerSharedAlbumAddition.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerSharedAlbumAddition fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerSharedAlbumAddition {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.shared_album_id = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.album_title = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.num_of_attachments = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .Varint => out.is_album_creation = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessengerQRCodeScanned {
+    pub receiver_name: Option<str> = .None
+    pub sender_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerQRCodeScanned.encode(m: MiTransportAdminMessage_XmatMessengerQRCodeScanned) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.receiver_name is .Some(v) { w.present_string(1u32, v) }
+    if m.sender_name is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessengerQRCodeScanned.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessengerQRCodeScanned fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessengerQRCodeScanned {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.receiver_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.sender_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMessagingLimitSharing {
+    pub sender_name: Option<str> = .None
+    pub sender_id: Option<str> = .None
+    pub limit_sharing_type: Option<str> = .None
+    pub sharing_level: Option<str> = .None
+    pub previous_sharing_level: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMessagingLimitSharing.encode(m: MiTransportAdminMessage_XmatMessagingLimitSharing) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sender_name is .Some(v) { w.present_string(1u32, v) }
+    if m.sender_id is .Some(v) { w.present_string(2u32, v) }
+    if m.limit_sharing_type is .Some(v) { w.present_string(3u32, v) }
+    if m.sharing_level is .Some(v) { w.present_string(4u32, v) }
+    if m.previous_sharing_level is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMessagingLimitSharing.decode(data: [u8]) -> MiTransportAdminMessage_XmatMessagingLimitSharing fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMessagingLimitSharing {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sender_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.sender_id = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.limit_sharing_type = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.sharing_level = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.previous_sharing_level = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatMagicWords {
+    pub new_magic_word_count: Option<i64> = .None
+    pub removed_magic_word_count: Option<i64> = .None
+    pub magic_word: Option<str> = .None
+    pub emoji_effect: Option<str> = .None
+    pub is_all_edited: Option<bool> = .None
+    pub theme_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatMagicWords.encode(m: MiTransportAdminMessage_XmatMagicWords) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.new_magic_word_count is .Some(v) { w.present_int64(1u32, v) }
+    if m.removed_magic_word_count is .Some(v) { w.present_int64(2u32, v) }
+    if m.magic_word is .Some(v) { w.present_string(3u32, v) }
+    if m.emoji_effect is .Some(v) { w.present_string(4u32, v) }
+    if m.is_all_edited is .Some(v) { w.present_bool(5u32, v) }
+    if m.theme_name is .Some(v) { w.present_string(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatMagicWords.decode(data: [u8]) -> MiTransportAdminMessage_XmatMagicWords fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatMagicWords {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.new_magic_word_count = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .Varint => out.removed_magic_word_count = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.magic_word = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.emoji_effect = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.is_all_edited = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.theme_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatLinkCTA {
+    pub link_cta_xmat_primary_text: Option<str> = .None
+    pub link_cta_xmat_cta_text: Option<str> = .None
+    pub link_cta_xmat_cta_url: Option<str> = .None
+    pub link_cta_xmat_cta_ios_url: Option<str> = .None
+    pub android_uri: Option<str> = .None
+    pub async_url: Option<str> = .None
+    pub www_is_async_url: Option<bool> = .None
+    pub msite_enabled: Option<bool> = .None
+    pub hide_uri_in_fallback: Option<bool> = .None
+    pub show_confirmation_dialog: Option<bool> = .None
+    pub graph_payload: Option<str> = .None
+    pub identifier_name: Option<str> = .None
+    pub thread_id: Option<str> = .None
+    pub hide_cta_in_fallback: Option<bool> = .None
+    pub ctx_ad_conversation_starter_info: Option<str> = .None
+    pub fbm_uri: Option<str> = .None
+    pub initiator_user_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatLinkCTA.encode(m: MiTransportAdminMessage_XmatLinkCTA) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.link_cta_xmat_primary_text is .Some(v) { w.present_string(1u32, v) }
+    if m.link_cta_xmat_cta_text is .Some(v) { w.present_string(2u32, v) }
+    if m.link_cta_xmat_cta_url is .Some(v) { w.present_string(3u32, v) }
+    if m.link_cta_xmat_cta_ios_url is .Some(v) { w.present_string(4u32, v) }
+    if m.android_uri is .Some(v) { w.present_string(5u32, v) }
+    if m.async_url is .Some(v) { w.present_string(6u32, v) }
+    if m.www_is_async_url is .Some(v) { w.present_bool(7u32, v) }
+    if m.msite_enabled is .Some(v) { w.present_bool(8u32, v) }
+    if m.hide_uri_in_fallback is .Some(v) { w.present_bool(9u32, v) }
+    if m.show_confirmation_dialog is .Some(v) { w.present_bool(10u32, v) }
+    if m.graph_payload is .Some(v) { w.present_string(11u32, v) }
+    if m.identifier_name is .Some(v) { w.present_string(12u32, v) }
+    if m.thread_id is .Some(v) { w.present_string(13u32, v) }
+    if m.hide_cta_in_fallback is .Some(v) { w.present_bool(14u32, v) }
+    if m.ctx_ad_conversation_starter_info is .Some(v) { w.present_string(15u32, v) }
+    if m.fbm_uri is .Some(v) { w.present_string(16u32, v) }
+    if m.initiator_user_id is .Some(v) { w.present_string(17u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatLinkCTA.decode(data: [u8]) -> MiTransportAdminMessage_XmatLinkCTA fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatLinkCTA {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.link_cta_xmat_primary_text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.link_cta_xmat_cta_text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.link_cta_xmat_cta_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.link_cta_xmat_cta_ios_url = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.android_uri = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.async_url = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .Varint => out.www_is_async_url = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .Varint => out.msite_enabled = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.hide_uri_in_fallback = .Some(r.bool(data, f)?),
+            10u32 if f.wire() is .Varint => out.show_confirmation_dialog = .Some(r.bool(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.graph_payload = .Some(r.string(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.identifier_name = .Some(r.string(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.thread_id = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .Varint => out.hide_cta_in_fallback = .Some(r.bool(data, f)?),
+            15u32 if f.wire() is .LengthDelimited => out.ctx_ad_conversation_starter_info = .Some(r.string(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.fbm_uri = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.initiator_user_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate {
+    pub sender_name: Option<str> = .None
+    pub mute_management_admin_text_type: Option<str> = .None
+    pub game_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate.encode(m: MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sender_name is .Some(v) { w.present_string(1u32, v) }
+    if m.mute_management_admin_text_type is .Some(v) { w.present_string(2u32, v) }
+    if m.game_name is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate.decode(data: [u8]) -> MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatInstantGameEncryptedDynamicCustomUpdate {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sender_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mute_management_admin_text_type = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.game_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted {
+    pub other_user_name: Option<str> = .None
+    pub is_turn_on_cohort: Option<str> = .None
+    pub user_who_accepted_friend_request: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted.encode(m: MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.other_user_name is .Some(v) { w.present_string(1u32, v) }
+    if m.is_turn_on_cohort is .Some(v) { w.present_string(2u32, v) }
+    if m.user_who_accepted_friend_request is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted.decode(data: [u8]) -> MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatFriendRequestConfirmedEncrypted {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.other_user_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.is_turn_on_cohort = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.user_who_accepted_friend_request = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_XmatDisappearingSetting {
+    pub disappearing_setting_time: Option<i64> = .None
+    pub old_disappearing_setting_time: Option<i64> = .None
+    pub disappearing_setting_actor_fbid: Option<i64> = .None
+    pub new_ephemerality_type: Option<i64> = .None
+    pub old_ephemerality_type: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_XmatDisappearingSetting.encode(m: MiTransportAdminMessage_XmatDisappearingSetting) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.disappearing_setting_time is .Some(v) { w.present_int64(1u32, v) }
+    if m.old_disappearing_setting_time is .Some(v) { w.present_int64(2u32, v) }
+    if m.disappearing_setting_actor_fbid is .Some(v) { w.present_int64(3u32, v) }
+    if m.new_ephemerality_type is .Some(v) { w.present_int64(4u32, v) }
+    if m.old_ephemerality_type is .Some(v) { w.present_int64(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_XmatDisappearingSetting.decode(data: [u8]) -> MiTransportAdminMessage_XmatDisappearingSetting fails { proto.Error } {
+    let out = MiTransportAdminMessage_XmatDisappearingSetting {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.disappearing_setting_time = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .Varint => out.old_disappearing_setting_time = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .Varint => out.disappearing_setting_actor_fbid = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .Varint => out.new_ephemerality_type = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .Varint => out.old_ephemerality_type = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_DisappearingSettingChanged {
+    pub disappearing_setting_duration_seconds: Option<i32> = .None
+    pub old_disappearing_setting_duration_seconds: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_DisappearingSettingChanged.encode(m: MiTransportAdminMessage_DisappearingSettingChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.disappearing_setting_duration_seconds is .Some(v) { w.present_int32(1u32, v) }
+    if m.old_disappearing_setting_duration_seconds is .Some(v) { w.present_int32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_DisappearingSettingChanged.decode(data: [u8]) -> MiTransportAdminMessage_DisappearingSettingChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_DisappearingSettingChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.disappearing_setting_duration_seconds = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .Varint => out.old_disappearing_setting_duration_seconds = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_IconChanged {
+    pub thread_icon: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_IconChanged.encode(m: MiTransportAdminMessage_IconChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.thread_icon is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_IconChanged.decode(data: [u8]) -> MiTransportAdminMessage_IconChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_IconChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.thread_icon = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_LinkCta {
+    pub uk_osa_admin_text: Option<MiTransportAdminMessage_LinkCta_UkOsaAdminText> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_LinkCta.encode(m: MiTransportAdminMessage_LinkCta) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.uk_osa_admin_text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_LinkCta.decode(data: [u8]) -> MiTransportAdminMessage_LinkCta fails { proto.Error } {
+    let out = MiTransportAdminMessage_LinkCta {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.uk_osa_admin_text = .Some(MiTransportAdminMessage_LinkCta_UkOsaAdminText.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_LinkCta_UkOsaAdminText {
+    pub initiator_user_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_LinkCta_UkOsaAdminText.encode(m: MiTransportAdminMessage_LinkCta_UkOsaAdminText) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.initiator_user_id is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_LinkCta_UkOsaAdminText.decode(data: [u8]) -> MiTransportAdminMessage_LinkCta_UkOsaAdminText fails { proto.Error } {
+    let out = MiTransportAdminMessage_LinkCta_UkOsaAdminText {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.initiator_user_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_QuickReactionChanged {
+    pub emoji_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_QuickReactionChanged.encode(m: MiTransportAdminMessage_QuickReactionChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.emoji_name is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_QuickReactionChanged.decode(data: [u8]) -> MiTransportAdminMessage_QuickReactionChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_QuickReactionChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.emoji_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_GroupNameChanged {
+    pub group_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_GroupNameChanged.encode(m: MiTransportAdminMessage_GroupNameChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.group_name is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_GroupNameChanged.decode(data: [u8]) -> MiTransportAdminMessage_GroupNameChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_GroupNameChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.group_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_NicknameChanged {
+    pub target_user_id: Option<str> = .None
+    pub nickname: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_NicknameChanged.encode(m: MiTransportAdminMessage_NicknameChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.target_user_id is .Some(v) { w.present_string(1u32, v) }
+    if m.nickname is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_NicknameChanged.decode(data: [u8]) -> MiTransportAdminMessage_NicknameChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_NicknameChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.target_user_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.nickname = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MiTransportAdminMessage_ChatThemeChanged {
+    pub theme_name: Option<str> = .None
+    pub theme_emoji: Option<str> = .None
+    pub theme_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MiTransportAdminMessage_ChatThemeChanged.encode(m: MiTransportAdminMessage_ChatThemeChanged) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.theme_name is .Some(v) { w.present_string(1u32, v) }
+    if m.theme_emoji is .Some(v) { w.present_string(2u32, v) }
+    if m.theme_type is .Some(v) { w.present_int32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MiTransportAdminMessage_ChatThemeChanged.decode(data: [u8]) -> MiTransportAdminMessage_ChatThemeChanged fails { proto.Error } {
+    let out = MiTransportAdminMessage_ChatThemeChanged {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.theme_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.theme_emoji = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.theme_type = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,614 @@
+namespace sangria.wire.waDeviceCapabilities
+
+@derive(Eq, Show, Copy)
+pub enum DeviceCapabilities_MemberNameTagPrimarySupport {
+    DISABLED,
+    RECEIVER_ENABLED,
+    SENDER_ENABLED,
+}
+
+pub fn DeviceCapabilities_MemberNameTagPrimarySupport.to_i32(v: DeviceCapabilities_MemberNameTagPrimarySupport) -> i32 {
+    match v {
+        .DISABLED => 0i32,
+        .RECEIVER_ENABLED => 1i32,
+        .SENDER_ENABLED => 2i32,
+    }
+}
+
+pub fn DeviceCapabilities_MemberNameTagPrimarySupport.from_i32(v: i32) -> Option<DeviceCapabilities_MemberNameTagPrimarySupport> {
+    match v {
+        0i32 => .Some(.DISABLED),
+        1i32 => .Some(.RECEIVER_ENABLED),
+        2i32 => .Some(.SENDER_ENABLED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum DeviceCapabilities_ChatLockSupportLevel {
+    NONE,
+    MINIMAL,
+    FULL,
+}
+
+pub fn DeviceCapabilities_ChatLockSupportLevel.to_i32(v: DeviceCapabilities_ChatLockSupportLevel) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .MINIMAL => 1i32,
+        .FULL => 2i32,
+    }
+}
+
+pub fn DeviceCapabilities_ChatLockSupportLevel.from_i32(v: i32) -> Option<DeviceCapabilities_ChatLockSupportLevel> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.MINIMAL),
+        2i32 => .Some(.FULL),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum DeviceCapabilities_ReverseHistorySync_Product {
+    PRODUCT_UNSPECIFIED,
+    HATCH,
+}
+
+pub fn DeviceCapabilities_ReverseHistorySync_Product.to_i32(v: DeviceCapabilities_ReverseHistorySync_Product) -> i32 {
+    match v {
+        .PRODUCT_UNSPECIFIED => 0i32,
+        .HATCH => 1i32,
+    }
+}
+
+pub fn DeviceCapabilities_ReverseHistorySync_Product.from_i32(v: i32) -> Option<DeviceCapabilities_ReverseHistorySync_Product> {
+    match v {
+        0i32 => .Some(.PRODUCT_UNSPECIFIED),
+        1i32 => .Some(.HATCH),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum DeviceCapabilities_AiThread_SupportLevel {
+    NONE,
+    INFRA,
+    FULL,
+}
+
+pub fn DeviceCapabilities_AiThread_SupportLevel.to_i32(v: DeviceCapabilities_AiThread_SupportLevel) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .INFRA => 1i32,
+        .FULL => 2i32,
+    }
+}
+
+pub fn DeviceCapabilities_AiThread_SupportLevel.from_i32(v: i32) -> Option<DeviceCapabilities_AiThread_SupportLevel> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.INFRA),
+        2i32 => .Some(.FULL),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities {
+    pub chat_lock_support_level: Option<i32> = .None
+    pub lid_migration: Option<DeviceCapabilities_LIDMigration> = .None
+    pub business_broadcast: Option<DeviceCapabilities_BusinessBroadcast> = .None
+    pub user_has_avatar: Option<DeviceCapabilities_UserHasAvatar> = .None
+    pub member_name_tag_primary_support: Option<i32> = .None
+    pub ai_thread: Option<DeviceCapabilities_AiThread> = .None
+    pub ai_fbid_migration: Option<DeviceCapabilities_AiFbidMigration> = .None
+    pub biz_ai_settings_sync: Option<DeviceCapabilities_BizAiSettingsSync> = .None
+    pub contact_refresh: Option<DeviceCapabilities_ContactRefresh> = .None
+    pub reverse_history_sync: Option<DeviceCapabilities_ReverseHistorySync> = .None
+    pub newsletter_chats_migration: Option<DeviceCapabilities_NewsletterChatsMigration> = .None
+    pub host_write_mutation_support: Option<DeviceCapabilities_HostWriteMutationSupport> = .None
+    pub biz_ai_web_onboarding: Option<DeviceCapabilities_BizAiWebOnboarding> = .None
+    pub phone_number_sharing: Option<DeviceCapabilities_PhoneNumberSharing> = .None
+    pub recent_conversations_on_demand: Option<DeviceCapabilities_RecentConversationsOnDemand> = .None
+    pub ai_muse_jarvis_gzip: Option<DeviceCapabilities_AiMuseJarvisGzip> = .None
+    pub draft_sync: Option<DeviceCapabilities_DraftSync> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities.encode(m: DeviceCapabilities) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_lock_support_level is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.lid_migration is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.business_broadcast is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.user_has_avatar is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.member_name_tag_primary_support is .Some(v) { w.present_enum_i32(5u32, v) }
+    if m.ai_thread is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.ai_fbid_migration is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.biz_ai_settings_sync is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.contact_refresh is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.reverse_history_sync is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.newsletter_chats_migration is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    if m.host_write_mutation_support is .Some(sub) {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.biz_ai_web_onboarding is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.phone_number_sharing is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.recent_conversations_on_demand is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.ai_muse_jarvis_gzip is .Some(sub) {
+        let sb = sub.encode()
+        w.message(16u32, sb.view_of())
+    }
+    if m.draft_sync is .Some(sub) {
+        let sb = sub.encode()
+        w.message(17u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities.decode(data: [u8]) -> DeviceCapabilities fails { proto.Error } {
+    let out = DeviceCapabilities {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.chat_lock_support_level = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.lid_migration = .Some(DeviceCapabilities_LIDMigration.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.business_broadcast = .Some(DeviceCapabilities_BusinessBroadcast.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.user_has_avatar = .Some(DeviceCapabilities_UserHasAvatar.decode(f.payload(data))?),
+            5u32 if f.wire() is .Varint => out.member_name_tag_primary_support = .Some(r.enum_i32(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.ai_thread = .Some(DeviceCapabilities_AiThread.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.ai_fbid_migration = .Some(DeviceCapabilities_AiFbidMigration.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.biz_ai_settings_sync = .Some(DeviceCapabilities_BizAiSettingsSync.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.contact_refresh = .Some(DeviceCapabilities_ContactRefresh.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.reverse_history_sync = .Some(DeviceCapabilities_ReverseHistorySync.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.newsletter_chats_migration = .Some(DeviceCapabilities_NewsletterChatsMigration.decode(f.payload(data))?),
+            12u32 if f.wire() is .LengthDelimited => out.host_write_mutation_support = .Some(DeviceCapabilities_HostWriteMutationSupport.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.biz_ai_web_onboarding = .Some(DeviceCapabilities_BizAiWebOnboarding.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.phone_number_sharing = .Some(DeviceCapabilities_PhoneNumberSharing.decode(f.payload(data))?),
+            15u32 if f.wire() is .LengthDelimited => out.recent_conversations_on_demand = .Some(DeviceCapabilities_RecentConversationsOnDemand.decode(f.payload(data))?),
+            16u32 if f.wire() is .LengthDelimited => out.ai_muse_jarvis_gzip = .Some(DeviceCapabilities_AiMuseJarvisGzip.decode(f.payload(data))?),
+            17u32 if f.wire() is .LengthDelimited => out.draft_sync = .Some(DeviceCapabilities_DraftSync.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_ReverseHistorySync {
+    pub enabled_products: Vec<i32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_ReverseHistorySync.encode(m: DeviceCapabilities_ReverseHistorySync) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.enabled_products { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_ReverseHistorySync.decode(data: [u8]) -> DeviceCapabilities_ReverseHistorySync fails { proto.Error } {
+    let out = DeviceCapabilities_ReverseHistorySync {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 => r.read_repeated_enum_i32(data, f, mut out.enabled_products)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_AiThread {
+    pub support_level: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_AiThread.encode(m: DeviceCapabilities_AiThread) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.support_level is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_AiThread.decode(data: [u8]) -> DeviceCapabilities_AiThread fails { proto.Error } {
+    let out = DeviceCapabilities_AiThread {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.support_level = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_DraftSync {
+    pub version: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_DraftSync.encode(m: DeviceCapabilities_DraftSync) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.version is .Some(v) { w.present_uint32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_DraftSync.decode(data: [u8]) -> DeviceCapabilities_DraftSync fails { proto.Error } {
+    let out = DeviceCapabilities_DraftSync {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.version = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_AiMuseJarvisGzip {
+    pub support_version: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_AiMuseJarvisGzip.encode(m: DeviceCapabilities_AiMuseJarvisGzip) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.support_version is .Some(v) { w.present_uint32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_AiMuseJarvisGzip.decode(data: [u8]) -> DeviceCapabilities_AiMuseJarvisGzip fails { proto.Error } {
+    let out = DeviceCapabilities_AiMuseJarvisGzip {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.support_version = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_RecentConversationsOnDemand {
+    pub supported: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_RecentConversationsOnDemand.encode(m: DeviceCapabilities_RecentConversationsOnDemand) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.supported is .Some(v) { w.present_bool(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_RecentConversationsOnDemand.decode(data: [u8]) -> DeviceCapabilities_RecentConversationsOnDemand fails { proto.Error } {
+    let out = DeviceCapabilities_RecentConversationsOnDemand {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.supported = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_PhoneNumberSharing {
+    pub phone_sharing_supported: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_PhoneNumberSharing.encode(m: DeviceCapabilities_PhoneNumberSharing) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.phone_sharing_supported is .Some(v) { w.present_bool(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_PhoneNumberSharing.decode(data: [u8]) -> DeviceCapabilities_PhoneNumberSharing fails { proto.Error } {
+    let out = DeviceCapabilities_PhoneNumberSharing {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.phone_sharing_supported = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_BizAiWebOnboarding {
+    pub version: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_BizAiWebOnboarding.encode(m: DeviceCapabilities_BizAiWebOnboarding) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.version is .Some(v) { w.present_uint32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_BizAiWebOnboarding.decode(data: [u8]) -> DeviceCapabilities_BizAiWebOnboarding fails { proto.Error } {
+    let out = DeviceCapabilities_BizAiWebOnboarding {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.version = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_HostWriteMutationSupport {
+    pub mutation_names: Vec<str> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_HostWriteMutationSupport.encode(m: DeviceCapabilities_HostWriteMutationSupport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.mutation_names { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_HostWriteMutationSupport.decode(data: [u8]) -> DeviceCapabilities_HostWriteMutationSupport fails { proto.Error } {
+    let out = DeviceCapabilities_HostWriteMutationSupport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.mutation_names.push(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_NewsletterChatsMigration {
+    pub effective_migrated: Option<bool> = .None
+    pub countdown_ends_at: Option<i64> = .None
+    pub rolled_back: Option<bool> = .None
+    pub channels_folder: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_NewsletterChatsMigration.encode(m: DeviceCapabilities_NewsletterChatsMigration) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.effective_migrated is .Some(v) { w.present_bool(1u32, v) }
+    if m.countdown_ends_at is .Some(v) { w.present_int64(2u32, v) }
+    if m.rolled_back is .Some(v) { w.present_bool(3u32, v) }
+    if m.channels_folder is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_NewsletterChatsMigration.decode(data: [u8]) -> DeviceCapabilities_NewsletterChatsMigration fails { proto.Error } {
+    let out = DeviceCapabilities_NewsletterChatsMigration {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.effective_migrated = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.countdown_ends_at = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .Varint => out.rolled_back = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.channels_folder = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_ContactRefresh {
+    pub refresh_supported: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_ContactRefresh.encode(m: DeviceCapabilities_ContactRefresh) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.refresh_supported is .Some(v) { w.present_bool(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_ContactRefresh.decode(data: [u8]) -> DeviceCapabilities_ContactRefresh fails { proto.Error } {
+    let out = DeviceCapabilities_ContactRefresh {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.refresh_supported = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_BizAiSettingsSync {
+    pub handoff_removal_timing_enabled: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_BizAiSettingsSync.encode(m: DeviceCapabilities_BizAiSettingsSync) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.handoff_removal_timing_enabled is .Some(v) { w.present_bool(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_BizAiSettingsSync.decode(data: [u8]) -> DeviceCapabilities_BizAiSettingsSync fails { proto.Error } {
+    let out = DeviceCapabilities_BizAiSettingsSync {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.handoff_removal_timing_enabled = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_AiFbidMigration {
+    pub chat_db_migration_timestamp: Option<u64> = .None
+    pub support_version: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_AiFbidMigration.encode(m: DeviceCapabilities_AiFbidMigration) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_db_migration_timestamp is .Some(v) { w.present_uint64(1u32, v) }
+    if m.support_version is .Some(v) { w.present_uint32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_AiFbidMigration.decode(data: [u8]) -> DeviceCapabilities_AiFbidMigration fails { proto.Error } {
+    let out = DeviceCapabilities_AiFbidMigration {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.chat_db_migration_timestamp = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .Varint => out.support_version = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_UserHasAvatar {
+    pub user_has_avatar: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_UserHasAvatar.encode(m: DeviceCapabilities_UserHasAvatar) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.user_has_avatar is .Some(v) { w.present_bool(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_UserHasAvatar.decode(data: [u8]) -> DeviceCapabilities_UserHasAvatar fails { proto.Error } {
+    let out = DeviceCapabilities_UserHasAvatar {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.user_has_avatar = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_BusinessBroadcast {
+    pub import_list_enabled: Option<bool> = .None
+    pub companion_support_enabled: Option<bool> = .None
+    pub campaign_sync_enabled: Option<bool> = .None
+    pub insights_sync_enabled: Option<bool> = .None
+    pub recipient_limit: Option<i32> = .None
+    pub pro_companion_support_enabled: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_BusinessBroadcast.encode(m: DeviceCapabilities_BusinessBroadcast) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.import_list_enabled is .Some(v) { w.present_bool(1u32, v) }
+    if m.companion_support_enabled is .Some(v) { w.present_bool(2u32, v) }
+    if m.campaign_sync_enabled is .Some(v) { w.present_bool(3u32, v) }
+    if m.insights_sync_enabled is .Some(v) { w.present_bool(4u32, v) }
+    if m.recipient_limit is .Some(v) { w.present_int32(5u32, v) }
+    if m.pro_companion_support_enabled is .Some(v) { w.present_bool(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_BusinessBroadcast.decode(data: [u8]) -> DeviceCapabilities_BusinessBroadcast fails { proto.Error } {
+    let out = DeviceCapabilities_BusinessBroadcast {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.import_list_enabled = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.companion_support_enabled = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .Varint => out.campaign_sync_enabled = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.insights_sync_enabled = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.recipient_limit = .Some(r.int32(data, f)?),
+            6u32 if f.wire() is .Varint => out.pro_companion_support_enabled = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceCapabilities_LIDMigration {
+    pub chat_db_migration_timestamp: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceCapabilities_LIDMigration.encode(m: DeviceCapabilities_LIDMigration) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_db_migration_timestamp is .Some(v) { w.present_uint64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceCapabilities_LIDMigration.decode(data: [u8]) -> DeviceCapabilities_LIDMigration fails { proto.Error } {
+    let out = DeviceCapabilities_LIDMigration {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.chat_db_migration_timestamp = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,138 @@
+namespace sangria.sync
+
+pub const ALL_PATCH_NAMES: [str; 5] = [
+    PATCH_CRITICAL_BLOCK,
+    PATCH_CRITICAL_UNBLOCK_LOW,
+    PATCH_REGULAR_HIGH,
+    PATCH_REGULAR,
+    PATCH_REGULAR_LOW,
+]
+
+pub const INDEX_RECENT_EMOJI_WEIGHTS: str = "recent_emoji_weights_action"
+pub const INDEX_SENTINEL: str = "sentinel"
+pub const INDEX_SETTING_UNARCHIVE_CHATS: str = "setting_unarchiveChats"
+pub const INDEX_ANDROID_UNSUPPORTED_ACTIONS: str = "android_unsupported_actions"
+pub const INDEX_TIME_FORMAT: str = "time_format"
+pub const INDEX_NUX: str = "nux"
+pub const INDEX_PRIMARY_VERSION: str = "primary_version"
+pub const INDEX_FAVORITE_STICKER: str = "favoriteSticker"
+pub const INDEX_REMOVE_RECENT_STICKER: str = "removeRecentSticker"
+pub const INDEX_BOT_WELCOME_REQUEST: str = "bot_welcome_request"
+pub const INDEX_PAYMENT_INFO: str = "payment_info"
+pub const INDEX_CUSTOM_PAYMENT_METHODS: str = "custom_payment_methods"
+pub const INDEX_LOCK: str = "lock"
+pub const INDEX_SETTING_CHAT_LOCK: str = "setting_chatLock"
+pub const INDEX_DEVICE_CAPABILITIES: str = "device_capabilities"
+pub const INDEX_DEVICE_CAPABILITIES_V2: str = "device_capabilities_v2"
+pub const INDEX_NOTE_EDIT: str = "note_edit"
+pub const INDEX_MERCHANT_PAYMENT_PARTNER: str = "merchant_payment_partner"
+pub const INDEX_PAYMENT_TOS: str = "payment_tos"
+pub const INDEX_AI_THREAD_RENAME: str = "ai_thread_rename"
+pub const INDEX_INTERACTIVE_MESSAGE_ACTION: str = "interactive_message_action"
+pub const INDEX_SETTINGS_SYNC: str = "settings_sync"
+pub const INDEX_OUT_CONTACT: str = "out_contact"
+pub const INDEX_CUSTOMER_DATA: str = "customer_data"
+pub const INDEX_THREAD_PIN: str = "thread_pin"
+pub const INDEX_SETTING_AUTO_ORGANIZE_BUSINESS_CHAT: str = "setting_autoOrganizeBusinessChat"
+pub const INDEX_COEX_V2_VERSION: str = "coexV2Version"
+pub const INDEX_LOCK_MESSAGE: str = "lock_message"
+pub const INDEX_CONTACT_MANAGER_METADATA: str = "contact_manager_metadata"
+pub const INDEX_BUSINESS_FOLDER_ACTIVATION: str = "business_folder_activation"
+pub const INDEX_GROUP_HISTORY_TOGGLE: str = "group_history_toggle"
+pub const INDEX_BB_PRO_PENDING_CUSTOMER_BASE_ACTION: str = "bb_pro_pending_customer_base_action"
+pub const INDEX_COMMUNITY_NESTING_STATE: str = "community_nesting_state"
+pub const INDEX_BUSINESS_FOLDER_CHAT_PREFERENCE: str = "business_folder_chat_preference"
+pub const INDEX_CHANNELS_FOLDER_CHAT_PREFERENCE: str = "channels_folder_chat_preference"
+
+pub const INDEX_QUICK_REPLY: str = "quick_reply"
+pub const INDEX_LABEL_MESSAGE: str = "label_message"
+pub const INDEX_LABEL_EDIT: str = "label_edit"
+pub const INDEX_PRIMARY_FEATURE: str = "primary_feature"
+pub const INDEX_DEVICE_AGENT: str = "deviceAgent"
+pub const INDEX_SUBSCRIPTION: str = "subscription"
+pub const INDEX_AGENT_CHAT_ASSIGNMENT: str = "agentChatAssignment"
+pub const INDEX_AGENT_CHAT_ASSIGNMENT_OPENED_STATUS: str = "agentChatAssignmentOpenedStatus"
+pub const INDEX_PN_FOR_LID_CHAT: str = "pnForLidChat"
+pub const INDEX_MARKETING_MESSAGE: str = "marketingMessage"
+pub const INDEX_MARKETING_MESSAGE_BROADCAST: str = "marketingMessageBroadcast"
+pub const INDEX_EXTERNAL_WEB_BETA: str = "external_web_beta"
+pub const INDEX_SETTING_RELAY_ALL_CALLS: str = "setting_relayAllCalls"
+pub const INDEX_CALL_LOG: str = "call_log"
+pub const INDEX_DELETE_INDIVIDUAL_CALL_LOG: str = "delete_individual_call_log"
+pub const INDEX_LABEL_REORDERING: str = "label_reordering"
+pub const INDEX_SETTING_DISABLE_LINK_PREVIEWS: str = "setting_disableLinkPreviews"
+pub const INDEX_USERNAME_CHAT_START_MODE: str = "usernameChatStartMode"
+pub const INDEX_NOTIFICATION_ACTIVITY_SETTING: str = "notificationActivitySetting"
+pub const INDEX_SETTING_CHANNELS_OPTOUT: str = "setting_channels_personalised_recommendation_optout"
+pub const INDEX_BROADCAST_JID: str = "broadcast_jid"
+pub const INDEX_DETECTED_OUTCOMES_STATUS_ACTION: str = "detected_outcomes_status_action"
+pub const INDEX_BUSINESS_BROADCAST_LIST: str = "business_broadcast_list"
+pub const INDEX_MUSIC_USER_ID: str = "music_user_id"
+pub const INDEX_AVATAR_UPDATED_ACTION: str = "avatar_updated_action"
+pub const INDEX_GALAXY_FLOW_ACTION: str = "galaxy_flow_action"
+pub const INDEX_NEWSLETTER_SAVED_INTERESTS: str = "newsletter_saved_interests"
+pub const INDEX_SHARE_OWN_PN: str = "shareOwnPn"
+pub const INDEX_BROADCAST: str = "broadcast"
+pub const INDEX_SUBSCRIPTIONS_SYNC: str = "subscriptions_sync_v2"
+pub const INDEX_LABEL_SUBLIST: str = "label_sublist"
+pub const INDEX_CTWA_MESSAGE_RECEIVED: str = "ctwa_message_received"
+pub const INDEX_LABEL_SCHEDULE: str = "label_schedule"
+
+pub const INDEX_STAR: str = "star"
+pub const INDEX_DELETE_MESSAGE_FOR_ME: str = "deleteMessageForMe"
+pub const INDEX_CLEAR_CHAT: str = "clearChat"
+pub const INDEX_DELETE_CHAT: str = "deleteChat"
+pub const INDEX_USER_STATUS_MUTE: str = "userStatusMute"
+pub const INDEX_UGC_BOT: str = "ugc_bot"
+pub const INDEX_STATUS_PRIVACY: str = "status_privacy"
+pub const INDEX_FAVORITES: str = "favorites"
+pub const INDEX_WAFFLE_ACCOUNT_LINK_STATE: str = "waffle_account_link_state"
+pub const INDEX_CTWA_PER_CUSTOMER_DATA_SHARING: str = "ctwaPerCustomerDataSharing"
+pub const INDEX_MAIBA_AI_FEATURES_CONTROL: str = "maiba_ai_features_control"
+pub const INDEX_STATUS_POST_OPT_IN_PREFS: str = "status_post_opt_in_notification_preferences_action"
+pub const INDEX_PRIVATE_PROCESSING_SETTING: str = "private_processing_setting"
+pub const INDEX_AI_THREAD_DELETE: str = "ai_thread_delete"
+pub const INDEX_NCT_SALT_SYNC: str = "nct_salt_sync"
+pub const INDEX_BIZ_AI_SETTINGS_NUDGE: str = "biz_ai_settings_nudge"
+pub const INDEX_WASA_ROOT_SECRET: str = "wasa_root_secret"
+pub const INDEX_SHARED_DEVICE_ALLOWLIST: str = "shared_device_allowlist"
+pub const INDEX_SHARED_DEVICE_SECRET: str = "shared_device_secret"
+pub const INDEX_HATCH_CVM_SECRET: str = "hatch_cvm_secret"
+pub const INDEX_TEE_CLUSTER_ASSIGNMENT: str = "tee_cluster_assignment"
+
+pub const INDEX_CONTACT: str = "contact"
+pub const INDEX_LID_CONTACT: str = "lid_contact"
+
+pub const INDEX_SETTING_SECURITY_NOTIFICATION: str = "setting_securityNotification"
+pub const INDEX_SETTING_PUSH_NAME: str = "setting_pushName"
+pub const INDEX_SETTING_LOCALE: str = "setting_locale"
+pub const INDEX_GENERATED_WUI: str = "generated_wui"
+
+@derive(Eq, Show, Copy)
+pub enum SyncError {
+    MissingPreviousSet,
+    MismatchingLtHash,
+    MismatchingPatchMac,
+    MismatchingContentMac,
+    MismatchingIndexMac,
+    KeyNotFound,
+    InvalidBlob,
+    CryptoFailed,
+}
+
+@derive(Eq, Show)
+pub struct HashState {
+    pub version: u64 = 0u64
+    pub hash: [u8; 128] = [0u8; 128]
+}
+
+pub fn HashState.initial() -> HashState {
+    HashState {}
+}
+
+pub fn HashState.is_empty_hash(s: HashState) -> bool {
+    for b in s.hash {
+        if b != 0u8 { return false }
+    }
+    true
+}

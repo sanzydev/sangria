@@ -1,0 +1,50 @@
+namespace sangria.wire.waArmadilloBackupMessage
+
+@derive(Eq, Show)
+pub struct BackupMessage {
+    pub encrypted_transport_message: Option<Vec<u8>> = .None
+    pub encrypted_transport_event: Option<sangria.wire.waArmadilloBackupCommon.Subprotocol> = .None
+    pub encrypted_transport_locally_transformed_message: Option<sangria.wire.waArmadilloBackupCommon.Subprotocol> = .None
+    pub mi_transport_admin_message: Option<sangria.wire.waArmadilloBackupCommon.Subprotocol> = .None
+    pub metadata: Option<sangria.wire.waArmadilloBackupCommon.Metadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BackupMessage.encode(m: BackupMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_transport_message is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.encrypted_transport_event is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.encrypted_transport_locally_transformed_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.mi_transport_admin_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BackupMessage.decode(data: [u8]) -> BackupMessage fails { proto.Error } {
+    let out = BackupMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.encrypted_transport_message = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.encrypted_transport_event = .Some(sangria.wire.waArmadilloBackupCommon.Subprotocol.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.encrypted_transport_locally_transformed_message = .Some(sangria.wire.waArmadilloBackupCommon.Subprotocol.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.mi_transport_admin_message = .Some(sangria.wire.waArmadilloBackupCommon.Subprotocol.decode(f.payload(data))?),
+            1u32 if f.wire() is .LengthDelimited => out.metadata = .Some(sangria.wire.waArmadilloBackupCommon.Metadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

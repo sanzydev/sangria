@@ -1,0 +1,456 @@
+namespace sangria.wire.waStatusAttributions
+
+@derive(Eq, Show, Copy)
+pub enum StatusAttribution_Type {
+    UNKNOWN,
+    RESHARE,
+    EXTERNAL_SHARE,
+    MUSIC,
+    STATUS_MENTION,
+    GROUP_STATUS,
+    RL_ATTRIBUTION,
+    AI_CREATED,
+    LAYOUTS,
+    NEWSLETTER_STATUS,
+    STATUS_CLOSE_SHARING,
+}
+
+pub fn StatusAttribution_Type.to_i32(v: StatusAttribution_Type) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .RESHARE => 1i32,
+        .EXTERNAL_SHARE => 2i32,
+        .MUSIC => 3i32,
+        .STATUS_MENTION => 4i32,
+        .GROUP_STATUS => 5i32,
+        .RL_ATTRIBUTION => 6i32,
+        .AI_CREATED => 7i32,
+        .LAYOUTS => 8i32,
+        .NEWSLETTER_STATUS => 9i32,
+        .STATUS_CLOSE_SHARING => 10i32,
+    }
+}
+
+pub fn StatusAttribution_Type.from_i32(v: i32) -> Option<StatusAttribution_Type> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.RESHARE),
+        2i32 => .Some(.EXTERNAL_SHARE),
+        3i32 => .Some(.MUSIC),
+        4i32 => .Some(.STATUS_MENTION),
+        5i32 => .Some(.GROUP_STATUS),
+        6i32 => .Some(.RL_ATTRIBUTION),
+        7i32 => .Some(.AI_CREATED),
+        8i32 => .Some(.LAYOUTS),
+        9i32 => .Some(.NEWSLETTER_STATUS),
+        10i32 => .Some(.STATUS_CLOSE_SHARING),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum StatusAttribution_AiCreatedAttribution_Source {
+    UNKNOWN,
+    STATUS_MIMICRY,
+}
+
+pub fn StatusAttribution_AiCreatedAttribution_Source.to_i32(v: StatusAttribution_AiCreatedAttribution_Source) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .STATUS_MIMICRY => 1i32,
+    }
+}
+
+pub fn StatusAttribution_AiCreatedAttribution_Source.from_i32(v: i32) -> Option<StatusAttribution_AiCreatedAttribution_Source> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.STATUS_MIMICRY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum StatusAttribution_RLAttribution_Source {
+    UNKNOWN,
+    RAY_BAN_META_GLASSES,
+    OAKLEY_META_GLASSES,
+    HYPERNOVA_GLASSES,
+}
+
+pub fn StatusAttribution_RLAttribution_Source.to_i32(v: StatusAttribution_RLAttribution_Source) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .RAY_BAN_META_GLASSES => 1i32,
+        .OAKLEY_META_GLASSES => 2i32,
+        .HYPERNOVA_GLASSES => 3i32,
+    }
+}
+
+pub fn StatusAttribution_RLAttribution_Source.from_i32(v: i32) -> Option<StatusAttribution_RLAttribution_Source> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.RAY_BAN_META_GLASSES),
+        2i32 => .Some(.OAKLEY_META_GLASSES),
+        3i32 => .Some(.HYPERNOVA_GLASSES),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum StatusAttribution_ExternalShare_Source {
+    UNKNOWN,
+    INSTAGRAM,
+    FACEBOOK,
+    MESSENGER,
+    SPOTIFY,
+    YOUTUBE,
+    PINTEREST,
+    THREADS,
+    APPLE_MUSIC,
+    SHARECHAT,
+    GOOGLE_PHOTOS,
+    SOUNDCLOUD,
+}
+
+pub fn StatusAttribution_ExternalShare_Source.to_i32(v: StatusAttribution_ExternalShare_Source) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .INSTAGRAM => 1i32,
+        .FACEBOOK => 2i32,
+        .MESSENGER => 3i32,
+        .SPOTIFY => 4i32,
+        .YOUTUBE => 5i32,
+        .PINTEREST => 6i32,
+        .THREADS => 7i32,
+        .APPLE_MUSIC => 8i32,
+        .SHARECHAT => 9i32,
+        .GOOGLE_PHOTOS => 10i32,
+        .SOUNDCLOUD => 11i32,
+    }
+}
+
+pub fn StatusAttribution_ExternalShare_Source.from_i32(v: i32) -> Option<StatusAttribution_ExternalShare_Source> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.INSTAGRAM),
+        2i32 => .Some(.FACEBOOK),
+        3i32 => .Some(.MESSENGER),
+        4i32 => .Some(.SPOTIFY),
+        5i32 => .Some(.YOUTUBE),
+        6i32 => .Some(.PINTEREST),
+        7i32 => .Some(.THREADS),
+        8i32 => .Some(.APPLE_MUSIC),
+        9i32 => .Some(.SHARECHAT),
+        10i32 => .Some(.GOOGLE_PHOTOS),
+        11i32 => .Some(.SOUNDCLOUD),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum StatusAttribution_StatusReshare_Source {
+    UNKNOWN,
+    INTERNAL_RESHARE,
+    MENTION_RESHARE,
+    CHANNEL_RESHARE,
+    FORWARD,
+}
+
+pub fn StatusAttribution_StatusReshare_Source.to_i32(v: StatusAttribution_StatusReshare_Source) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .INTERNAL_RESHARE => 1i32,
+        .MENTION_RESHARE => 2i32,
+        .CHANNEL_RESHARE => 3i32,
+        .FORWARD => 4i32,
+    }
+}
+
+pub fn StatusAttribution_StatusReshare_Source.from_i32(v: i32) -> Option<StatusAttribution_StatusReshare_Source> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.INTERNAL_RESHARE),
+        2i32 => .Some(.MENTION_RESHARE),
+        3i32 => .Some(.CHANNEL_RESHARE),
+        4i32 => .Some(.FORWARD),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution {
+    pub status_reshare: Option<StatusAttribution_StatusReshare> = .None
+    pub external_share: Option<StatusAttribution_ExternalShare> = .None
+    pub music: Option<StatusAttribution_Music> = .None
+    pub group_status: Option<StatusAttribution_GroupStatus> = .None
+    pub rl_attribution: Option<StatusAttribution_RLAttribution> = .None
+    pub ai_created_attribution: Option<StatusAttribution_AiCreatedAttribution> = .None
+    pub type_val: Option<i32> = .None
+    pub action_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution.encode(m: StatusAttribution) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.status_reshare is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.external_share is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.music is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.group_status is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.rl_attribution is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.ai_created_attribution is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.action_url is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution.decode(data: [u8]) -> StatusAttribution fails { proto.Error } {
+    let out = StatusAttribution {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            3u32 if f.wire() is .LengthDelimited => out.status_reshare = .Some(StatusAttribution_StatusReshare.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.external_share = .Some(StatusAttribution_ExternalShare.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.music = .Some(StatusAttribution_Music.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.group_status = .Some(StatusAttribution_GroupStatus.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.rl_attribution = .Some(StatusAttribution_RLAttribution.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.ai_created_attribution = .Some(StatusAttribution_AiCreatedAttribution.decode(f.payload(data))?),
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.action_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_AiCreatedAttribution {
+    pub source: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_AiCreatedAttribution.encode(m: StatusAttribution_AiCreatedAttribution) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.source is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_AiCreatedAttribution.decode(data: [u8]) -> StatusAttribution_AiCreatedAttribution fails { proto.Error } {
+    let out = StatusAttribution_AiCreatedAttribution {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.source = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_RLAttribution {
+    pub source: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_RLAttribution.encode(m: StatusAttribution_RLAttribution) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.source is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_RLAttribution.decode(data: [u8]) -> StatusAttribution_RLAttribution fails { proto.Error } {
+    let out = StatusAttribution_RLAttribution {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.source = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_ExternalShare {
+    pub action_url: Option<str> = .None
+    pub source: Option<i32> = .None
+    pub duration: Option<i32> = .None
+    pub action_fallback_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_ExternalShare.encode(m: StatusAttribution_ExternalShare) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.action_url is .Some(v) { w.present_string(1u32, v) }
+    if m.source is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.duration is .Some(v) { w.present_int32(3u32, v) }
+    if m.action_fallback_url is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_ExternalShare.decode(data: [u8]) -> StatusAttribution_ExternalShare fails { proto.Error } {
+    let out = StatusAttribution_ExternalShare {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.action_url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.source = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.duration = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.action_fallback_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_StatusReshare {
+    pub source: Option<i32> = .None
+    pub metadata: Option<StatusAttribution_StatusReshare_Metadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_StatusReshare.encode(m: StatusAttribution_StatusReshare) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.source is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_StatusReshare.decode(data: [u8]) -> StatusAttribution_StatusReshare fails { proto.Error } {
+    let out = StatusAttribution_StatusReshare {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.source = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.metadata = .Some(StatusAttribution_StatusReshare_Metadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_StatusReshare_Metadata {
+    pub duration: Option<i32> = .None
+    pub channel_jid: Option<str> = .None
+    pub channel_message_id: Option<i32> = .None
+    pub has_multiple_reshares: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_StatusReshare_Metadata.encode(m: StatusAttribution_StatusReshare_Metadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.duration is .Some(v) { w.present_int32(1u32, v) }
+    if m.channel_jid is .Some(v) { w.present_string(2u32, v) }
+    if m.channel_message_id is .Some(v) { w.present_int32(3u32, v) }
+    if m.has_multiple_reshares is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_StatusReshare_Metadata.decode(data: [u8]) -> StatusAttribution_StatusReshare_Metadata fails { proto.Error } {
+    let out = StatusAttribution_StatusReshare_Metadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.duration = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.channel_jid = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.channel_message_id = .Some(r.int32(data, f)?),
+            4u32 if f.wire() is .Varint => out.has_multiple_reshares = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_GroupStatus {
+    pub author_jid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_GroupStatus.encode(m: StatusAttribution_GroupStatus) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.author_jid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_GroupStatus.decode(data: [u8]) -> StatusAttribution_GroupStatus fails { proto.Error } {
+    let out = StatusAttribution_GroupStatus {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.author_jid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StatusAttribution_Music {
+    pub author_name: Option<str> = .None
+    pub song_id: Option<str> = .None
+    pub title: Option<str> = .None
+    pub author: Option<str> = .None
+    pub artist_attribution: Option<str> = .None
+    pub is_explicit: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StatusAttribution_Music.encode(m: StatusAttribution_Music) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.author_name is .Some(v) { w.present_string(1u32, v) }
+    if m.song_id is .Some(v) { w.present_string(2u32, v) }
+    if m.title is .Some(v) { w.present_string(3u32, v) }
+    if m.author is .Some(v) { w.present_string(4u32, v) }
+    if m.artist_attribution is .Some(v) { w.present_string(5u32, v) }
+    if m.is_explicit is .Some(v) { w.present_bool(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StatusAttribution_Music.decode(data: [u8]) -> StatusAttribution_Music fails { proto.Error } {
+    let out = StatusAttribution_Music {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.author_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.song_id = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.author = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.artist_attribution = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.is_explicit = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

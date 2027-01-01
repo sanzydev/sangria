@@ -1,0 +1,54 @@
+namespace sangria.tests
+
+test "util block cipher aead kdf keypair and logger helpers" {
+    let key = [1u8; 32]
+    let iv = [2u8; 16]
+    let plain = std.bytes.of_str("sangria util payload")
+
+    let ct = sangria.kit.seal_cbc(key, iv, plain.view_of())?
+    let dec = sangria.kit.open_cbc(key, iv, ct.view_of())?
+    assert dec == plain
+
+    let iv_ct = sangria.kit.seal_cbc_prefixed_iv(key, iv, plain.view_of())?
+    assert iv_ct.len() == 16u64 + ct.len()
+    assert iv_ct.view_of()[0u64..16u64] == iv[0u64..16u64]
+
+    let mac_key = [3u8; 32]
+    let env = sangria.kit.encrypt_media_envelope(key, iv, mac_key, plain.view_of())?
+    assert env.plain_len == plain.len()
+    assert env.enc_len == ct.len() + 10u64
+    assert env.plain_sha256 == sangria.crypto.sha256(plain.view_of())
+    assert env.enc_sha256 == sangria.crypto.sha256(env.payload.view_of())
+
+    let nonce = [4u8; 12]
+    let aad = std.bytes.of_str("hdr")
+    let sealed = sangria.kit.seal_gcm(key, nonce, plain.view_of(), aad.view_of())?
+    let opened = sangria.kit.open_gcm(key, nonce, sealed.view_of(), aad.view_of())?
+    assert opened == plain
+
+    let empty: [u8; 0] = []
+    let derived = sangria.kit.expand_key_sha256(key[0u64..32u64], empty[0u64..0u64], aad.view_of(), 48u8)?
+    assert derived.len() == 48u64
+
+    let id_kp = sangria.kit.CurveKeyPair.from_seed([5u8; 32])
+    assert (id_kp.priv_key[0] & 7u8) == 0u8
+    assert (id_kp.priv_key[31] & 128u8) == 0u8
+    assert (id_kp.priv_key[31] & 64u8) == 64u8
+
+    let spk = id_kp.mint_signed_pre_key(7u32, [6u8; 32], [8u8; 64])
+    assert spk.key_id == 7u32
+    let djb = sangria.signal.encode_djb_public(spk.key_pair.pub_key)
+    assert sangria.crypto.xeddsa_verify(id_kp.pub_key, djb[0u64..33u64], spk.signature)
+
+    assert sangria.kit.parse_severity("warn") == .Some(.Warn)
+    assert sangria.kit.parse_severity("invalid") is .None
+    assert sangria.kit.join_scope("client", "ws") == "client/ws"
+    assert sangria.kit.join_scope("", "ws") == "ws"
+    assert sangria.kit.should_emit(.Error, .Warn)
+    assert !sangria.kit.should_emit(.Debug, .Info)
+    assert sangria.kit.render_dated_log_line("12:00:00", .Info, "net", "ok", false) == "12:00:00 [net INFO] ok"
+    assert sangria.kit.mask_secret("tok") == "[redacted:3]"
+    provide { sangria.kit.SilentLog } {
+        sangria.kit.LogSink.emit(.Info, "test", "noop")
+    }
+}

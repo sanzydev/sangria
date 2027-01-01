@@ -1,0 +1,983 @@
+namespace sangria.wire.waMediaTransport
+
+@derive(Eq, Show, Copy)
+pub enum ImageTransport_Ancillary_HdType {
+    NONE,
+    LQ_4K,
+    HQ_4K,
+}
+
+pub fn ImageTransport_Ancillary_HdType.to_i32(v: ImageTransport_Ancillary_HdType) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .LQ_4K => 1i32,
+        .HQ_4K => 2i32,
+    }
+}
+
+pub fn ImageTransport_Ancillary_HdType.from_i32(v: i32) -> Option<ImageTransport_Ancillary_HdType> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.LQ_4K),
+        2i32 => .Some(.HQ_4K),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum VideoTransport_Ancillary_Attribution {
+    NONE,
+    GIPHY,
+    TENOR,
+}
+
+pub fn VideoTransport_Ancillary_Attribution.to_i32(v: VideoTransport_Ancillary_Attribution) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .GIPHY => 1i32,
+        .TENOR => 2i32,
+    }
+}
+
+pub fn VideoTransport_Ancillary_Attribution.from_i32(v: i32) -> Option<VideoTransport_Ancillary_Attribution> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.GIPHY),
+        2i32 => .Some(.TENOR),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AudioTransport_Ancillary_AvatarAudio_AnimationsType {
+    TALKING_A,
+    IDLE_A,
+    TALKING_B,
+    IDLE_B,
+    BACKGROUND,
+}
+
+pub fn AudioTransport_Ancillary_AvatarAudio_AnimationsType.to_i32(v: AudioTransport_Ancillary_AvatarAudio_AnimationsType) -> i32 {
+    match v {
+        .TALKING_A => 0i32,
+        .IDLE_A => 1i32,
+        .TALKING_B => 2i32,
+        .IDLE_B => 3i32,
+        .BACKGROUND => 4i32,
+    }
+}
+
+pub fn AudioTransport_Ancillary_AvatarAudio_AnimationsType.from_i32(v: i32) -> Option<AudioTransport_Ancillary_AvatarAudio_AnimationsType> {
+    match v {
+        0i32 => .Some(.TALKING_A),
+        1i32 => .Some(.IDLE_A),
+        2i32 => .Some(.TALKING_B),
+        3i32 => .Some(.IDLE_B),
+        4i32 => .Some(.BACKGROUND),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AudioTransport_Integral_AudioFormat {
+    UNKNOWN,
+    OPUS,
+}
+
+pub fn AudioTransport_Integral_AudioFormat.to_i32(v: AudioTransport_Integral_AudioFormat) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .OPUS => 1i32,
+    }
+}
+
+pub fn AudioTransport_Integral_AudioFormat.from_i32(v: i32) -> Option<AudioTransport_Integral_AudioFormat> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.OPUS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct WAMediaTransport {
+    pub integral: Option<WAMediaTransport_Integral> = .None
+    pub ancillary: Option<WAMediaTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WAMediaTransport.encode(m: WAMediaTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WAMediaTransport.decode(data: [u8]) -> WAMediaTransport fails { proto.Error } {
+    let out = WAMediaTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(WAMediaTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(WAMediaTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WAMediaTransport_Ancillary {
+    pub file_length: Option<u64> = .None
+    pub mimetype: Option<str> = .None
+    pub thumbnail: Option<WAMediaTransport_Ancillary_Thumbnail> = .None
+    pub object_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WAMediaTransport_Ancillary.encode(m: WAMediaTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_length is .Some(v) { w.present_uint64(1u32, v) }
+    if m.mimetype is .Some(v) { w.present_string(2u32, v) }
+    if m.thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.object_id is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WAMediaTransport_Ancillary.decode(data: [u8]) -> WAMediaTransport_Ancillary fails { proto.Error } {
+    let out = WAMediaTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.thumbnail = .Some(WAMediaTransport_Ancillary_Thumbnail.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WAMediaTransport_Ancillary_Thumbnail {
+    pub jpeg_thumbnail: Option<Vec<u8>> = .None
+    pub downloadable_thumbnail: Option<WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail> = .None
+    pub thumbnail_width: Option<u32> = .None
+    pub thumbnail_height: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WAMediaTransport_Ancillary_Thumbnail.encode(m: WAMediaTransport_Ancillary_Thumbnail) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.jpeg_thumbnail is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.downloadable_thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.thumbnail_width is .Some(v) { w.present_uint32(3u32, v) }
+    if m.thumbnail_height is .Some(v) { w.present_uint32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WAMediaTransport_Ancillary_Thumbnail.decode(data: [u8]) -> WAMediaTransport_Ancillary_Thumbnail fails { proto.Error } {
+    let out = WAMediaTransport_Ancillary_Thumbnail {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.jpeg_thumbnail = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.downloadable_thumbnail = .Some(WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.thumbnail_width = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.thumbnail_height = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail {
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub object_id: Option<str> = .None
+    pub thumbnail_scans_sidecar: Option<Vec<u8>> = .None
+    pub thumbnail_scan_lengths: Vec<u32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail.encode(m: WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.file_enc_sha256 is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.direct_path is .Some(v) { w.present_string(3u32, v) }
+    if m.media_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    if m.object_id is .Some(v) { w.present_string(6u32, v) }
+    if m.thumbnail_scans_sidecar is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    for v in m.thumbnail_scan_lengths { w.present_uint32(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail.decode(data: [u8]) -> WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail fails { proto.Error } {
+    let out = WAMediaTransport_Ancillary_Thumbnail_DownloadableThumbnail {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.thumbnail_scans_sidecar = .Some(r.bytes(data, f)?),
+            8u32 => r.read_repeated_uint32(data, f, mut out.thumbnail_scan_lengths)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WAMediaTransport_Integral {
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WAMediaTransport_Integral.encode(m: WAMediaTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.media_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.file_enc_sha256 is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.direct_path is .Some(v) { w.present_string(4u32, v) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WAMediaTransport_Integral.decode(data: [u8]) -> WAMediaTransport_Integral fails { proto.Error } {
+    let out = WAMediaTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ImageTransport {
+    pub integral: Option<ImageTransport_Integral> = .None
+    pub ancillary: Option<ImageTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ImageTransport.encode(m: ImageTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ImageTransport.decode(data: [u8]) -> ImageTransport fails { proto.Error } {
+    let out = ImageTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(ImageTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(ImageTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ImageTransport_Ancillary {
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub scans_sidecar: Option<Vec<u8>> = .None
+    pub scan_lengths: Vec<u32> = []
+    pub mid_quality_file_sha256: Option<Vec<u8>> = .None
+    pub hd_type: Option<i32> = .None
+    pub memories_concept_scores: Vec<f32> = []
+    pub memories_concept_i_ds: Vec<u32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ImageTransport_Ancillary.encode(m: ImageTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.height is .Some(v) { w.present_uint32(1u32, v) }
+    if m.width is .Some(v) { w.present_uint32(2u32, v) }
+    if m.scans_sidecar is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    for v in m.scan_lengths { w.present_uint32(4u32, v) }
+    if m.mid_quality_file_sha256 is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.hd_type is .Some(v) { w.present_enum_i32(6u32, v) }
+    w.packed_float(7u32, m.memories_concept_scores.view_of())
+    w.packed_uint32(8u32, m.memories_concept_i_ds.view_of())
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ImageTransport_Ancillary.decode(data: [u8]) -> ImageTransport_Ancillary fails { proto.Error } {
+    let out = ImageTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.scans_sidecar = .Some(r.bytes(data, f)?),
+            4u32 => r.read_repeated_uint32(data, f, mut out.scan_lengths)?,
+            5u32 if f.wire() is .LengthDelimited => out.mid_quality_file_sha256 = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .Varint => out.hd_type = .Some(r.enum_i32(data, f)?),
+            7u32 => r.read_repeated_float(data, f, mut out.memories_concept_scores)?,
+            8u32 => r.read_repeated_uint32(data, f, mut out.memories_concept_i_ds)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ImageTransport_Integral {
+    pub transport: Option<WAMediaTransport> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ImageTransport_Integral.encode(m: ImageTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ImageTransport_Integral.decode(data: [u8]) -> ImageTransport_Integral fails { proto.Error } {
+    let out = ImageTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.transport = .Some(WAMediaTransport.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VideoTransport {
+    pub integral: Option<VideoTransport_Integral> = .None
+    pub ancillary: Option<VideoTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VideoTransport.encode(m: VideoTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VideoTransport.decode(data: [u8]) -> VideoTransport fails { proto.Error } {
+    let out = VideoTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(VideoTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(VideoTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VideoTransport_Ancillary {
+    pub seconds: Option<u32> = .None
+    pub caption: Option<sangria.wire.waCommon.MessageText> = .None
+    pub gif_playback: Option<bool> = .None
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub sidecar: Option<Vec<u8>> = .None
+    pub gif_attribution: Option<i32> = .None
+    pub accessibility_label: Option<str> = .None
+    pub is_hd: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VideoTransport_Ancillary.encode(m: VideoTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.seconds is .Some(v) { w.present_uint32(1u32, v) }
+    if m.caption is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.gif_playback is .Some(v) { w.present_bool(3u32, v) }
+    if m.height is .Some(v) { w.present_uint32(4u32, v) }
+    if m.width is .Some(v) { w.present_uint32(5u32, v) }
+    if m.sidecar is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.gif_attribution is .Some(v) { w.present_enum_i32(7u32, v) }
+    if m.accessibility_label is .Some(v) { w.present_string(8u32, v) }
+    if m.is_hd is .Some(v) { w.present_bool(9u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VideoTransport_Ancillary.decode(data: [u8]) -> VideoTransport_Ancillary fails { proto.Error } {
+    let out = VideoTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.seconds = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.caption = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.gif_playback = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.sidecar = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .Varint => out.gif_attribution = .Some(r.enum_i32(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.accessibility_label = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .Varint => out.is_hd = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VideoTransport_Integral {
+    pub transport: Option<WAMediaTransport> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VideoTransport_Integral.encode(m: VideoTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VideoTransport_Integral.decode(data: [u8]) -> VideoTransport_Integral fails { proto.Error } {
+    let out = VideoTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.transport = .Some(WAMediaTransport.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AudioTransport {
+    pub integral: Option<AudioTransport_Integral> = .None
+    pub ancillary: Option<AudioTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AudioTransport.encode(m: AudioTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AudioTransport.decode(data: [u8]) -> AudioTransport fails { proto.Error } {
+    let out = AudioTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(AudioTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(AudioTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AudioTransport_Ancillary {
+    pub seconds: Option<u32> = .None
+    pub avatar_audio: Option<AudioTransport_Ancillary_AvatarAudio> = .None
+    pub waveform_data: Option<str> = .None
+    pub waveform: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AudioTransport_Ancillary.encode(m: AudioTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.seconds is .Some(v) { w.present_uint32(1u32, v) }
+    if m.avatar_audio is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.waveform_data is .Some(v) { w.present_string(3u32, v) }
+    if m.waveform is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AudioTransport_Ancillary.decode(data: [u8]) -> AudioTransport_Ancillary fails { proto.Error } {
+    let out = AudioTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.seconds = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.avatar_audio = .Some(AudioTransport_Ancillary_AvatarAudio.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.waveform_data = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.waveform = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AudioTransport_Ancillary_AvatarAudio {
+    pub pose_id: Option<u32> = .None
+    pub avatar_animations: Vec<AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AudioTransport_Ancillary_AvatarAudio.encode(m: AudioTransport_Ancillary_AvatarAudio) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pose_id is .Some(v) { w.present_uint32(1u32, v) }
+    for sub in m.avatar_animations {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AudioTransport_Ancillary_AvatarAudio.decode(data: [u8]) -> AudioTransport_Ancillary_AvatarAudio fails { proto.Error } {
+    let out = AudioTransport_Ancillary_AvatarAudio {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.pose_id = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.avatar_animations.push(AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations {
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub object_id: Option<str> = .None
+    pub animations_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations.encode(m: AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.file_enc_sha256 is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.direct_path is .Some(v) { w.present_string(3u32, v) }
+    if m.media_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    if m.object_id is .Some(v) { w.present_string(6u32, v) }
+    if m.animations_type is .Some(v) { w.present_enum_i32(7u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations.decode(data: [u8]) -> AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations fails { proto.Error } {
+    let out = AudioTransport_Ancillary_AvatarAudio_DownloadableAvatarAnimations {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.object_id = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .Varint => out.animations_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AudioTransport_Integral {
+    pub transport: Option<WAMediaTransport> = .None
+    pub audio_format: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AudioTransport_Integral.encode(m: AudioTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.audio_format is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AudioTransport_Integral.decode(data: [u8]) -> AudioTransport_Integral fails { proto.Error } {
+    let out = AudioTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.transport = .Some(WAMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.audio_format = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DocumentTransport {
+    pub integral: Option<DocumentTransport_Integral> = .None
+    pub ancillary: Option<DocumentTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DocumentTransport.encode(m: DocumentTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DocumentTransport.decode(data: [u8]) -> DocumentTransport fails { proto.Error } {
+    let out = DocumentTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(DocumentTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(DocumentTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DocumentTransport_Ancillary {
+    pub page_count: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DocumentTransport_Ancillary.encode(m: DocumentTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.page_count is .Some(v) { w.present_uint32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DocumentTransport_Ancillary.decode(data: [u8]) -> DocumentTransport_Ancillary fails { proto.Error } {
+    let out = DocumentTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.page_count = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DocumentTransport_Integral {
+    pub transport: Option<WAMediaTransport> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DocumentTransport_Integral.encode(m: DocumentTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DocumentTransport_Integral.decode(data: [u8]) -> DocumentTransport_Integral fails { proto.Error } {
+    let out = DocumentTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.transport = .Some(WAMediaTransport.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StickerTransport {
+    pub integral: Option<StickerTransport_Integral> = .None
+    pub ancillary: Option<StickerTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StickerTransport.encode(m: StickerTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StickerTransport.decode(data: [u8]) -> StickerTransport fails { proto.Error } {
+    let out = StickerTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(StickerTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(StickerTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StickerTransport_Ancillary {
+    pub page_count: Option<u32> = .None
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub first_frame_length: Option<u32> = .None
+    pub first_frame_sidecar: Option<Vec<u8>> = .None
+    pub mustache_text: Option<str> = .None
+    pub is_third_party: Option<bool> = .None
+    pub receiver_fetch_id: Option<str> = .None
+    pub accessibility_label: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StickerTransport_Ancillary.encode(m: StickerTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.page_count is .Some(v) { w.present_uint32(1u32, v) }
+    if m.height is .Some(v) { w.present_uint32(2u32, v) }
+    if m.width is .Some(v) { w.present_uint32(3u32, v) }
+    if m.first_frame_length is .Some(v) { w.present_uint32(4u32, v) }
+    if m.first_frame_sidecar is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.mustache_text is .Some(v) { w.present_string(6u32, v) }
+    if m.is_third_party is .Some(v) { w.present_bool(7u32, v) }
+    if m.receiver_fetch_id is .Some(v) { w.present_string(8u32, v) }
+    if m.accessibility_label is .Some(v) { w.present_string(9u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StickerTransport_Ancillary.decode(data: [u8]) -> StickerTransport_Ancillary fails { proto.Error } {
+    let out = StickerTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.page_count = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.first_frame_length = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.first_frame_sidecar = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.mustache_text = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .Varint => out.is_third_party = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.receiver_fetch_id = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.accessibility_label = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct StickerTransport_Integral {
+    pub transport: Option<WAMediaTransport> = .None
+    pub is_animated: Option<bool> = .None
+    pub receiver_fetch_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StickerTransport_Integral.encode(m: StickerTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.transport is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.is_animated is .Some(v) { w.present_bool(2u32, v) }
+    if m.receiver_fetch_id is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StickerTransport_Integral.decode(data: [u8]) -> StickerTransport_Integral fails { proto.Error } {
+    let out = StickerTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.transport = .Some(WAMediaTransport.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.is_animated = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.receiver_fetch_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ContactTransport {
+    pub integral: Option<ContactTransport_Integral> = .None
+    pub ancillary: Option<ContactTransport_Ancillary> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ContactTransport.encode(m: ContactTransport) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.integral is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ancillary is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ContactTransport.decode(data: [u8]) -> ContactTransport fails { proto.Error } {
+    let out = ContactTransport {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.integral = .Some(ContactTransport_Integral.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ancillary = .Some(ContactTransport_Ancillary.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ContactTransport_Ancillary {
+    pub display_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ContactTransport_Ancillary.encode(m: ContactTransport_Ancillary) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.display_name is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ContactTransport_Ancillary.decode(data: [u8]) -> ContactTransport_Ancillary fails { proto.Error } {
+    let out = ContactTransport_Ancillary {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.display_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ContactTransport_Integral {
+    pub vcard: Option<str> = .None
+    pub downloadable_vcard: Option<WAMediaTransport> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ContactTransport_Integral.encode(m: ContactTransport_Integral) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.vcard is .Some(v) { w.present_string(1u32, v) }
+    if m.downloadable_vcard is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ContactTransport_Integral.decode(data: [u8]) -> ContactTransport_Integral fails { proto.Error } {
+    let out = ContactTransport_Integral {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.vcard = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.downloadable_vcard = .Some(WAMediaTransport.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,26 @@
+namespace sangria.wire.instamadilloDeleteMessage
+
+@derive(Eq, Show)
+pub struct DeleteMessagePayload {
+    pub message_otid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeleteMessagePayload.encode(m: DeleteMessagePayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_otid is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeleteMessagePayload.decode(data: [u8]) -> DeleteMessagePayload fails { proto.Error } {
+    let out = DeleteMessagePayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_otid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

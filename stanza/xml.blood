@@ -1,4 +1,4 @@
-namespace sangria.codec.binary
+namespace sangria.stanza
 
 pub const XML_REDACTED: str = "[redacted]"
 pub const XML_MAX_HEX_BYTES: u64 = 128u64

@@ -1,0 +1,16 @@
+namespace sangria.model.rich
+
+@derive(Eq, Show)
+pub enum EntityMeta {
+    Citation,
+    InlineLink { url: str, display_name: str },
+    DeepLink { deeplink_url: str, text: str },
+    Latex { expression: str },
+    Raw { payload: Vec<u8> },
+}
+
+@derive(Eq, Show)
+pub struct TextEntity {
+    pub key: str
+    pub metadata: Option<EntityMeta> = .None
+}

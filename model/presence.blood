@@ -1,0 +1,71 @@
+namespace sangria.model
+
+@derive(Eq, Show, Copy)
+pub enum Availability {
+    Available,
+    Unavailable,
+}
+
+pub fn Availability.wire_name(a: Availability) -> str {
+    match a {
+        .Available => "available",
+        .Unavailable => "unavailable",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum TypingState {
+    Composing,
+    Paused,
+}
+
+pub fn TypingState.wire_name(s: TypingState) -> str {
+    match s {
+        .Composing => "composing",
+        .Paused => "paused",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum TypingMedia {
+    Text,
+    Audio,
+}
+
+pub fn TypingMedia.wire_name(m: TypingMedia) -> str {
+    match m {
+        .Text => "",
+        .Audio => "audio",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ReceiptKind {
+    Delivered,
+    Sender,
+    Retry,
+    Read,
+    ReadSelf,
+    Played,
+    PlayedSelf,
+    ServerError,
+    Inactive,
+    PeerMsg,
+    HistorySync,
+}
+
+pub fn ReceiptKind.wire_name(r: ReceiptKind) -> str {
+    match r {
+        .Delivered => "",
+        .Sender => "sender",
+        .Retry => "retry",
+        .Read => "read",
+        .ReadSelf => "read-self",
+        .Played => "played",
+        .PlayedSelf => "played-self",
+        .ServerError => "server-error",
+        .Inactive => "inactive",
+        .PeerMsg => "peer_msg",
+        .HistorySync => "hist_sync",
+    }
+}

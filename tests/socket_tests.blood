@@ -1,0 +1,69 @@
+namespace sangria.tests
+
+test "socket frame header sent once and chunk reassembly" {
+    let fs = sangria.link.FrameSocket.new()
+    assert(!fs.is_connected())
+    fs.mark_connected()?
+    assert(fs.is_connected())
+
+    let first = fs.encode_outbound([1u8, 2u8][0u64..2u64])?
+    assert(first.len() == 9u64)
+    assert(first[0] == 87u8 && first[1] == 65u8 && first[2] == 6u8)
+    assert(first[6] == 2u8 && first[7] == 1u8 && first[8] == 2u8)
+
+    let second = fs.encode_outbound([9u8][0u64..1u64])?
+    assert(second.len() == 4u64)
+    assert(second[2] == 1u8 && second[3] == 9u8)
+
+    let partial = fs.receive_chunk(second.view_of()[0u64..2u64])?
+    assert(partial.len() == 0u64)
+    let done = fs.receive_chunk(second.view_of()[2u64..4u64])?
+    assert(done.len() == 1u64)
+    assert(done[0] == [9u8].to_vec())
+
+    fs.close()
+    assert(!fs.is_connected())
+}
+
+test "socket noise socket roundtrip and stop" {
+    let c_nh = sangria.link.NoiseHandshake.start(
+        sangria.link.NOISE_START_PATTERN,
+        sangria.link.WA_CONN_HEADER[0u64..4u64],
+    )
+    let s_nh = sangria.link.NoiseHandshake.start(
+        sangria.link.NOISE_START_PATTERN,
+        sangria.link.WA_CONN_HEADER[0u64..4u64],
+    )
+    let c_cipher = c_nh.finish()?
+    let s_cipher = s_nh.finish()?.swap_roles()
+
+    let c_fs = sangria.link.FrameSocket.new()
+    c_fs.mark_connected()?
+    let c_ns = sangria.link.NoiseSocket.new(move c_fs, move c_cipher)
+    assert(c_ns.is_connected())
+
+    let framed = c_ns.seal_outbound_frame([10u8, 20u8, 30u8][0u64..3u64])?
+    let s_dec = sangria.link.FrameDecoder.new()
+    let got = s_dec.push(framed.view_of()[4u64..framed.len()])?
+    assert(got.len() == 1u64)
+    let opened = s_cipher.decrypt_frame(got[0].view_of())?
+    assert(opened == [10u8, 20u8, 30u8].to_vec())
+
+    c_ns.stop(true)
+    assert(!c_ns.is_connected())
+    let closed_send = try {
+        let _ = c_ns.seal_outbound_frame([1u8][0u64..1u64])?
+        false
+    } catch {
+        sangria.link.TransportError.Closed => true,
+        _ => false,
+    }
+    assert(closed_send)
+}
+
+test "socket reconnect policy bounds" {
+    let p = sangria.link.ReconnectPolicy { base_ms: 1_000u64, max_ms: 10_000u64 }
+    assert(p.backoff_ms(0u32, 0u8) == 1_000u64)
+    assert(p.backoff_ms(0u32, 255u8) == 1_250u64)
+    assert(p.backoff_ms(20u32, 255u8) == 10_000u64)
+}

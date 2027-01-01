@@ -1,0 +1,192 @@
+namespace sangria.wire.waAdv
+
+@derive(Eq, Show, Copy)
+pub enum ADVEncryptionType {
+    E2EE,
+    HOSTED,
+}
+
+pub fn ADVEncryptionType.to_i32(v: ADVEncryptionType) -> i32 {
+    match v {
+        .E2EE => 0i32,
+        .HOSTED => 1i32,
+    }
+}
+
+pub fn ADVEncryptionType.from_i32(v: i32) -> Option<ADVEncryptionType> {
+    match v {
+        0i32 => .Some(.E2EE),
+        1i32 => .Some(.HOSTED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct ADVKeyIndexList {
+    pub raw_id: Option<u32> = .None
+    pub timestamp: Option<u64> = .None
+    pub current_index: Option<u32> = .None
+    pub valid_indexes: Vec<u32> = []
+    pub account_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ADVKeyIndexList.encode(m: ADVKeyIndexList) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.raw_id is .Some(v) { w.present_uint32(1u32, v) }
+    if m.timestamp is .Some(v) { w.present_uint64(2u32, v) }
+    if m.current_index is .Some(v) { w.present_uint32(3u32, v) }
+    w.packed_uint32(4u32, m.valid_indexes.view_of())
+    if m.account_type is .Some(v) { w.present_enum_i32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ADVKeyIndexList.decode(data: [u8]) -> ADVKeyIndexList fails { proto.Error } {
+    let out = ADVKeyIndexList {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.raw_id = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.timestamp = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .Varint => out.current_index = .Some(r.uint32(data, f)?),
+            4u32 => r.read_repeated_uint32(data, f, mut out.valid_indexes)?,
+            5u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ADVSignedKeyIndexList {
+    pub details: Option<Vec<u8>> = .None
+    pub account_signature: Option<Vec<u8>> = .None
+    pub account_signature_key: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ADVSignedKeyIndexList.encode(m: ADVSignedKeyIndexList) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.account_signature is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.account_signature_key is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ADVSignedKeyIndexList.decode(data: [u8]) -> ADVSignedKeyIndexList fails { proto.Error } {
+    let out = ADVSignedKeyIndexList {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.account_signature = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.account_signature_key = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ADVDeviceIdentity {
+    pub raw_id: Option<u32> = .None
+    pub timestamp: Option<u64> = .None
+    pub key_index: Option<u32> = .None
+    pub account_type: Option<i32> = .None
+    pub device_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ADVDeviceIdentity.encode(m: ADVDeviceIdentity) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.raw_id is .Some(v) { w.present_uint32(1u32, v) }
+    if m.timestamp is .Some(v) { w.present_uint64(2u32, v) }
+    if m.key_index is .Some(v) { w.present_uint32(3u32, v) }
+    if m.account_type is .Some(v) { w.present_enum_i32(4u32, v) }
+    if m.device_type is .Some(v) { w.present_enum_i32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ADVDeviceIdentity.decode(data: [u8]) -> ADVDeviceIdentity fails { proto.Error } {
+    let out = ADVDeviceIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.raw_id = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.timestamp = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .Varint => out.key_index = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .Varint => out.device_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ADVSignedDeviceIdentity {
+    pub details: Option<Vec<u8>> = .None
+    pub account_signature_key: Option<Vec<u8>> = .None
+    pub account_signature: Option<Vec<u8>> = .None
+    pub device_signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ADVSignedDeviceIdentity.encode(m: ADVSignedDeviceIdentity) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.account_signature_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.account_signature is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.device_signature is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ADVSignedDeviceIdentity.decode(data: [u8]) -> ADVSignedDeviceIdentity fails { proto.Error } {
+    let out = ADVSignedDeviceIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.account_signature_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.account_signature = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.device_signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ADVSignedDeviceIdentityHMAC {
+    pub details: Option<Vec<u8>> = .None
+    pub hmac: Option<Vec<u8>> = .None
+    pub account_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ADVSignedDeviceIdentityHMAC.encode(m: ADVSignedDeviceIdentityHMAC) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.hmac is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.account_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ADVSignedDeviceIdentityHMAC.decode(data: [u8]) -> ADVSignedDeviceIdentityHMAC fails { proto.Error } {
+    let out = ADVSignedDeviceIdentityHMAC {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.hmac = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

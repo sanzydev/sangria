@@ -1,0 +1,2453 @@
+namespace sangria.wire.waBotMetadata
+
+@derive(Eq, Show, Copy)
+pub enum BotMetricsEntryPoint {
+    FAVICON,
+    CHATLIST,
+    AISEARCH_NULL_STATE_PAPER_PLANE,
+    AISEARCH_NULL_STATE_SUGGESTION,
+    AISEARCH_TYPE_AHEAD_SUGGESTION,
+    AISEARCH_TYPE_AHEAD_PAPER_PLANE,
+    AISEARCH_TYPE_AHEAD_RESULT_CHATLIST,
+    AISEARCH_TYPE_AHEAD_RESULT_MESSAGES,
+    AIVOICE_SEARCH_BAR,
+    AIVOICE_FAVICON,
+    AISTUDIO,
+    DEEPLINK,
+    NOTIFICATION,
+    PROFILE_MESSAGE_BUTTON,
+    FORWARD,
+    APP_SHORTCUT,
+    FF_FAMILY,
+    AI_TAB,
+    AI_HOME,
+    AI_DEEPLINK_IMMERSIVE,
+    AI_DEEPLINK,
+    META_AI_CHAT_SHORTCUT_AI_STUDIO,
+    UGC_CHAT_SHORTCUT_AI_STUDIO,
+    NEW_CHAT_AI_STUDIO,
+    AIVOICE_FAVICON_CALL_HISTORY,
+    ASK_META_AI_CONTEXT_MENU,
+    ASK_META_AI_CONTEXT_MENU_1ON1,
+    ASK_META_AI_CONTEXT_MENU_GROUP,
+    INVOKE_META_AI_1ON1,
+    INVOKE_META_AI_GROUP,
+    META_AI_FORWARD,
+    NEW_CHAT_AI_CONTACT,
+}
+
+pub fn BotMetricsEntryPoint.to_i32(v: BotMetricsEntryPoint) -> i32 {
+    match v {
+        .FAVICON => 1i32,
+        .CHATLIST => 2i32,
+        .AISEARCH_NULL_STATE_PAPER_PLANE => 3i32,
+        .AISEARCH_NULL_STATE_SUGGESTION => 4i32,
+        .AISEARCH_TYPE_AHEAD_SUGGESTION => 5i32,
+        .AISEARCH_TYPE_AHEAD_PAPER_PLANE => 6i32,
+        .AISEARCH_TYPE_AHEAD_RESULT_CHATLIST => 7i32,
+        .AISEARCH_TYPE_AHEAD_RESULT_MESSAGES => 8i32,
+        .AIVOICE_SEARCH_BAR => 9i32,
+        .AIVOICE_FAVICON => 10i32,
+        .AISTUDIO => 11i32,
+        .DEEPLINK => 12i32,
+        .NOTIFICATION => 13i32,
+        .PROFILE_MESSAGE_BUTTON => 14i32,
+        .FORWARD => 15i32,
+        .APP_SHORTCUT => 16i32,
+        .FF_FAMILY => 17i32,
+        .AI_TAB => 18i32,
+        .AI_HOME => 19i32,
+        .AI_DEEPLINK_IMMERSIVE => 20i32,
+        .AI_DEEPLINK => 21i32,
+        .META_AI_CHAT_SHORTCUT_AI_STUDIO => 22i32,
+        .UGC_CHAT_SHORTCUT_AI_STUDIO => 23i32,
+        .NEW_CHAT_AI_STUDIO => 24i32,
+        .AIVOICE_FAVICON_CALL_HISTORY => 25i32,
+        .ASK_META_AI_CONTEXT_MENU => 26i32,
+        .ASK_META_AI_CONTEXT_MENU_1ON1 => 27i32,
+        .ASK_META_AI_CONTEXT_MENU_GROUP => 28i32,
+        .INVOKE_META_AI_1ON1 => 29i32,
+        .INVOKE_META_AI_GROUP => 30i32,
+        .META_AI_FORWARD => 31i32,
+        .NEW_CHAT_AI_CONTACT => 32i32,
+    }
+}
+
+pub fn BotMetricsEntryPoint.from_i32(v: i32) -> Option<BotMetricsEntryPoint> {
+    match v {
+        1i32 => .Some(.FAVICON),
+        2i32 => .Some(.CHATLIST),
+        3i32 => .Some(.AISEARCH_NULL_STATE_PAPER_PLANE),
+        4i32 => .Some(.AISEARCH_NULL_STATE_SUGGESTION),
+        5i32 => .Some(.AISEARCH_TYPE_AHEAD_SUGGESTION),
+        6i32 => .Some(.AISEARCH_TYPE_AHEAD_PAPER_PLANE),
+        7i32 => .Some(.AISEARCH_TYPE_AHEAD_RESULT_CHATLIST),
+        8i32 => .Some(.AISEARCH_TYPE_AHEAD_RESULT_MESSAGES),
+        9i32 => .Some(.AIVOICE_SEARCH_BAR),
+        10i32 => .Some(.AIVOICE_FAVICON),
+        11i32 => .Some(.AISTUDIO),
+        12i32 => .Some(.DEEPLINK),
+        13i32 => .Some(.NOTIFICATION),
+        14i32 => .Some(.PROFILE_MESSAGE_BUTTON),
+        15i32 => .Some(.FORWARD),
+        16i32 => .Some(.APP_SHORTCUT),
+        17i32 => .Some(.FF_FAMILY),
+        18i32 => .Some(.AI_TAB),
+        19i32 => .Some(.AI_HOME),
+        20i32 => .Some(.AI_DEEPLINK_IMMERSIVE),
+        21i32 => .Some(.AI_DEEPLINK),
+        22i32 => .Some(.META_AI_CHAT_SHORTCUT_AI_STUDIO),
+        23i32 => .Some(.UGC_CHAT_SHORTCUT_AI_STUDIO),
+        24i32 => .Some(.NEW_CHAT_AI_STUDIO),
+        25i32 => .Some(.AIVOICE_FAVICON_CALL_HISTORY),
+        26i32 => .Some(.ASK_META_AI_CONTEXT_MENU),
+        27i32 => .Some(.ASK_META_AI_CONTEXT_MENU_1ON1),
+        28i32 => .Some(.ASK_META_AI_CONTEXT_MENU_GROUP),
+        29i32 => .Some(.INVOKE_META_AI_1ON1),
+        30i32 => .Some(.INVOKE_META_AI_GROUP),
+        31i32 => .Some(.META_AI_FORWARD),
+        32i32 => .Some(.NEW_CHAT_AI_CONTACT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotMetricsThreadEntryPoint {
+    AI_TAB_THREAD,
+    AI_HOME_THREAD,
+    AI_DEEPLINK_IMMERSIVE_THREAD,
+    AI_DEEPLINK_THREAD,
+    ASK_META_AI_CONTEXT_MENU_THREAD,
+}
+
+pub fn BotMetricsThreadEntryPoint.to_i32(v: BotMetricsThreadEntryPoint) -> i32 {
+    match v {
+        .AI_TAB_THREAD => 1i32,
+        .AI_HOME_THREAD => 2i32,
+        .AI_DEEPLINK_IMMERSIVE_THREAD => 3i32,
+        .AI_DEEPLINK_THREAD => 4i32,
+        .ASK_META_AI_CONTEXT_MENU_THREAD => 5i32,
+    }
+}
+
+pub fn BotMetricsThreadEntryPoint.from_i32(v: i32) -> Option<BotMetricsThreadEntryPoint> {
+    match v {
+        1i32 => .Some(.AI_TAB_THREAD),
+        2i32 => .Some(.AI_HOME_THREAD),
+        3i32 => .Some(.AI_DEEPLINK_IMMERSIVE_THREAD),
+        4i32 => .Some(.AI_DEEPLINK_THREAD),
+        5i32 => .Some(.ASK_META_AI_CONTEXT_MENU_THREAD),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotSessionSource {
+    NONE,
+    NULL_STATE,
+    TYPEAHEAD,
+    USER_INPUT,
+    EMU_FLASH,
+    EMU_FLASH_FOLLOWUP,
+    VOICE,
+}
+
+pub fn BotSessionSource.to_i32(v: BotSessionSource) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .NULL_STATE => 1i32,
+        .TYPEAHEAD => 2i32,
+        .USER_INPUT => 3i32,
+        .EMU_FLASH => 4i32,
+        .EMU_FLASH_FOLLOWUP => 5i32,
+        .VOICE => 6i32,
+    }
+}
+
+pub fn BotSessionSource.from_i32(v: i32) -> Option<BotSessionSource> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.NULL_STATE),
+        2i32 => .Some(.TYPEAHEAD),
+        3i32 => .Some(.USER_INPUT),
+        4i32 => .Some(.EMU_FLASH),
+        5i32 => .Some(.EMU_FLASH_FOLLOWUP),
+        6i32 => .Some(.VOICE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotPluginMetadata_PluginType {
+    UNKNOWN_PLUGIN,
+    REELS,
+    SEARCH,
+}
+
+pub fn BotPluginMetadata_PluginType.to_i32(v: BotPluginMetadata_PluginType) -> i32 {
+    match v {
+        .UNKNOWN_PLUGIN => 0i32,
+        .REELS => 1i32,
+        .SEARCH => 2i32,
+    }
+}
+
+pub fn BotPluginMetadata_PluginType.from_i32(v: i32) -> Option<BotPluginMetadata_PluginType> {
+    match v {
+        0i32 => .Some(.UNKNOWN_PLUGIN),
+        1i32 => .Some(.REELS),
+        2i32 => .Some(.SEARCH),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotPluginMetadata_SearchProvider {
+    UNKNOWN,
+    BING,
+    GOOGLE,
+    SUPPORT,
+}
+
+pub fn BotPluginMetadata_SearchProvider.to_i32(v: BotPluginMetadata_SearchProvider) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .BING => 1i32,
+        .GOOGLE => 2i32,
+        .SUPPORT => 3i32,
+    }
+}
+
+pub fn BotPluginMetadata_SearchProvider.from_i32(v: i32) -> Option<BotPluginMetadata_SearchProvider> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.BING),
+        2i32 => .Some(.GOOGLE),
+        3i32 => .Some(.SUPPORT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotLinkedAccount_BotLinkedAccountType {
+    BOT_LINKED_ACCOUNT_TYPE_1P,
+}
+
+pub fn BotLinkedAccount_BotLinkedAccountType.to_i32(v: BotLinkedAccount_BotLinkedAccountType) -> i32 {
+    match v {
+        .BOT_LINKED_ACCOUNT_TYPE_1P => 0i32,
+    }
+}
+
+pub fn BotLinkedAccount_BotLinkedAccountType.from_i32(v: i32) -> Option<BotLinkedAccount_BotLinkedAccountType> {
+    match v {
+        0i32 => .Some(.BOT_LINKED_ACCOUNT_TYPE_1P),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotSignatureVerificationUseCaseProof_BotSignatureUseCase {
+    WA_BOT_MSG,
+}
+
+pub fn BotSignatureVerificationUseCaseProof_BotSignatureUseCase.to_i32(v: BotSignatureVerificationUseCaseProof_BotSignatureUseCase) -> i32 {
+    match v {
+        .WA_BOT_MSG => 0i32,
+    }
+}
+
+pub fn BotSignatureVerificationUseCaseProof_BotSignatureUseCase.from_i32(v: i32) -> Option<BotSignatureVerificationUseCaseProof_BotSignatureUseCase> {
+    match v {
+        0i32 => .Some(.WA_BOT_MSG),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotPromotionMessageMetadata_BotPromotionType {
+    UNKNOWN_TYPE,
+    C50,
+    SURVEY_PLATFORM,
+}
+
+pub fn BotPromotionMessageMetadata_BotPromotionType.to_i32(v: BotPromotionMessageMetadata_BotPromotionType) -> i32 {
+    match v {
+        .UNKNOWN_TYPE => 0i32,
+        .C50 => 1i32,
+        .SURVEY_PLATFORM => 2i32,
+    }
+}
+
+pub fn BotPromotionMessageMetadata_BotPromotionType.from_i32(v: i32) -> Option<BotPromotionMessageMetadata_BotPromotionType> {
+    match v {
+        0i32 => .Some(.UNKNOWN_TYPE),
+        1i32 => .Some(.C50),
+        2i32 => .Some(.SURVEY_PLATFORM),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotMediaMetadata_OrientationType {
+    CENTER,
+    LEFT,
+    RIGHT,
+}
+
+pub fn BotMediaMetadata_OrientationType.to_i32(v: BotMediaMetadata_OrientationType) -> i32 {
+    match v {
+        .CENTER => 1i32,
+        .LEFT => 2i32,
+        .RIGHT => 3i32,
+    }
+}
+
+pub fn BotMediaMetadata_OrientationType.from_i32(v: i32) -> Option<BotMediaMetadata_OrientationType> {
+    match v {
+        1i32 => .Some(.CENTER),
+        2i32 => .Some(.LEFT),
+        3i32 => .Some(.RIGHT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotReminderMetadata_ReminderFrequency {
+    ONCE,
+    DAILY,
+    WEEKLY,
+    BIWEEKLY,
+    MONTHLY,
+}
+
+pub fn BotReminderMetadata_ReminderFrequency.to_i32(v: BotReminderMetadata_ReminderFrequency) -> i32 {
+    match v {
+        .ONCE => 1i32,
+        .DAILY => 2i32,
+        .WEEKLY => 3i32,
+        .BIWEEKLY => 4i32,
+        .MONTHLY => 5i32,
+    }
+}
+
+pub fn BotReminderMetadata_ReminderFrequency.from_i32(v: i32) -> Option<BotReminderMetadata_ReminderFrequency> {
+    match v {
+        1i32 => .Some(.ONCE),
+        2i32 => .Some(.DAILY),
+        3i32 => .Some(.WEEKLY),
+        4i32 => .Some(.BIWEEKLY),
+        5i32 => .Some(.MONTHLY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotReminderMetadata_ReminderAction {
+    NOTIFY,
+    CREATE,
+    DELETE,
+    UPDATE,
+}
+
+pub fn BotReminderMetadata_ReminderAction.to_i32(v: BotReminderMetadata_ReminderAction) -> i32 {
+    match v {
+        .NOTIFY => 1i32,
+        .CREATE => 2i32,
+        .DELETE => 3i32,
+        .UPDATE => 4i32,
+    }
+}
+
+pub fn BotReminderMetadata_ReminderAction.from_i32(v: i32) -> Option<BotReminderMetadata_ReminderAction> {
+    match v {
+        1i32 => .Some(.NOTIFY),
+        2i32 => .Some(.CREATE),
+        3i32 => .Some(.DELETE),
+        4i32 => .Some(.UPDATE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotModelMetadata_PremiumModelStatus {
+    UNKNOWN_STATUS,
+    AVAILABLE,
+    QUOTA_EXCEED_LIMIT,
+}
+
+pub fn BotModelMetadata_PremiumModelStatus.to_i32(v: BotModelMetadata_PremiumModelStatus) -> i32 {
+    match v {
+        .UNKNOWN_STATUS => 0i32,
+        .AVAILABLE => 1i32,
+        .QUOTA_EXCEED_LIMIT => 2i32,
+    }
+}
+
+pub fn BotModelMetadata_PremiumModelStatus.from_i32(v: i32) -> Option<BotModelMetadata_PremiumModelStatus> {
+    match v {
+        0i32 => .Some(.UNKNOWN_STATUS),
+        1i32 => .Some(.AVAILABLE),
+        2i32 => .Some(.QUOTA_EXCEED_LIMIT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotModelMetadata_ModelType {
+    UNKNOWN_TYPE,
+    LLAMA_PROD,
+    LLAMA_PROD_PREMIUM,
+}
+
+pub fn BotModelMetadata_ModelType.to_i32(v: BotModelMetadata_ModelType) -> i32 {
+    match v {
+        .UNKNOWN_TYPE => 0i32,
+        .LLAMA_PROD => 1i32,
+        .LLAMA_PROD_PREMIUM => 2i32,
+    }
+}
+
+pub fn BotModelMetadata_ModelType.from_i32(v: i32) -> Option<BotModelMetadata_ModelType> {
+    match v {
+        0i32 => .Some(.UNKNOWN_TYPE),
+        1i32 => .Some(.LLAMA_PROD),
+        2i32 => .Some(.LLAMA_PROD_PREMIUM),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotSearchSourceProvider {
+    UNKNOWN_PROVIDER,
+    OTHER,
+    GOOGLE,
+    BING,
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotSearchSourceProvider.to_i32(v: BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotSearchSourceProvider) -> i32 {
+    match v {
+        .UNKNOWN_PROVIDER => 0i32,
+        .OTHER => 1i32,
+        .GOOGLE => 2i32,
+        .BING => 3i32,
+    }
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotSearchSourceProvider.from_i32(v: i32) -> Option<BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotSearchSourceProvider> {
+    match v {
+        0i32 => .Some(.UNKNOWN_PROVIDER),
+        1i32 => .Some(.OTHER),
+        2i32 => .Some(.GOOGLE),
+        3i32 => .Some(.BING),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotProgressIndicatorMetadata_BotPlanningStepMetadata_PlanningStepStatus {
+    UNKNOWN,
+    PLANNED,
+    EXECUTING,
+    FINISHED,
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_PlanningStepStatus.to_i32(v: BotProgressIndicatorMetadata_BotPlanningStepMetadata_PlanningStepStatus) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .PLANNED => 1i32,
+        .EXECUTING => 2i32,
+        .FINISHED => 3i32,
+    }
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_PlanningStepStatus.from_i32(v: i32) -> Option<BotProgressIndicatorMetadata_BotPlanningStepMetadata_PlanningStepStatus> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.PLANNED),
+        2i32 => .Some(.EXECUTING),
+        3i32 => .Some(.FINISHED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata_BotPlanningSearchSourceProvider {
+    UNKNOWN,
+    OTHER,
+    GOOGLE,
+    BING,
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata_BotPlanningSearchSourceProvider.to_i32(v: BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata_BotPlanningSearchSourceProvider) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .OTHER => 1i32,
+        .GOOGLE => 2i32,
+        .BING => 3i32,
+    }
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata_BotPlanningSearchSourceProvider.from_i32(v: i32) -> Option<BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata_BotPlanningSearchSourceProvider> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.OTHER),
+        2i32 => .Some(.GOOGLE),
+        3i32 => .Some(.BING),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotCapabilityMetadata_BotCapabilityType {
+    UNKNOWN,
+    PROGRESS_INDICATOR,
+    RICH_RESPONSE_HEADING,
+    RICH_RESPONSE_NESTED_LIST,
+    AI_MEMORY,
+    RICH_RESPONSE_THREAD_SURFING,
+    RICH_RESPONSE_TABLE,
+    RICH_RESPONSE_CODE,
+    RICH_RESPONSE_STRUCTURED_RESPONSE,
+    RICH_RESPONSE_INLINE_IMAGE,
+    WA_IG_1P_PLUGIN_RANKING_CONTROL,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_1,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_2,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_3,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_4,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_5,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_6,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_7,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_8,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_9,
+    WA_IG_1P_PLUGIN_RANKING_UPDATE_10,
+    RICH_RESPONSE_SUB_HEADING,
+    RICH_RESPONSE_GRID_IMAGE,
+    AI_STUDIO_UGC_MEMORY,
+    RICH_RESPONSE_LATEX,
+    RICH_RESPONSE_MAPS,
+    RICH_RESPONSE_INLINE_REELS,
+    AGENTIC_PLANNING,
+    ACCOUNT_LINKING,
+    STREAMING_DISAGGREGATION,
+    RICH_RESPONSE_GRID_IMAGE_3P,
+    RICH_RESPONSE_LATEX_INLINE,
+    QUERY_PLAN,
+    PROACTIVE_MESSAGE,
+    RICH_RESPONSE_UNIFIED_RESPONSE,
+    PROMOTION_MESSAGE,
+    SIMPLIFIED_PROFILE_PAGE,
+    RICH_RESPONSE_SOURCES_IN_MESSAGE,
+    RICH_RESPONSE_SIDE_BY_SIDE_SURVEY,
+    RICH_RESPONSE_UNIFIED_TEXT_COMPONENT,
+    AI_SHARED_MEMORY,
+    RICH_RESPONSE_UNIFIED_SOURCES,
+    RICH_RESPONSE_UNIFIED_DOMAIN_CITATIONS,
+}
+
+pub fn BotCapabilityMetadata_BotCapabilityType.to_i32(v: BotCapabilityMetadata_BotCapabilityType) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .PROGRESS_INDICATOR => 1i32,
+        .RICH_RESPONSE_HEADING => 2i32,
+        .RICH_RESPONSE_NESTED_LIST => 3i32,
+        .AI_MEMORY => 4i32,
+        .RICH_RESPONSE_THREAD_SURFING => 5i32,
+        .RICH_RESPONSE_TABLE => 6i32,
+        .RICH_RESPONSE_CODE => 7i32,
+        .RICH_RESPONSE_STRUCTURED_RESPONSE => 8i32,
+        .RICH_RESPONSE_INLINE_IMAGE => 9i32,
+        .WA_IG_1P_PLUGIN_RANKING_CONTROL => 10i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_1 => 11i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_2 => 12i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_3 => 13i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_4 => 14i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_5 => 15i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_6 => 16i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_7 => 17i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_8 => 18i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_9 => 19i32,
+        .WA_IG_1P_PLUGIN_RANKING_UPDATE_10 => 20i32,
+        .RICH_RESPONSE_SUB_HEADING => 21i32,
+        .RICH_RESPONSE_GRID_IMAGE => 22i32,
+        .AI_STUDIO_UGC_MEMORY => 23i32,
+        .RICH_RESPONSE_LATEX => 24i32,
+        .RICH_RESPONSE_MAPS => 25i32,
+        .RICH_RESPONSE_INLINE_REELS => 26i32,
+        .AGENTIC_PLANNING => 27i32,
+        .ACCOUNT_LINKING => 28i32,
+        .STREAMING_DISAGGREGATION => 29i32,
+        .RICH_RESPONSE_GRID_IMAGE_3P => 30i32,
+        .RICH_RESPONSE_LATEX_INLINE => 31i32,
+        .QUERY_PLAN => 32i32,
+        .PROACTIVE_MESSAGE => 33i32,
+        .RICH_RESPONSE_UNIFIED_RESPONSE => 34i32,
+        .PROMOTION_MESSAGE => 35i32,
+        .SIMPLIFIED_PROFILE_PAGE => 36i32,
+        .RICH_RESPONSE_SOURCES_IN_MESSAGE => 37i32,
+        .RICH_RESPONSE_SIDE_BY_SIDE_SURVEY => 38i32,
+        .RICH_RESPONSE_UNIFIED_TEXT_COMPONENT => 39i32,
+        .AI_SHARED_MEMORY => 40i32,
+        .RICH_RESPONSE_UNIFIED_SOURCES => 41i32,
+        .RICH_RESPONSE_UNIFIED_DOMAIN_CITATIONS => 42i32,
+    }
+}
+
+pub fn BotCapabilityMetadata_BotCapabilityType.from_i32(v: i32) -> Option<BotCapabilityMetadata_BotCapabilityType> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.PROGRESS_INDICATOR),
+        2i32 => .Some(.RICH_RESPONSE_HEADING),
+        3i32 => .Some(.RICH_RESPONSE_NESTED_LIST),
+        4i32 => .Some(.AI_MEMORY),
+        5i32 => .Some(.RICH_RESPONSE_THREAD_SURFING),
+        6i32 => .Some(.RICH_RESPONSE_TABLE),
+        7i32 => .Some(.RICH_RESPONSE_CODE),
+        8i32 => .Some(.RICH_RESPONSE_STRUCTURED_RESPONSE),
+        9i32 => .Some(.RICH_RESPONSE_INLINE_IMAGE),
+        10i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_CONTROL),
+        11i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_1),
+        12i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_2),
+        13i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_3),
+        14i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_4),
+        15i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_5),
+        16i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_6),
+        17i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_7),
+        18i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_8),
+        19i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_9),
+        20i32 => .Some(.WA_IG_1P_PLUGIN_RANKING_UPDATE_10),
+        21i32 => .Some(.RICH_RESPONSE_SUB_HEADING),
+        22i32 => .Some(.RICH_RESPONSE_GRID_IMAGE),
+        23i32 => .Some(.AI_STUDIO_UGC_MEMORY),
+        24i32 => .Some(.RICH_RESPONSE_LATEX),
+        25i32 => .Some(.RICH_RESPONSE_MAPS),
+        26i32 => .Some(.RICH_RESPONSE_INLINE_REELS),
+        27i32 => .Some(.AGENTIC_PLANNING),
+        28i32 => .Some(.ACCOUNT_LINKING),
+        29i32 => .Some(.STREAMING_DISAGGREGATION),
+        30i32 => .Some(.RICH_RESPONSE_GRID_IMAGE_3P),
+        31i32 => .Some(.RICH_RESPONSE_LATEX_INLINE),
+        32i32 => .Some(.QUERY_PLAN),
+        33i32 => .Some(.PROACTIVE_MESSAGE),
+        34i32 => .Some(.RICH_RESPONSE_UNIFIED_RESPONSE),
+        35i32 => .Some(.PROMOTION_MESSAGE),
+        36i32 => .Some(.SIMPLIFIED_PROFILE_PAGE),
+        37i32 => .Some(.RICH_RESPONSE_SOURCES_IN_MESSAGE),
+        38i32 => .Some(.RICH_RESPONSE_SIDE_BY_SIDE_SURVEY),
+        39i32 => .Some(.RICH_RESPONSE_UNIFIED_TEXT_COMPONENT),
+        40i32 => .Some(.AI_SHARED_MEMORY),
+        41i32 => .Some(.RICH_RESPONSE_UNIFIED_SOURCES),
+        42i32 => .Some(.RICH_RESPONSE_UNIFIED_DOMAIN_CITATIONS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotModeSelectionMetadata_BotUserSelectionMode {
+    UNKNOWN_MODE,
+    REASONING_MODE,
+}
+
+pub fn BotModeSelectionMetadata_BotUserSelectionMode.to_i32(v: BotModeSelectionMetadata_BotUserSelectionMode) -> i32 {
+    match v {
+        .UNKNOWN_MODE => 0i32,
+        .REASONING_MODE => 1i32,
+    }
+}
+
+pub fn BotModeSelectionMetadata_BotUserSelectionMode.from_i32(v: i32) -> Option<BotModeSelectionMetadata_BotUserSelectionMode> {
+    match v {
+        0i32 => .Some(.UNKNOWN_MODE),
+        1i32 => .Some(.REASONING_MODE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotQuotaMetadata_BotFeatureQuotaMetadata_BotFeatureType {
+    UNKNOWN_FEATURE,
+    REASONING_FEATURE,
+}
+
+pub fn BotQuotaMetadata_BotFeatureQuotaMetadata_BotFeatureType.to_i32(v: BotQuotaMetadata_BotFeatureQuotaMetadata_BotFeatureType) -> i32 {
+    match v {
+        .UNKNOWN_FEATURE => 0i32,
+        .REASONING_FEATURE => 1i32,
+    }
+}
+
+pub fn BotQuotaMetadata_BotFeatureQuotaMetadata_BotFeatureType.from_i32(v: i32) -> Option<BotQuotaMetadata_BotFeatureQuotaMetadata_BotFeatureType> {
+    match v {
+        0i32 => .Some(.UNKNOWN_FEATURE),
+        1i32 => .Some(.REASONING_FEATURE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotImagineMetadata_ImagineType {
+    UNKNOWN,
+    IMAGINE,
+    MEMU,
+    FLASH,
+    EDIT,
+}
+
+pub fn BotImagineMetadata_ImagineType.to_i32(v: BotImagineMetadata_ImagineType) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .IMAGINE => 1i32,
+        .MEMU => 2i32,
+        .FLASH => 3i32,
+        .EDIT => 4i32,
+    }
+}
+
+pub fn BotImagineMetadata_ImagineType.from_i32(v: i32) -> Option<BotImagineMetadata_ImagineType> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.IMAGINE),
+        2i32 => .Some(.MEMU),
+        3i32 => .Some(.FLASH),
+        4i32 => .Some(.EDIT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotSourcesMetadata_BotSourceItem_SourceProvider {
+    UNKNOWN,
+    BING,
+    GOOGLE,
+    SUPPORT,
+    OTHER,
+}
+
+pub fn BotSourcesMetadata_BotSourceItem_SourceProvider.to_i32(v: BotSourcesMetadata_BotSourceItem_SourceProvider) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .BING => 1i32,
+        .GOOGLE => 2i32,
+        .SUPPORT => 3i32,
+        .OTHER => 4i32,
+    }
+}
+
+pub fn BotSourcesMetadata_BotSourceItem_SourceProvider.from_i32(v: i32) -> Option<BotSourcesMetadata_BotSourceItem_SourceProvider> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.BING),
+        2i32 => .Some(.GOOGLE),
+        3i32 => .Some(.SUPPORT),
+        4i32 => .Some(.OTHER),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotMessageOrigin_BotMessageOriginType {
+    BOT_MESSAGE_ORIGIN_TYPE_AI_INITIATED,
+}
+
+pub fn BotMessageOrigin_BotMessageOriginType.to_i32(v: BotMessageOrigin_BotMessageOriginType) -> i32 {
+    match v {
+        .BOT_MESSAGE_ORIGIN_TYPE_AI_INITIATED => 0i32,
+    }
+}
+
+pub fn BotMessageOrigin_BotMessageOriginType.from_i32(v: i32) -> Option<BotMessageOrigin_BotMessageOriginType> {
+    match v {
+        0i32 => .Some(.BOT_MESSAGE_ORIGIN_TYPE_AI_INITIATED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum AIThreadInfo_AIThreadClientInfo_AIThreadType {
+    UNKNOWN,
+    DEFAULT,
+    INCOGNITO,
+}
+
+pub fn AIThreadInfo_AIThreadClientInfo_AIThreadType.to_i32(v: AIThreadInfo_AIThreadClientInfo_AIThreadType) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .DEFAULT => 1i32,
+        .INCOGNITO => 2i32,
+    }
+}
+
+pub fn AIThreadInfo_AIThreadClientInfo_AIThreadType.from_i32(v: i32) -> Option<AIThreadInfo_AIThreadClientInfo_AIThreadType> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.DEFAULT),
+        2i32 => .Some(.INCOGNITO),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct BotPluginMetadata {
+    pub provider: Option<i32> = .None
+    pub plugin_type: Option<i32> = .None
+    pub thumbnail_cdnurl: Option<str> = .None
+    pub profile_photo_cdnurl: Option<str> = .None
+    pub search_provider_url: Option<str> = .None
+    pub reference_index: Option<u32> = .None
+    pub expected_links_count: Option<u32> = .None
+    pub search_query: Option<str> = .None
+    pub parent_plugin_message_key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub deprecated_field: Option<i32> = .None
+    pub parent_plugin_type: Option<i32> = .None
+    pub favicon_cdnurl: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotPluginMetadata.encode(m: BotPluginMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.provider is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.plugin_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.thumbnail_cdnurl is .Some(v) { w.present_string(3u32, v) }
+    if m.profile_photo_cdnurl is .Some(v) { w.present_string(4u32, v) }
+    if m.search_provider_url is .Some(v) { w.present_string(5u32, v) }
+    if m.reference_index is .Some(v) { w.present_uint32(6u32, v) }
+    if m.expected_links_count is .Some(v) { w.present_uint32(7u32, v) }
+    if m.search_query is .Some(v) { w.present_string(9u32, v) }
+    if m.parent_plugin_message_key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.deprecated_field is .Some(v) { w.present_enum_i32(11u32, v) }
+    if m.parent_plugin_type is .Some(v) { w.present_enum_i32(12u32, v) }
+    if m.favicon_cdnurl is .Some(v) { w.present_string(13u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotPluginMetadata.decode(data: [u8]) -> BotPluginMetadata fails { proto.Error } {
+    let out = BotPluginMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.provider = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .Varint => out.plugin_type = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.thumbnail_cdnurl = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.profile_photo_cdnurl = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.search_provider_url = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.reference_index = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .Varint => out.expected_links_count = .Some(r.uint32(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.search_query = .Some(r.string(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.parent_plugin_message_key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            11u32 if f.wire() is .Varint => out.deprecated_field = .Some(r.enum_i32(data, f)?),
+            12u32 if f.wire() is .Varint => out.parent_plugin_type = .Some(r.enum_i32(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.favicon_cdnurl = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotLinkedAccount {
+    pub type_val: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotLinkedAccount.encode(m: BotLinkedAccount) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotLinkedAccount.decode(data: [u8]) -> BotLinkedAccount fails { proto.Error } {
+    let out = BotLinkedAccount {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotSignatureVerificationUseCaseProof {
+    pub version: Option<i32> = .None
+    pub use_case: Option<i32> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub certificate_chain: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotSignatureVerificationUseCaseProof.encode(m: BotSignatureVerificationUseCaseProof) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.version is .Some(v) { w.present_int32(1u32, v) }
+    if m.use_case is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.signature is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.certificate_chain is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotSignatureVerificationUseCaseProof.decode(data: [u8]) -> BotSignatureVerificationUseCaseProof fails { proto.Error } {
+    let out = BotSignatureVerificationUseCaseProof {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.version = .Some(r.int32(data, f)?),
+            2u32 if f.wire() is .Varint => out.use_case = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.certificate_chain = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotPromotionMessageMetadata {
+    pub promotion_type: Option<i32> = .None
+    pub button_title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotPromotionMessageMetadata.encode(m: BotPromotionMessageMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.promotion_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.button_title is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotPromotionMessageMetadata.decode(data: [u8]) -> BotPromotionMessageMetadata fails { proto.Error } {
+    let out = BotPromotionMessageMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.promotion_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.button_title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMediaMetadata {
+    pub file_sha256: Option<str> = .None
+    pub media_key: Option<str> = .None
+    pub file_enc_sha256: Option<str> = .None
+    pub direct_path: Option<str> = .None
+    pub media_key_timestamp: Option<i64> = .None
+    pub mimetype: Option<str> = .None
+    pub orientation_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMediaMetadata.encode(m: BotMediaMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(v) { w.present_string(1u32, v) }
+    if m.media_key is .Some(v) { w.present_string(2u32, v) }
+    if m.file_enc_sha256 is .Some(v) { w.present_string(3u32, v) }
+    if m.direct_path is .Some(v) { w.present_string(4u32, v) }
+    if m.media_key_timestamp is .Some(v) { w.present_int64(5u32, v) }
+    if m.mimetype is .Some(v) { w.present_string(6u32, v) }
+    if m.orientation_type is .Some(v) { w.present_enum_i32(7u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMediaMetadata.decode(data: [u8]) -> BotMediaMetadata fails { proto.Error } {
+    let out = BotMediaMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.media_key_timestamp = .Some(r.int64(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .Varint => out.orientation_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotReminderMetadata {
+    pub request_message_key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub action: Option<i32> = .None
+    pub name: Option<str> = .None
+    pub next_trigger_timestamp: Option<u64> = .None
+    pub frequency: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotReminderMetadata.encode(m: BotReminderMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.request_message_key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.action is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.name is .Some(v) { w.present_string(3u32, v) }
+    if m.next_trigger_timestamp is .Some(v) { w.present_uint64(4u32, v) }
+    if m.frequency is .Some(v) { w.present_enum_i32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotReminderMetadata.decode(data: [u8]) -> BotReminderMetadata fails { proto.Error } {
+    let out = BotReminderMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.request_message_key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.action = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.next_trigger_timestamp = .Some(r.uint64(data, f)?),
+            5u32 if f.wire() is .Varint => out.frequency = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotModelMetadata {
+    pub model_type: Option<i32> = .None
+    pub premium_model_status: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotModelMetadata.encode(m: BotModelMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.model_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.premium_model_status is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotModelMetadata.decode(data: [u8]) -> BotModelMetadata fails { proto.Error } {
+    let out = BotModelMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.model_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .Varint => out.premium_model_status = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotProgressIndicatorMetadata {
+    pub progress_description: Option<str> = .None
+    pub steps_metadata: Vec<BotProgressIndicatorMetadata_BotPlanningStepMetadata> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotProgressIndicatorMetadata.encode(m: BotProgressIndicatorMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.progress_description is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.steps_metadata {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotProgressIndicatorMetadata.decode(data: [u8]) -> BotProgressIndicatorMetadata fails { proto.Error } {
+    let out = BotProgressIndicatorMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.progress_description = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.steps_metadata.push(BotProgressIndicatorMetadata_BotPlanningStepMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotProgressIndicatorMetadata_BotPlanningStepMetadata {
+    pub status_title: Option<str> = .None
+    pub status_body: Option<str> = .None
+    pub sources_metadata: Vec<BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata> = []
+    pub status: Option<i32> = .None
+    pub is_reasoning: Option<bool> = .None
+    pub is_enhanced_search: Option<bool> = .None
+    pub sections: Vec<BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata.encode(m: BotProgressIndicatorMetadata_BotPlanningStepMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.status_title is .Some(v) { w.present_string(1u32, v) }
+    if m.status_body is .Some(v) { w.present_string(2u32, v) }
+    for sub in m.sources_metadata {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.status is .Some(v) { w.present_enum_i32(4u32, v) }
+    if m.is_reasoning is .Some(v) { w.present_bool(5u32, v) }
+    if m.is_enhanced_search is .Some(v) { w.present_bool(6u32, v) }
+    for sub in m.sections {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata.decode(data: [u8]) -> BotProgressIndicatorMetadata_BotPlanningStepMetadata fails { proto.Error } {
+    let out = BotProgressIndicatorMetadata_BotPlanningStepMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.status_title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.status_body = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.sources_metadata.push(BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata.decode(f.payload(data))?),
+            4u32 if f.wire() is .Varint => out.status = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .Varint => out.is_reasoning = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .Varint => out.is_enhanced_search = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.sections.push(BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata {
+    pub source_title: Option<str> = .None
+    pub provider: Option<i32> = .None
+    pub source_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata.encode(m: BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.source_title is .Some(v) { w.present_string(1u32, v) }
+    if m.provider is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.source_url is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata.decode(data: [u8]) -> BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata fails { proto.Error } {
+    let out = BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourcesMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.source_title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.provider = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.source_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata {
+    pub section_title: Option<str> = .None
+    pub section_body: Option<str> = .None
+    pub sources_metadata: Vec<BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata.encode(m: BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.section_title is .Some(v) { w.present_string(1u32, v) }
+    if m.section_body is .Some(v) { w.present_string(2u32, v) }
+    for sub in m.sources_metadata {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata.decode(data: [u8]) -> BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata fails { proto.Error } {
+    let out = BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningStepSectionMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.section_title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.section_body = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.sources_metadata.push(BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata {
+    pub title: Option<str> = .None
+    pub provider: Option<i32> = .None
+    pub source_url: Option<str> = .None
+    pub fav_icon_url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata.encode(m: BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.title is .Some(v) { w.present_string(1u32, v) }
+    if m.provider is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.source_url is .Some(v) { w.present_string(3u32, v) }
+    if m.fav_icon_url is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata.decode(data: [u8]) -> BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata fails { proto.Error } {
+    let out = BotProgressIndicatorMetadata_BotPlanningStepMetadata_BotPlanningSearchSourceMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.provider = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.source_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.fav_icon_url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotCapabilityMetadata {
+    pub capabilities: Vec<i32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotCapabilityMetadata.encode(m: BotCapabilityMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.capabilities { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotCapabilityMetadata.decode(data: [u8]) -> BotCapabilityMetadata fails { proto.Error } {
+    let out = BotCapabilityMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 => r.read_repeated_enum_i32(data, f, mut out.capabilities)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotModeSelectionMetadata {
+    pub mode: Vec<i32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotModeSelectionMetadata.encode(m: BotModeSelectionMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.mode { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotModeSelectionMetadata.decode(data: [u8]) -> BotModeSelectionMetadata fails { proto.Error } {
+    let out = BotModeSelectionMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 => r.read_repeated_enum_i32(data, f, mut out.mode)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotQuotaMetadata {
+    pub bot_feature_quota_metadata: Vec<BotQuotaMetadata_BotFeatureQuotaMetadata> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotQuotaMetadata.encode(m: BotQuotaMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.bot_feature_quota_metadata {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotQuotaMetadata.decode(data: [u8]) -> BotQuotaMetadata fails { proto.Error } {
+    let out = BotQuotaMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.bot_feature_quota_metadata.push(BotQuotaMetadata_BotFeatureQuotaMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotQuotaMetadata_BotFeatureQuotaMetadata {
+    pub feature_type: Option<i32> = .None
+    pub remaining_quota: Option<u32> = .None
+    pub expiration_timestamp: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotQuotaMetadata_BotFeatureQuotaMetadata.encode(m: BotQuotaMetadata_BotFeatureQuotaMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.feature_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.remaining_quota is .Some(v) { w.present_uint32(2u32, v) }
+    if m.expiration_timestamp is .Some(v) { w.present_uint64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotQuotaMetadata_BotFeatureQuotaMetadata.decode(data: [u8]) -> BotQuotaMetadata_BotFeatureQuotaMetadata fails { proto.Error } {
+    let out = BotQuotaMetadata_BotFeatureQuotaMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.feature_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .Varint => out.remaining_quota = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.expiration_timestamp = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotImagineMetadata {
+    pub imagine_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotImagineMetadata.encode(m: BotImagineMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.imagine_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotImagineMetadata.decode(data: [u8]) -> BotImagineMetadata fails { proto.Error } {
+    let out = BotImagineMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.imagine_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotSourcesMetadata {
+    pub sources: Vec<BotSourcesMetadata_BotSourceItem> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotSourcesMetadata.encode(m: BotSourcesMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.sources {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotSourcesMetadata.decode(data: [u8]) -> BotSourcesMetadata fails { proto.Error } {
+    let out = BotSourcesMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sources.push(BotSourcesMetadata_BotSourceItem.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotSourcesMetadata_BotSourceItem {
+    pub provider: Option<i32> = .None
+    pub thumbnail_cdnurl: Option<str> = .None
+    pub source_provider_url: Option<str> = .None
+    pub source_query: Option<str> = .None
+    pub favicon_cdnurl: Option<str> = .None
+    pub citation_number: Option<u32> = .None
+    pub source_title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotSourcesMetadata_BotSourceItem.encode(m: BotSourcesMetadata_BotSourceItem) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.provider is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.thumbnail_cdnurl is .Some(v) { w.present_string(2u32, v) }
+    if m.source_provider_url is .Some(v) { w.present_string(3u32, v) }
+    if m.source_query is .Some(v) { w.present_string(4u32, v) }
+    if m.favicon_cdnurl is .Some(v) { w.present_string(5u32, v) }
+    if m.citation_number is .Some(v) { w.present_uint32(6u32, v) }
+    if m.source_title is .Some(v) { w.present_string(7u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotSourcesMetadata_BotSourceItem.decode(data: [u8]) -> BotSourcesMetadata_BotSourceItem fails { proto.Error } {
+    let out = BotSourcesMetadata_BotSourceItem {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.provider = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.thumbnail_cdnurl = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.source_provider_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.source_query = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.favicon_cdnurl = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.citation_number = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.source_title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMessageOrigin {
+    pub type_val: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMessageOrigin.encode(m: BotMessageOrigin) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMessageOrigin.decode(data: [u8]) -> BotMessageOrigin fails { proto.Error } {
+    let out = BotMessageOrigin {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIThreadInfo {
+    pub server_info: Option<AIThreadInfo_AIThreadServerInfo> = .None
+    pub client_info: Option<AIThreadInfo_AIThreadClientInfo> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIThreadInfo.encode(m: AIThreadInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.server_info is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.client_info is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIThreadInfo.decode(data: [u8]) -> AIThreadInfo fails { proto.Error } {
+    let out = AIThreadInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.server_info = .Some(AIThreadInfo_AIThreadServerInfo.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.client_info = .Some(AIThreadInfo_AIThreadClientInfo.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIThreadInfo_AIThreadClientInfo {
+    pub type_val: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIThreadInfo_AIThreadClientInfo.encode(m: AIThreadInfo_AIThreadClientInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.type_val is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIThreadInfo_AIThreadClientInfo.decode(data: [u8]) -> AIThreadInfo_AIThreadClientInfo fails { proto.Error } {
+    let out = AIThreadInfo_AIThreadClientInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.type_val = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AIThreadInfo_AIThreadServerInfo {
+    pub title: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AIThreadInfo_AIThreadServerInfo.encode(m: AIThreadInfo_AIThreadServerInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.title is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AIThreadInfo_AIThreadServerInfo.decode(data: [u8]) -> AIThreadInfo_AIThreadServerInfo fails { proto.Error } {
+    let out = AIThreadInfo_AIThreadServerInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotAvatarMetadata {
+    pub sentiment: Option<u32> = .None
+    pub behavior_graph: Option<str> = .None
+    pub action: Option<u32> = .None
+    pub intensity: Option<u32> = .None
+    pub word_count: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotAvatarMetadata.encode(m: BotAvatarMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sentiment is .Some(v) { w.present_uint32(1u32, v) }
+    if m.behavior_graph is .Some(v) { w.present_string(2u32, v) }
+    if m.action is .Some(v) { w.present_uint32(3u32, v) }
+    if m.intensity is .Some(v) { w.present_uint32(4u32, v) }
+    if m.word_count is .Some(v) { w.present_uint32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotAvatarMetadata.decode(data: [u8]) -> BotAvatarMetadata fails { proto.Error } {
+    let out = BotAvatarMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.sentiment = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.behavior_graph = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.action = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.intensity = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .Varint => out.word_count = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotSuggestedPromptMetadata {
+    pub suggested_prompts: Vec<str> = []
+    pub selected_prompt_index: Option<u32> = .None
+    pub prompt_suggestions: Option<BotPromptSuggestions> = .None
+    pub selected_prompt_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotSuggestedPromptMetadata.encode(m: BotSuggestedPromptMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.suggested_prompts { w.present_string(1u32, v) }
+    if m.selected_prompt_index is .Some(v) { w.present_uint32(2u32, v) }
+    if m.prompt_suggestions is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.selected_prompt_id is .Some(v) { w.present_string(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotSuggestedPromptMetadata.decode(data: [u8]) -> BotSuggestedPromptMetadata fails { proto.Error } {
+    let out = BotSuggestedPromptMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.suggested_prompts.push(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.selected_prompt_index = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.prompt_suggestions = .Some(BotPromptSuggestions.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.selected_prompt_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotPromptSuggestions {
+    pub suggestions: Vec<BotPromptSuggestion> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotPromptSuggestions.encode(m: BotPromptSuggestions) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.suggestions {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotPromptSuggestions.decode(data: [u8]) -> BotPromptSuggestions fails { proto.Error } {
+    let out = BotPromptSuggestions {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.suggestions.push(BotPromptSuggestion.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotPromptSuggestion {
+    pub prompt: Option<str> = .None
+    pub prompt_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotPromptSuggestion.encode(m: BotPromptSuggestion) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.prompt is .Some(v) { w.present_string(1u32, v) }
+    if m.prompt_id is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotPromptSuggestion.decode(data: [u8]) -> BotPromptSuggestion fails { proto.Error } {
+    let out = BotPromptSuggestion {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.prompt = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.prompt_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotLinkedAccountsMetadata {
+    pub accounts: Vec<BotLinkedAccount> = []
+    pub ac_auth_tokens: Option<Vec<u8>> = .None
+    pub ac_error_code: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotLinkedAccountsMetadata.encode(m: BotLinkedAccountsMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.accounts {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ac_auth_tokens is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.ac_error_code is .Some(v) { w.present_int32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotLinkedAccountsMetadata.decode(data: [u8]) -> BotLinkedAccountsMetadata fails { proto.Error } {
+    let out = BotLinkedAccountsMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.accounts.push(BotLinkedAccount.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.ac_auth_tokens = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.ac_error_code = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMemoryMetadata {
+    pub added_facts: Vec<BotMemoryFact> = []
+    pub removed_facts: Vec<BotMemoryFact> = []
+    pub disclaimer: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMemoryMetadata.encode(m: BotMemoryMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.added_facts {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for sub in m.removed_facts {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.disclaimer is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMemoryMetadata.decode(data: [u8]) -> BotMemoryMetadata fails { proto.Error } {
+    let out = BotMemoryMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.added_facts.push(BotMemoryFact.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.removed_facts.push(BotMemoryFact.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.disclaimer = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMemoryFact {
+    pub fact: Option<str> = .None
+    pub fact_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMemoryFact.encode(m: BotMemoryFact) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.fact is .Some(v) { w.present_string(1u32, v) }
+    if m.fact_id is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMemoryFact.decode(data: [u8]) -> BotMemoryFact fails { proto.Error } {
+    let out = BotMemoryFact {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.fact = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.fact_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotSignatureVerificationMetadata {
+    pub proofs: Vec<BotSignatureVerificationUseCaseProof> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotSignatureVerificationMetadata.encode(m: BotSignatureVerificationMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.proofs {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotSignatureVerificationMetadata.decode(data: [u8]) -> BotSignatureVerificationMetadata fails { proto.Error } {
+    let out = BotSignatureVerificationMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.proofs.push(BotSignatureVerificationUseCaseProof.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotRenderingMetadata {
+    pub keywords: Vec<BotRenderingMetadata_Keyword> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotRenderingMetadata.encode(m: BotRenderingMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.keywords {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotRenderingMetadata.decode(data: [u8]) -> BotRenderingMetadata fails { proto.Error } {
+    let out = BotRenderingMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.keywords.push(BotRenderingMetadata_Keyword.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotRenderingMetadata_Keyword {
+    pub value: Option<str> = .None
+    pub associated_prompts: Vec<str> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotRenderingMetadata_Keyword.encode(m: BotRenderingMetadata_Keyword) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.value is .Some(v) { w.present_string(1u32, v) }
+    for v in m.associated_prompts { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotRenderingMetadata_Keyword.decode(data: [u8]) -> BotRenderingMetadata_Keyword fails { proto.Error } {
+    let out = BotRenderingMetadata_Keyword {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.value = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.associated_prompts.push(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMetricsMetadata {
+    pub destination_id: Option<str> = .None
+    pub destination_entry_point: Option<i32> = .None
+    pub thread_origin: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMetricsMetadata.encode(m: BotMetricsMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.destination_id is .Some(v) { w.present_string(1u32, v) }
+    if m.destination_entry_point is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.thread_origin is .Some(v) { w.present_enum_i32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMetricsMetadata.decode(data: [u8]) -> BotMetricsMetadata fails { proto.Error } {
+    let out = BotMetricsMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.destination_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.destination_entry_point = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.thread_origin = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotSessionMetadata {
+    pub session_id: Option<str> = .None
+    pub session_source: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotSessionMetadata.encode(m: BotSessionMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.session_id is .Some(v) { w.present_string(1u32, v) }
+    if m.session_source is .Some(v) { w.present_enum_i32(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotSessionMetadata.decode(data: [u8]) -> BotSessionMetadata fails { proto.Error } {
+    let out = BotSessionMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.session_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.session_source = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMemuMetadata {
+    pub face_images: Vec<BotMediaMetadata> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMemuMetadata.encode(m: BotMemuMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.face_images {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMemuMetadata.decode(data: [u8]) -> BotMemuMetadata fails { proto.Error } {
+    let out = BotMemuMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.face_images.push(BotMediaMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotAgeCollectionMetadata {
+    pub age_collection_eligible: Option<bool> = .None
+    pub should_trigger_age_collection_on_client: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotAgeCollectionMetadata.encode(m: BotAgeCollectionMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.age_collection_eligible is .Some(v) { w.present_bool(1u32, v) }
+    if m.should_trigger_age_collection_on_client is .Some(v) { w.present_bool(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotAgeCollectionMetadata.decode(data: [u8]) -> BotAgeCollectionMetadata fails { proto.Error } {
+    let out = BotAgeCollectionMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.age_collection_eligible = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.should_trigger_age_collection_on_client = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct InThreadSurveyMetadata {
+    pub tessa_session_id: Option<str> = .None
+    pub simon_session_id: Option<str> = .None
+    pub simon_survey_id: Option<str> = .None
+    pub tessa_root_id: Option<str> = .None
+    pub request_id: Option<str> = .None
+    pub tessa_event: Option<str> = .None
+    pub invitation_header_text: Option<str> = .None
+    pub invitation_body_text: Option<str> = .None
+    pub invitation_cta_text: Option<str> = .None
+    pub invitation_cta_url: Option<str> = .None
+    pub survey_title: Option<str> = .None
+    pub questions: Vec<InThreadSurveyMetadata_InThreadSurveyQuestion> = []
+    pub survey_continue_button_text: Option<str> = .None
+    pub survey_submit_button_text: Option<str> = .None
+    pub privacy_statement_full: Option<str> = .None
+    pub privacy_statement_parts: Vec<InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart> = []
+    pub feedback_toast_text: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn InThreadSurveyMetadata.encode(m: InThreadSurveyMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.tessa_session_id is .Some(v) { w.present_string(1u32, v) }
+    if m.simon_session_id is .Some(v) { w.present_string(2u32, v) }
+    if m.simon_survey_id is .Some(v) { w.present_string(3u32, v) }
+    if m.tessa_root_id is .Some(v) { w.present_string(4u32, v) }
+    if m.request_id is .Some(v) { w.present_string(5u32, v) }
+    if m.tessa_event is .Some(v) { w.present_string(6u32, v) }
+    if m.invitation_header_text is .Some(v) { w.present_string(7u32, v) }
+    if m.invitation_body_text is .Some(v) { w.present_string(8u32, v) }
+    if m.invitation_cta_text is .Some(v) { w.present_string(9u32, v) }
+    if m.invitation_cta_url is .Some(v) { w.present_string(10u32, v) }
+    if m.survey_title is .Some(v) { w.present_string(11u32, v) }
+    for sub in m.questions {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.survey_continue_button_text is .Some(v) { w.present_string(13u32, v) }
+    if m.survey_submit_button_text is .Some(v) { w.present_string(14u32, v) }
+    if m.privacy_statement_full is .Some(v) { w.present_string(15u32, v) }
+    for sub in m.privacy_statement_parts {
+        let sb = sub.encode()
+        w.message(16u32, sb.view_of())
+    }
+    if m.feedback_toast_text is .Some(v) { w.present_string(17u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn InThreadSurveyMetadata.decode(data: [u8]) -> InThreadSurveyMetadata fails { proto.Error } {
+    let out = InThreadSurveyMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.tessa_session_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.simon_session_id = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.simon_survey_id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.tessa_root_id = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.request_id = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.tessa_event = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.invitation_header_text = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.invitation_body_text = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.invitation_cta_text = .Some(r.string(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.invitation_cta_url = .Some(r.string(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.survey_title = .Some(r.string(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.questions.push(InThreadSurveyMetadata_InThreadSurveyQuestion.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.survey_continue_button_text = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .LengthDelimited => out.survey_submit_button_text = .Some(r.string(data, f)?),
+            15u32 if f.wire() is .LengthDelimited => out.privacy_statement_full = .Some(r.string(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.privacy_statement_parts.push(InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart.decode(f.payload(data))?),
+            17u32 if f.wire() is .LengthDelimited => out.feedback_toast_text = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart {
+    pub text: Option<str> = .None
+    pub url: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart.encode(m: InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(v) { w.present_string(1u32, v) }
+    if m.url is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart.decode(data: [u8]) -> InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart fails { proto.Error } {
+    let out = InThreadSurveyMetadata_InThreadSurveyPrivacyStatementPart {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct InThreadSurveyMetadata_InThreadSurveyOption {
+    pub string_value: Option<str> = .None
+    pub numeric_value: Option<u32> = .None
+    pub text_translated: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn InThreadSurveyMetadata_InThreadSurveyOption.encode(m: InThreadSurveyMetadata_InThreadSurveyOption) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.string_value is .Some(v) { w.present_string(1u32, v) }
+    if m.numeric_value is .Some(v) { w.present_uint32(2u32, v) }
+    if m.text_translated is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn InThreadSurveyMetadata_InThreadSurveyOption.decode(data: [u8]) -> InThreadSurveyMetadata_InThreadSurveyOption fails { proto.Error } {
+    let out = InThreadSurveyMetadata_InThreadSurveyOption {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.string_value = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.numeric_value = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.text_translated = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct InThreadSurveyMetadata_InThreadSurveyQuestion {
+    pub question_text: Option<str> = .None
+    pub question_id: Option<str> = .None
+    pub question_options: Vec<InThreadSurveyMetadata_InThreadSurveyOption> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn InThreadSurveyMetadata_InThreadSurveyQuestion.encode(m: InThreadSurveyMetadata_InThreadSurveyQuestion) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.question_text is .Some(v) { w.present_string(1u32, v) }
+    if m.question_id is .Some(v) { w.present_string(2u32, v) }
+    for sub in m.question_options {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn InThreadSurveyMetadata_InThreadSurveyQuestion.decode(data: [u8]) -> InThreadSurveyMetadata_InThreadSurveyQuestion fails { proto.Error } {
+    let out = InThreadSurveyMetadata_InThreadSurveyQuestion {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.question_text = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.question_id = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.question_options.push(InThreadSurveyMetadata_InThreadSurveyOption.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMessageOriginMetadata {
+    pub origins: Vec<BotMessageOrigin> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMessageOriginMetadata.encode(m: BotMessageOriginMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.origins {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMessageOriginMetadata.decode(data: [u8]) -> BotMessageOriginMetadata fails { proto.Error } {
+    let out = BotMessageOriginMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.origins.push(BotMessageOrigin.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotUnifiedResponseMutation {
+    pub sbs_metadata: Option<BotUnifiedResponseMutation_SideBySideMetadata> = .None
+    pub media_details_metadata_list: Vec<BotUnifiedResponseMutation_MediaDetailsMetadata> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotUnifiedResponseMutation.encode(m: BotUnifiedResponseMutation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sbs_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    for sub in m.media_details_metadata_list {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotUnifiedResponseMutation.decode(data: [u8]) -> BotUnifiedResponseMutation fails { proto.Error } {
+    let out = BotUnifiedResponseMutation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sbs_metadata = .Some(BotUnifiedResponseMutation_SideBySideMetadata.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.media_details_metadata_list.push(BotUnifiedResponseMutation_MediaDetailsMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotUnifiedResponseMutation_MediaDetailsMetadata {
+    pub id: Option<str> = .None
+    pub high_res_media: Option<BotMediaMetadata> = .None
+    pub preview_media: Option<BotMediaMetadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotUnifiedResponseMutation_MediaDetailsMetadata.encode(m: BotUnifiedResponseMutation_MediaDetailsMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    if m.high_res_media is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.preview_media is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotUnifiedResponseMutation_MediaDetailsMetadata.decode(data: [u8]) -> BotUnifiedResponseMutation_MediaDetailsMetadata fails { proto.Error } {
+    let out = BotUnifiedResponseMutation_MediaDetailsMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.high_res_media = .Some(BotMediaMetadata.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.preview_media = .Some(BotMediaMetadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotUnifiedResponseMutation_SideBySideMetadata {
+    pub primary_response_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotUnifiedResponseMutation_SideBySideMetadata.encode(m: BotUnifiedResponseMutation_SideBySideMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.primary_response_id is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotUnifiedResponseMutation_SideBySideMetadata.decode(data: [u8]) -> BotUnifiedResponseMutation_SideBySideMetadata fails { proto.Error } {
+    let out = BotUnifiedResponseMutation_SideBySideMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.primary_response_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BotMetadata {
+    pub avatar_metadata: Option<BotAvatarMetadata> = .None
+    pub persona_id: Option<str> = .None
+    pub plugin_metadata: Option<BotPluginMetadata> = .None
+    pub suggested_prompt_metadata: Option<BotSuggestedPromptMetadata> = .None
+    pub invoker_jid: Option<str> = .None
+    pub session_metadata: Option<BotSessionMetadata> = .None
+    pub memu_metadata: Option<BotMemuMetadata> = .None
+    pub timezone: Option<str> = .None
+    pub reminder_metadata: Option<BotReminderMetadata> = .None
+    pub model_metadata: Option<BotModelMetadata> = .None
+    pub message_disclaimer_text: Option<str> = .None
+    pub progress_indicator_metadata: Option<BotProgressIndicatorMetadata> = .None
+    pub capability_metadata: Option<BotCapabilityMetadata> = .None
+    pub imagine_metadata: Option<BotImagineMetadata> = .None
+    pub memory_metadata: Option<BotMemoryMetadata> = .None
+    pub rendering_metadata: Option<BotRenderingMetadata> = .None
+    pub bot_metrics_metadata: Option<BotMetricsMetadata> = .None
+    pub bot_linked_accounts_metadata: Option<BotLinkedAccountsMetadata> = .None
+    pub rich_response_sources_metadata: Option<BotSourcesMetadata> = .None
+    pub ai_conversation_context: Option<Vec<u8>> = .None
+    pub bot_promotion_message_metadata: Option<BotPromotionMessageMetadata> = .None
+    pub bot_mode_selection_metadata: Option<BotModeSelectionMetadata> = .None
+    pub bot_quota_metadata: Option<BotQuotaMetadata> = .None
+    pub bot_age_collection_metadata: Option<BotAgeCollectionMetadata> = .None
+    pub conversation_starter_prompt_id: Option<str> = .None
+    pub bot_response_id: Option<str> = .None
+    pub verification_metadata: Option<BotSignatureVerificationMetadata> = .None
+    pub unified_response_mutation: Option<BotUnifiedResponseMutation> = .None
+    pub bot_message_origin_metadata: Option<BotMessageOriginMetadata> = .None
+    pub in_thread_survey_metadata: Option<InThreadSurveyMetadata> = .None
+    pub bot_thread_info: Option<AIThreadInfo> = .None
+    pub internal_metadata: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BotMetadata.encode(m: BotMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.avatar_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.persona_id is .Some(v) { w.present_string(2u32, v) }
+    if m.plugin_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.suggested_prompt_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.invoker_jid is .Some(v) { w.present_string(5u32, v) }
+    if m.session_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.memu_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.timezone is .Some(v) { w.present_string(8u32, v) }
+    if m.reminder_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.model_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.message_disclaimer_text is .Some(v) { w.present_string(11u32, v) }
+    if m.progress_indicator_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.capability_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.imagine_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.memory_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.rendering_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(16u32, sb.view_of())
+    }
+    if m.bot_metrics_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(17u32, sb.view_of())
+    }
+    if m.bot_linked_accounts_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(18u32, sb.view_of())
+    }
+    if m.rich_response_sources_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(19u32, sb.view_of())
+    }
+    if m.ai_conversation_context is .Some(v) { w.present_bytes(20u32, v.view_of()) }
+    if m.bot_promotion_message_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(21u32, sb.view_of())
+    }
+    if m.bot_mode_selection_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(22u32, sb.view_of())
+    }
+    if m.bot_quota_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(23u32, sb.view_of())
+    }
+    if m.bot_age_collection_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(24u32, sb.view_of())
+    }
+    if m.conversation_starter_prompt_id is .Some(v) { w.present_string(25u32, v) }
+    if m.bot_response_id is .Some(v) { w.present_string(26u32, v) }
+    if m.verification_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(27u32, sb.view_of())
+    }
+    if m.unified_response_mutation is .Some(sub) {
+        let sb = sub.encode()
+        w.message(28u32, sb.view_of())
+    }
+    if m.bot_message_origin_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(29u32, sb.view_of())
+    }
+    if m.in_thread_survey_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(30u32, sb.view_of())
+    }
+    if m.bot_thread_info is .Some(sub) {
+        let sb = sub.encode()
+        w.message(31u32, sb.view_of())
+    }
+    if m.internal_metadata is .Some(v) { w.present_bytes(999u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BotMetadata.decode(data: [u8]) -> BotMetadata fails { proto.Error } {
+    let out = BotMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.avatar_metadata = .Some(BotAvatarMetadata.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.persona_id = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.plugin_metadata = .Some(BotPluginMetadata.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.suggested_prompt_metadata = .Some(BotSuggestedPromptMetadata.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.invoker_jid = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.session_metadata = .Some(BotSessionMetadata.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.memu_metadata = .Some(BotMemuMetadata.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.timezone = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.reminder_metadata = .Some(BotReminderMetadata.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.model_metadata = .Some(BotModelMetadata.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.message_disclaimer_text = .Some(r.string(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.progress_indicator_metadata = .Some(BotProgressIndicatorMetadata.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.capability_metadata = .Some(BotCapabilityMetadata.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.imagine_metadata = .Some(BotImagineMetadata.decode(f.payload(data))?),
+            15u32 if f.wire() is .LengthDelimited => out.memory_metadata = .Some(BotMemoryMetadata.decode(f.payload(data))?),
+            16u32 if f.wire() is .LengthDelimited => out.rendering_metadata = .Some(BotRenderingMetadata.decode(f.payload(data))?),
+            17u32 if f.wire() is .LengthDelimited => out.bot_metrics_metadata = .Some(BotMetricsMetadata.decode(f.payload(data))?),
+            18u32 if f.wire() is .LengthDelimited => out.bot_linked_accounts_metadata = .Some(BotLinkedAccountsMetadata.decode(f.payload(data))?),
+            19u32 if f.wire() is .LengthDelimited => out.rich_response_sources_metadata = .Some(BotSourcesMetadata.decode(f.payload(data))?),
+            20u32 if f.wire() is .LengthDelimited => out.ai_conversation_context = .Some(r.bytes(data, f)?),
+            21u32 if f.wire() is .LengthDelimited => out.bot_promotion_message_metadata = .Some(BotPromotionMessageMetadata.decode(f.payload(data))?),
+            22u32 if f.wire() is .LengthDelimited => out.bot_mode_selection_metadata = .Some(BotModeSelectionMetadata.decode(f.payload(data))?),
+            23u32 if f.wire() is .LengthDelimited => out.bot_quota_metadata = .Some(BotQuotaMetadata.decode(f.payload(data))?),
+            24u32 if f.wire() is .LengthDelimited => out.bot_age_collection_metadata = .Some(BotAgeCollectionMetadata.decode(f.payload(data))?),
+            25u32 if f.wire() is .LengthDelimited => out.conversation_starter_prompt_id = .Some(r.string(data, f)?),
+            26u32 if f.wire() is .LengthDelimited => out.bot_response_id = .Some(r.string(data, f)?),
+            27u32 if f.wire() is .LengthDelimited => out.verification_metadata = .Some(BotSignatureVerificationMetadata.decode(f.payload(data))?),
+            28u32 if f.wire() is .LengthDelimited => out.unified_response_mutation = .Some(BotUnifiedResponseMutation.decode(f.payload(data))?),
+            29u32 if f.wire() is .LengthDelimited => out.bot_message_origin_metadata = .Some(BotMessageOriginMetadata.decode(f.payload(data))?),
+            30u32 if f.wire() is .LengthDelimited => out.in_thread_survey_metadata = .Some(InThreadSurveyMetadata.decode(f.payload(data))?),
+            31u32 if f.wire() is .LengthDelimited => out.bot_thread_info = .Some(AIThreadInfo.decode(f.payload(data))?),
+            999u32 if f.wire() is .LengthDelimited => out.internal_metadata = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

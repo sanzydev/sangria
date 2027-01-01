@@ -1,0 +1,1223 @@
+namespace sangria.wire.waWa6
+
+@derive(Eq, Show, Copy)
+pub enum HandshakeMessage_HandshakePqMode {
+    HANDSHAKE_PQ_MODE_UNKNOWN,
+    XXKEM,
+    XXKEM_FS,
+    XXKEM_EPH,
+    WA_CLASSICAL,
+    WA_PQ,
+    IKKEM,
+    IKKEM_FS,
+    XXKEM_2,
+    IKKEM_2,
+}
+
+pub fn HandshakeMessage_HandshakePqMode.to_i32(v: HandshakeMessage_HandshakePqMode) -> i32 {
+    match v {
+        .HANDSHAKE_PQ_MODE_UNKNOWN => 0i32,
+        .XXKEM => 1i32,
+        .XXKEM_FS => 2i32,
+        .XXKEM_EPH => 9i32,
+        .WA_CLASSICAL => 3i32,
+        .WA_PQ => 4i32,
+        .IKKEM => 5i32,
+        .IKKEM_FS => 6i32,
+        .XXKEM_2 => 7i32,
+        .IKKEM_2 => 8i32,
+    }
+}
+
+pub fn HandshakeMessage_HandshakePqMode.from_i32(v: i32) -> Option<HandshakeMessage_HandshakePqMode> {
+    match v {
+        0i32 => .Some(.HANDSHAKE_PQ_MODE_UNKNOWN),
+        1i32 => .Some(.XXKEM),
+        2i32 => .Some(.XXKEM_FS),
+        9i32 => .Some(.XXKEM_EPH),
+        3i32 => .Some(.WA_CLASSICAL),
+        4i32 => .Some(.WA_PQ),
+        5i32 => .Some(.IKKEM),
+        6i32 => .Some(.IKKEM_FS),
+        7i32 => .Some(.XXKEM_2),
+        8i32 => .Some(.IKKEM_2),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_TrafficAnonymization {
+    OFF,
+    STANDARD,
+}
+
+pub fn ClientPayload_TrafficAnonymization.to_i32(v: ClientPayload_TrafficAnonymization) -> i32 {
+    match v {
+        .OFF => 0i32,
+        .STANDARD => 1i32,
+    }
+}
+
+pub fn ClientPayload_TrafficAnonymization.from_i32(v: i32) -> Option<ClientPayload_TrafficAnonymization> {
+    match v {
+        0i32 => .Some(.OFF),
+        1i32 => .Some(.STANDARD),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_AccountType {
+    DEFAULT,
+    GUEST,
+}
+
+pub fn ClientPayload_AccountType.to_i32(v: ClientPayload_AccountType) -> i32 {
+    match v {
+        .DEFAULT => 0i32,
+        .GUEST => 1i32,
+    }
+}
+
+pub fn ClientPayload_AccountType.from_i32(v: i32) -> Option<ClientPayload_AccountType> {
+    match v {
+        0i32 => .Some(.DEFAULT),
+        1i32 => .Some(.GUEST),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_Product {
+    WHATSAPP,
+    MESSENGER,
+    INTEROP,
+    INTEROP_MSGR,
+    WHATSAPP_LID,
+}
+
+pub fn ClientPayload_Product.to_i32(v: ClientPayload_Product) -> i32 {
+    match v {
+        .WHATSAPP => 0i32,
+        .MESSENGER => 1i32,
+        .INTEROP => 2i32,
+        .INTEROP_MSGR => 3i32,
+        .WHATSAPP_LID => 4i32,
+    }
+}
+
+pub fn ClientPayload_Product.from_i32(v: i32) -> Option<ClientPayload_Product> {
+    match v {
+        0i32 => .Some(.WHATSAPP),
+        1i32 => .Some(.MESSENGER),
+        2i32 => .Some(.INTEROP),
+        3i32 => .Some(.INTEROP_MSGR),
+        4i32 => .Some(.WHATSAPP_LID),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_ConnectType {
+    CELLULAR_UNKNOWN,
+    WIFI_UNKNOWN,
+    CELLULAR_EDGE,
+    CELLULAR_IDEN,
+    CELLULAR_UMTS,
+    CELLULAR_EVDO,
+    CELLULAR_GPRS,
+    CELLULAR_HSDPA,
+    CELLULAR_HSUPA,
+    CELLULAR_HSPA,
+    CELLULAR_CDMA,
+    CELLULAR_1XRTT,
+    CELLULAR_EHRPD,
+    CELLULAR_LTE,
+    CELLULAR_HSPAP,
+}
+
+pub fn ClientPayload_ConnectType.to_i32(v: ClientPayload_ConnectType) -> i32 {
+    match v {
+        .CELLULAR_UNKNOWN => 0i32,
+        .WIFI_UNKNOWN => 1i32,
+        .CELLULAR_EDGE => 100i32,
+        .CELLULAR_IDEN => 101i32,
+        .CELLULAR_UMTS => 102i32,
+        .CELLULAR_EVDO => 103i32,
+        .CELLULAR_GPRS => 104i32,
+        .CELLULAR_HSDPA => 105i32,
+        .CELLULAR_HSUPA => 106i32,
+        .CELLULAR_HSPA => 107i32,
+        .CELLULAR_CDMA => 108i32,
+        .CELLULAR_1XRTT => 109i32,
+        .CELLULAR_EHRPD => 110i32,
+        .CELLULAR_LTE => 111i32,
+        .CELLULAR_HSPAP => 112i32,
+    }
+}
+
+pub fn ClientPayload_ConnectType.from_i32(v: i32) -> Option<ClientPayload_ConnectType> {
+    match v {
+        0i32 => .Some(.CELLULAR_UNKNOWN),
+        1i32 => .Some(.WIFI_UNKNOWN),
+        100i32 => .Some(.CELLULAR_EDGE),
+        101i32 => .Some(.CELLULAR_IDEN),
+        102i32 => .Some(.CELLULAR_UMTS),
+        103i32 => .Some(.CELLULAR_EVDO),
+        104i32 => .Some(.CELLULAR_GPRS),
+        105i32 => .Some(.CELLULAR_HSDPA),
+        106i32 => .Some(.CELLULAR_HSUPA),
+        107i32 => .Some(.CELLULAR_HSPA),
+        108i32 => .Some(.CELLULAR_CDMA),
+        109i32 => .Some(.CELLULAR_1XRTT),
+        110i32 => .Some(.CELLULAR_EHRPD),
+        111i32 => .Some(.CELLULAR_LTE),
+        112i32 => .Some(.CELLULAR_HSPAP),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_ConnectReason {
+    PUSH,
+    USER_ACTIVATED,
+    SCHEDULED,
+    ERROR_RECONNECT,
+    NETWORK_SWITCH,
+    PING_RECONNECT,
+    UNKNOWN,
+}
+
+pub fn ClientPayload_ConnectReason.to_i32(v: ClientPayload_ConnectReason) -> i32 {
+    match v {
+        .PUSH => 0i32,
+        .USER_ACTIVATED => 1i32,
+        .SCHEDULED => 2i32,
+        .ERROR_RECONNECT => 3i32,
+        .NETWORK_SWITCH => 4i32,
+        .PING_RECONNECT => 5i32,
+        .UNKNOWN => 6i32,
+    }
+}
+
+pub fn ClientPayload_ConnectReason.from_i32(v: i32) -> Option<ClientPayload_ConnectReason> {
+    match v {
+        0i32 => .Some(.PUSH),
+        1i32 => .Some(.USER_ACTIVATED),
+        2i32 => .Some(.SCHEDULED),
+        3i32 => .Some(.ERROR_RECONNECT),
+        4i32 => .Some(.NETWORK_SWITCH),
+        5i32 => .Some(.PING_RECONNECT),
+        6i32 => .Some(.UNKNOWN),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_IOSAppExtension {
+    SHARE_EXTENSION,
+    SERVICE_EXTENSION,
+    INTENTS_EXTENSION,
+}
+
+pub fn ClientPayload_IOSAppExtension.to_i32(v: ClientPayload_IOSAppExtension) -> i32 {
+    match v {
+        .SHARE_EXTENSION => 0i32,
+        .SERVICE_EXTENSION => 1i32,
+        .INTENTS_EXTENSION => 2i32,
+    }
+}
+
+pub fn ClientPayload_IOSAppExtension.from_i32(v: i32) -> Option<ClientPayload_IOSAppExtension> {
+    match v {
+        0i32 => .Some(.SHARE_EXTENSION),
+        1i32 => .Some(.SERVICE_EXTENSION),
+        2i32 => .Some(.INTENTS_EXTENSION),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_DNSSource_DNSResolutionMethod {
+    SYSTEM,
+    GOOGLE,
+    HARDCODED,
+    OVERRIDE,
+    FALLBACK,
+    MNS,
+    MNS_SECONDARY,
+    SOCKS_PROXY,
+}
+
+pub fn ClientPayload_DNSSource_DNSResolutionMethod.to_i32(v: ClientPayload_DNSSource_DNSResolutionMethod) -> i32 {
+    match v {
+        .SYSTEM => 0i32,
+        .GOOGLE => 1i32,
+        .HARDCODED => 2i32,
+        .OVERRIDE => 3i32,
+        .FALLBACK => 4i32,
+        .MNS => 5i32,
+        .MNS_SECONDARY => 6i32,
+        .SOCKS_PROXY => 7i32,
+    }
+}
+
+pub fn ClientPayload_DNSSource_DNSResolutionMethod.from_i32(v: i32) -> Option<ClientPayload_DNSSource_DNSResolutionMethod> {
+    match v {
+        0i32 => .Some(.SYSTEM),
+        1i32 => .Some(.GOOGLE),
+        2i32 => .Some(.HARDCODED),
+        3i32 => .Some(.OVERRIDE),
+        4i32 => .Some(.FALLBACK),
+        5i32 => .Some(.MNS),
+        6i32 => .Some(.MNS_SECONDARY),
+        7i32 => .Some(.SOCKS_PROXY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_WebInfo_WebSubPlatform {
+    WEB_BROWSER,
+    APP_STORE,
+    WIN_STORE,
+    DARWIN,
+    WIN32,
+    WIN_HYBRID,
+}
+
+pub fn ClientPayload_WebInfo_WebSubPlatform.to_i32(v: ClientPayload_WebInfo_WebSubPlatform) -> i32 {
+    match v {
+        .WEB_BROWSER => 0i32,
+        .APP_STORE => 1i32,
+        .WIN_STORE => 2i32,
+        .DARWIN => 3i32,
+        .WIN32 => 4i32,
+        .WIN_HYBRID => 5i32,
+    }
+}
+
+pub fn ClientPayload_WebInfo_WebSubPlatform.from_i32(v: i32) -> Option<ClientPayload_WebInfo_WebSubPlatform> {
+    match v {
+        0i32 => .Some(.WEB_BROWSER),
+        1i32 => .Some(.APP_STORE),
+        2i32 => .Some(.WIN_STORE),
+        3i32 => .Some(.DARWIN),
+        4i32 => .Some(.WIN32),
+        5i32 => .Some(.WIN_HYBRID),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_UserAgent_DeviceType {
+    PHONE,
+    TABLET,
+    DESKTOP,
+    WEARABLE,
+    VR,
+    SMART_DISPLAY,
+    SMART_SPEAKER,
+    AGENT,
+}
+
+pub fn ClientPayload_UserAgent_DeviceType.to_i32(v: ClientPayload_UserAgent_DeviceType) -> i32 {
+    match v {
+        .PHONE => 0i32,
+        .TABLET => 1i32,
+        .DESKTOP => 2i32,
+        .WEARABLE => 3i32,
+        .VR => 4i32,
+        .SMART_DISPLAY => 5i32,
+        .SMART_SPEAKER => 6i32,
+        .AGENT => 7i32,
+    }
+}
+
+pub fn ClientPayload_UserAgent_DeviceType.from_i32(v: i32) -> Option<ClientPayload_UserAgent_DeviceType> {
+    match v {
+        0i32 => .Some(.PHONE),
+        1i32 => .Some(.TABLET),
+        2i32 => .Some(.DESKTOP),
+        3i32 => .Some(.WEARABLE),
+        4i32 => .Some(.VR),
+        5i32 => .Some(.SMART_DISPLAY),
+        6i32 => .Some(.SMART_SPEAKER),
+        7i32 => .Some(.AGENT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_UserAgent_DistributionChannel {
+    APPSTORE,
+    WEBSITE,
+    TESTFLIGHT,
+    INTERNAL,
+}
+
+pub fn ClientPayload_UserAgent_DistributionChannel.to_i32(v: ClientPayload_UserAgent_DistributionChannel) -> i32 {
+    match v {
+        .APPSTORE => 0i32,
+        .WEBSITE => 1i32,
+        .TESTFLIGHT => 2i32,
+        .INTERNAL => 3i32,
+    }
+}
+
+pub fn ClientPayload_UserAgent_DistributionChannel.from_i32(v: i32) -> Option<ClientPayload_UserAgent_DistributionChannel> {
+    match v {
+        0i32 => .Some(.APPSTORE),
+        1i32 => .Some(.WEBSITE),
+        2i32 => .Some(.TESTFLIGHT),
+        3i32 => .Some(.INTERNAL),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_UserAgent_ReleaseChannel {
+    RELEASE,
+    BETA,
+    ALPHA,
+    DEBUG,
+}
+
+pub fn ClientPayload_UserAgent_ReleaseChannel.to_i32(v: ClientPayload_UserAgent_ReleaseChannel) -> i32 {
+    match v {
+        .RELEASE => 0i32,
+        .BETA => 1i32,
+        .ALPHA => 2i32,
+        .DEBUG => 3i32,
+    }
+}
+
+pub fn ClientPayload_UserAgent_ReleaseChannel.from_i32(v: i32) -> Option<ClientPayload_UserAgent_ReleaseChannel> {
+    match v {
+        0i32 => .Some(.RELEASE),
+        1i32 => .Some(.BETA),
+        2i32 => .Some(.ALPHA),
+        3i32 => .Some(.DEBUG),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ClientPayload_UserAgent_Platform {
+    ANDROID,
+    IOS,
+    WINDOWS_PHONE,
+    BLACKBERRY,
+    BLACKBERRYX,
+    S40,
+    S60,
+    PYTHON_CLIENT,
+    TIZEN,
+    ENTERPRISE,
+    SMB_ANDROID,
+    KAIOS,
+    SMB_IOS,
+    WINDOWS,
+    WEB,
+    PORTAL,
+    GREEN_ANDROID,
+    GREEN_IPHONE,
+    BLUE_ANDROID,
+    BLUE_IPHONE,
+    FBLITE_ANDROID,
+    MLITE_ANDROID,
+    IGLITE_ANDROID,
+    PAGE,
+    MACOS,
+    OCULUS_MSG,
+    OCULUS_CALL,
+    MILAN,
+    CAPI,
+    WEAROS,
+    ARDEVICE,
+    VRDEVICE,
+    BLUE_WEB,
+    IPAD,
+    TEST,
+    SMART_GLASSES,
+    BLUE_VR,
+    AR_WRIST,
+    WAIL,
+    WORK_ANDROID,
+    WORK_IOS,
+    AUTOMOTIVE,
+    WAIL_ALEXA,
+    WAIL_WAI,
+    WAIL_WINDOWS,
+}
+
+pub fn ClientPayload_UserAgent_Platform.to_i32(v: ClientPayload_UserAgent_Platform) -> i32 {
+    match v {
+        .ANDROID => 0i32,
+        .IOS => 1i32,
+        .WINDOWS_PHONE => 2i32,
+        .BLACKBERRY => 3i32,
+        .BLACKBERRYX => 4i32,
+        .S40 => 5i32,
+        .S60 => 6i32,
+        .PYTHON_CLIENT => 7i32,
+        .TIZEN => 8i32,
+        .ENTERPRISE => 9i32,
+        .SMB_ANDROID => 10i32,
+        .KAIOS => 11i32,
+        .SMB_IOS => 12i32,
+        .WINDOWS => 13i32,
+        .WEB => 14i32,
+        .PORTAL => 15i32,
+        .GREEN_ANDROID => 16i32,
+        .GREEN_IPHONE => 17i32,
+        .BLUE_ANDROID => 18i32,
+        .BLUE_IPHONE => 19i32,
+        .FBLITE_ANDROID => 20i32,
+        .MLITE_ANDROID => 21i32,
+        .IGLITE_ANDROID => 22i32,
+        .PAGE => 23i32,
+        .MACOS => 24i32,
+        .OCULUS_MSG => 25i32,
+        .OCULUS_CALL => 26i32,
+        .MILAN => 27i32,
+        .CAPI => 28i32,
+        .WEAROS => 29i32,
+        .ARDEVICE => 30i32,
+        .VRDEVICE => 31i32,
+        .BLUE_WEB => 32i32,
+        .IPAD => 33i32,
+        .TEST => 34i32,
+        .SMART_GLASSES => 35i32,
+        .BLUE_VR => 36i32,
+        .AR_WRIST => 37i32,
+        .WAIL => 38i32,
+        .WORK_ANDROID => 39i32,
+        .WORK_IOS => 40i32,
+        .AUTOMOTIVE => 41i32,
+        .WAIL_ALEXA => 42i32,
+        .WAIL_WAI => 43i32,
+        .WAIL_WINDOWS => 44i32,
+    }
+}
+
+pub fn ClientPayload_UserAgent_Platform.from_i32(v: i32) -> Option<ClientPayload_UserAgent_Platform> {
+    match v {
+        0i32 => .Some(.ANDROID),
+        1i32 => .Some(.IOS),
+        2i32 => .Some(.WINDOWS_PHONE),
+        3i32 => .Some(.BLACKBERRY),
+        4i32 => .Some(.BLACKBERRYX),
+        5i32 => .Some(.S40),
+        6i32 => .Some(.S60),
+        7i32 => .Some(.PYTHON_CLIENT),
+        8i32 => .Some(.TIZEN),
+        9i32 => .Some(.ENTERPRISE),
+        10i32 => .Some(.SMB_ANDROID),
+        11i32 => .Some(.KAIOS),
+        12i32 => .Some(.SMB_IOS),
+        13i32 => .Some(.WINDOWS),
+        14i32 => .Some(.WEB),
+        15i32 => .Some(.PORTAL),
+        16i32 => .Some(.GREEN_ANDROID),
+        17i32 => .Some(.GREEN_IPHONE),
+        18i32 => .Some(.BLUE_ANDROID),
+        19i32 => .Some(.BLUE_IPHONE),
+        20i32 => .Some(.FBLITE_ANDROID),
+        21i32 => .Some(.MLITE_ANDROID),
+        22i32 => .Some(.IGLITE_ANDROID),
+        23i32 => .Some(.PAGE),
+        24i32 => .Some(.MACOS),
+        25i32 => .Some(.OCULUS_MSG),
+        26i32 => .Some(.OCULUS_CALL),
+        27i32 => .Some(.MILAN),
+        28i32 => .Some(.CAPI),
+        29i32 => .Some(.WEAROS),
+        30i32 => .Some(.ARDEVICE),
+        31i32 => .Some(.VRDEVICE),
+        32i32 => .Some(.BLUE_WEB),
+        33i32 => .Some(.IPAD),
+        34i32 => .Some(.TEST),
+        35i32 => .Some(.SMART_GLASSES),
+        36i32 => .Some(.BLUE_VR),
+        37i32 => .Some(.AR_WRIST),
+        38i32 => .Some(.WAIL),
+        39i32 => .Some(.WORK_ANDROID),
+        40i32 => .Some(.WORK_IOS),
+        41i32 => .Some(.AUTOMOTIVE),
+        42i32 => .Some(.WAIL_ALEXA),
+        43i32 => .Some(.WAIL_WAI),
+        44i32 => .Some(.WAIL_WINDOWS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct HandshakeMessage {
+    pub client_hello: Option<HandshakeMessage_ClientHello> = .None
+    pub server_hello: Option<HandshakeMessage_ServerHello> = .None
+    pub client_finish: Option<HandshakeMessage_ClientFinish> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HandshakeMessage.encode(m: HandshakeMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.client_hello is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.server_hello is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.client_finish is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HandshakeMessage.decode(data: [u8]) -> HandshakeMessage fails { proto.Error } {
+    let out = HandshakeMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.client_hello = .Some(HandshakeMessage_ClientHello.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.server_hello = .Some(HandshakeMessage_ServerHello.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.client_finish = .Some(HandshakeMessage_ClientFinish.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HandshakeMessage_ClientFinish {
+    pub static_val: Option<Vec<u8>> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub extended_ciphertext: Option<Vec<u8>> = .None
+    pub padded_bytes: Option<Vec<u8>> = .None
+    pub simulate_xxkem_fs: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HandshakeMessage_ClientFinish.encode(m: HandshakeMessage_ClientFinish) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.static_val is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.payload is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.extended_ciphertext is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.padded_bytes is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.simulate_xxkem_fs is .Some(v) { w.present_bool(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HandshakeMessage_ClientFinish.decode(data: [u8]) -> HandshakeMessage_ClientFinish fails { proto.Error } {
+    let out = HandshakeMessage_ClientFinish {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.static_val = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.extended_ciphertext = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.padded_bytes = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .Varint => out.simulate_xxkem_fs = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HandshakeMessage_ServerHello {
+    pub ephemeral: Option<Vec<u8>> = .None
+    pub static_val: Option<Vec<u8>> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub extended_static: Option<Vec<u8>> = .None
+    pub padding_bytes: Option<Vec<u8>> = .None
+    pub extended_ciphertext: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HandshakeMessage_ServerHello.encode(m: HandshakeMessage_ServerHello) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ephemeral is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.static_val is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.payload is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.extended_static is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.padding_bytes is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.extended_ciphertext is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HandshakeMessage_ServerHello.decode(data: [u8]) -> HandshakeMessage_ServerHello fails { proto.Error } {
+    let out = HandshakeMessage_ServerHello {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.ephemeral = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.static_val = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.extended_static = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.padding_bytes = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.extended_ciphertext = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HandshakeMessage_ClientHello {
+    pub ephemeral: Option<Vec<u8>> = .None
+    pub static_val: Option<Vec<u8>> = .None
+    pub payload: Option<Vec<u8>> = .None
+    pub use_extended: Option<bool> = .None
+    pub extended_ciphertext: Option<Vec<u8>> = .None
+    pub padded_bytes: Option<Vec<u8>> = .None
+    pub send_server_hello_padded_bytes: Option<bool> = .None
+    pub simulate_xxkem_fs: Option<bool> = .None
+    pub pq_mode: Option<i32> = .None
+    pub extended_ephemeral: Option<Vec<u8>> = .None
+    pub server_auth_profile: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HandshakeMessage_ClientHello.encode(m: HandshakeMessage_ClientHello) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ephemeral is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.static_val is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.payload is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.use_extended is .Some(v) { w.present_bool(4u32, v) }
+    if m.extended_ciphertext is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.padded_bytes is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.send_server_hello_padded_bytes is .Some(v) { w.present_bool(7u32, v) }
+    if m.simulate_xxkem_fs is .Some(v) { w.present_bool(8u32, v) }
+    if m.pq_mode is .Some(v) { w.present_enum_i32(9u32, v) }
+    if m.extended_ephemeral is .Some(v) { w.present_bytes(10u32, v.view_of()) }
+    if m.server_auth_profile is .Some(v) { w.present_enum_i32(12u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HandshakeMessage_ClientHello.decode(data: [u8]) -> HandshakeMessage_ClientHello fails { proto.Error } {
+    let out = HandshakeMessage_ClientHello {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.ephemeral = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.static_val = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .Varint => out.use_extended = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.extended_ciphertext = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.padded_bytes = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .Varint => out.send_server_hello_padded_bytes = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .Varint => out.simulate_xxkem_fs = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.pq_mode = .Some(r.enum_i32(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.extended_ephemeral = .Some(r.bytes(data, f)?),
+            12u32 if f.wire() is .Varint => out.server_auth_profile = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload {
+    pub username: Option<u64> = .None
+    pub passive: Option<bool> = .None
+    pub user_agent: Option<ClientPayload_UserAgent> = .None
+    pub web_info: Option<ClientPayload_WebInfo> = .None
+    pub push_name: Option<str> = .None
+    pub session_id: Option<i32> = .None
+    pub short_connect: Option<bool> = .None
+    pub connect_type: Option<i32> = .None
+    pub connect_reason: Option<i32> = .None
+    pub shards: Vec<i32> = []
+    pub dns_source: Option<ClientPayload_DNSSource> = .None
+    pub connect_attempt_count: Option<u32> = .None
+    pub device: Option<u32> = .None
+    pub device_pairing_data: Option<ClientPayload_DevicePairingRegistrationData> = .None
+    pub product: Option<i32> = .None
+    pub fb_cat: Option<Vec<u8>> = .None
+    pub fb_user_agent: Option<Vec<u8>> = .None
+    pub oc: Option<bool> = .None
+    pub lc: Option<i32> = .None
+    pub ios_app_extension: Option<i32> = .None
+    pub fb_app_id: Option<u64> = .None
+    pub fb_device_id: Option<Vec<u8>> = .None
+    pub pull: Option<bool> = .None
+    pub padding_bytes: Option<Vec<u8>> = .None
+    pub year_class: Option<i32> = .None
+    pub mem_class: Option<i32> = .None
+    pub interop_data: Option<ClientPayload_InteropData> = .None
+    pub traffic_anonymization: Option<i32> = .None
+    pub lid_db_migrated: Option<bool> = .None
+    pub account_type: Option<i32> = .None
+    pub connection_sequence_info: Option<i32> = .None
+    pub paa_link: Option<bool> = .None
+    pub preacks_count: Option<i32> = .None
+    pub processing_queue_size: Option<i32> = .None
+    pub paired_peripherals: Vec<str> = []
+    pub test_isolation_id: Option<Vec<u8>> = .None
+    pub message_sts: Option<i64> = .None
+    pub integration_attestation: Option<ClientPayload_IntegrationAttestation> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload.encode(m: ClientPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.username is .Some(v) { w.present_uint64(1u32, v) }
+    if m.passive is .Some(v) { w.present_bool(3u32, v) }
+    if m.user_agent is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.web_info is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.push_name is .Some(v) { w.present_string(7u32, v) }
+    if m.session_id is .Some(v) { w.present_sfixed32(9u32, v) }
+    if m.short_connect is .Some(v) { w.present_bool(10u32, v) }
+    if m.connect_type is .Some(v) { w.present_enum_i32(12u32, v) }
+    if m.connect_reason is .Some(v) { w.present_enum_i32(13u32, v) }
+    for v in m.shards { w.present_int32(14u32, v) }
+    if m.dns_source is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.connect_attempt_count is .Some(v) { w.present_uint32(16u32, v) }
+    if m.device is .Some(v) { w.present_uint32(18u32, v) }
+    if m.device_pairing_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(19u32, sb.view_of())
+    }
+    if m.product is .Some(v) { w.present_enum_i32(20u32, v) }
+    if m.fb_cat is .Some(v) { w.present_bytes(21u32, v.view_of()) }
+    if m.fb_user_agent is .Some(v) { w.present_bytes(22u32, v.view_of()) }
+    if m.oc is .Some(v) { w.present_bool(23u32, v) }
+    if m.lc is .Some(v) { w.present_int32(24u32, v) }
+    if m.ios_app_extension is .Some(v) { w.present_enum_i32(30u32, v) }
+    if m.fb_app_id is .Some(v) { w.present_uint64(31u32, v) }
+    if m.fb_device_id is .Some(v) { w.present_bytes(32u32, v.view_of()) }
+    if m.pull is .Some(v) { w.present_bool(33u32, v) }
+    if m.padding_bytes is .Some(v) { w.present_bytes(34u32, v.view_of()) }
+    if m.year_class is .Some(v) { w.present_int32(36u32, v) }
+    if m.mem_class is .Some(v) { w.present_int32(37u32, v) }
+    if m.interop_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(38u32, sb.view_of())
+    }
+    if m.traffic_anonymization is .Some(v) { w.present_enum_i32(40u32, v) }
+    if m.lid_db_migrated is .Some(v) { w.present_bool(41u32, v) }
+    if m.account_type is .Some(v) { w.present_enum_i32(42u32, v) }
+    if m.connection_sequence_info is .Some(v) { w.present_sfixed32(43u32, v) }
+    if m.paa_link is .Some(v) { w.present_bool(44u32, v) }
+    if m.preacks_count is .Some(v) { w.present_int32(45u32, v) }
+    if m.processing_queue_size is .Some(v) { w.present_int32(46u32, v) }
+    for v in m.paired_peripherals { w.present_string(47u32, v) }
+    if m.test_isolation_id is .Some(v) { w.present_bytes(48u32, v.view_of()) }
+    if m.message_sts is .Some(v) { w.present_int64(49u32, v) }
+    if m.integration_attestation is .Some(sub) {
+        let sb = sub.encode()
+        w.message(50u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload.decode(data: [u8]) -> ClientPayload fails { proto.Error } {
+    let out = ClientPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.username = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .Varint => out.passive = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.user_agent = .Some(ClientPayload_UserAgent.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.web_info = .Some(ClientPayload_WebInfo.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.push_name = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .Fixed32 => out.session_id = .Some(r.sfixed32(data, f)?),
+            10u32 if f.wire() is .Varint => out.short_connect = .Some(r.bool(data, f)?),
+            12u32 if f.wire() is .Varint => out.connect_type = .Some(r.enum_i32(data, f)?),
+            13u32 if f.wire() is .Varint => out.connect_reason = .Some(r.enum_i32(data, f)?),
+            14u32 => r.read_repeated_int32(data, f, mut out.shards)?,
+            15u32 if f.wire() is .LengthDelimited => out.dns_source = .Some(ClientPayload_DNSSource.decode(f.payload(data))?),
+            16u32 if f.wire() is .Varint => out.connect_attempt_count = .Some(r.uint32(data, f)?),
+            18u32 if f.wire() is .Varint => out.device = .Some(r.uint32(data, f)?),
+            19u32 if f.wire() is .LengthDelimited => out.device_pairing_data = .Some(ClientPayload_DevicePairingRegistrationData.decode(f.payload(data))?),
+            20u32 if f.wire() is .Varint => out.product = .Some(r.enum_i32(data, f)?),
+            21u32 if f.wire() is .LengthDelimited => out.fb_cat = .Some(r.bytes(data, f)?),
+            22u32 if f.wire() is .LengthDelimited => out.fb_user_agent = .Some(r.bytes(data, f)?),
+            23u32 if f.wire() is .Varint => out.oc = .Some(r.bool(data, f)?),
+            24u32 if f.wire() is .Varint => out.lc = .Some(r.int32(data, f)?),
+            30u32 if f.wire() is .Varint => out.ios_app_extension = .Some(r.enum_i32(data, f)?),
+            31u32 if f.wire() is .Varint => out.fb_app_id = .Some(r.uint64(data, f)?),
+            32u32 if f.wire() is .LengthDelimited => out.fb_device_id = .Some(r.bytes(data, f)?),
+            33u32 if f.wire() is .Varint => out.pull = .Some(r.bool(data, f)?),
+            34u32 if f.wire() is .LengthDelimited => out.padding_bytes = .Some(r.bytes(data, f)?),
+            36u32 if f.wire() is .Varint => out.year_class = .Some(r.int32(data, f)?),
+            37u32 if f.wire() is .Varint => out.mem_class = .Some(r.int32(data, f)?),
+            38u32 if f.wire() is .LengthDelimited => out.interop_data = .Some(ClientPayload_InteropData.decode(f.payload(data))?),
+            40u32 if f.wire() is .Varint => out.traffic_anonymization = .Some(r.enum_i32(data, f)?),
+            41u32 if f.wire() is .Varint => out.lid_db_migrated = .Some(r.bool(data, f)?),
+            42u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            43u32 if f.wire() is .Fixed32 => out.connection_sequence_info = .Some(r.sfixed32(data, f)?),
+            44u32 if f.wire() is .Varint => out.paa_link = .Some(r.bool(data, f)?),
+            45u32 if f.wire() is .Varint => out.preacks_count = .Some(r.int32(data, f)?),
+            46u32 if f.wire() is .Varint => out.processing_queue_size = .Some(r.int32(data, f)?),
+            47u32 if f.wire() is .LengthDelimited => out.paired_peripherals.push(r.string(data, f)?),
+            48u32 if f.wire() is .LengthDelimited => out.test_isolation_id = .Some(r.bytes(data, f)?),
+            49u32 if f.wire() is .Varint => out.message_sts = .Some(r.int64(data, f)?),
+            50u32 if f.wire() is .LengthDelimited => out.integration_attestation = .Some(ClientPayload_IntegrationAttestation.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_DNSSource {
+    pub dns_method: Option<i32> = .None
+    pub app_cached: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_DNSSource.encode(m: ClientPayload_DNSSource) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.dns_method is .Some(v) { w.present_enum_i32(15u32, v) }
+    if m.app_cached is .Some(v) { w.present_bool(16u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_DNSSource.decode(data: [u8]) -> ClientPayload_DNSSource fails { proto.Error } {
+    let out = ClientPayload_DNSSource {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            15u32 if f.wire() is .Varint => out.dns_method = .Some(r.enum_i32(data, f)?),
+            16u32 if f.wire() is .Varint => out.app_cached = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_WebInfo {
+    pub ref_token: Option<str> = .None
+    pub version: Option<str> = .None
+    pub webd_payload: Option<ClientPayload_WebInfo_WebdPayload> = .None
+    pub web_sub_platform: Option<i32> = .None
+    pub browser: Option<str> = .None
+    pub browser_version: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_WebInfo.encode(m: ClientPayload_WebInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.ref_token is .Some(v) { w.present_string(1u32, v) }
+    if m.version is .Some(v) { w.present_string(2u32, v) }
+    if m.webd_payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.web_sub_platform is .Some(v) { w.present_enum_i32(4u32, v) }
+    if m.browser is .Some(v) { w.present_string(5u32, v) }
+    if m.browser_version is .Some(v) { w.present_string(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_WebInfo.decode(data: [u8]) -> ClientPayload_WebInfo fails { proto.Error } {
+    let out = ClientPayload_WebInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.ref_token = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.version = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.webd_payload = .Some(ClientPayload_WebInfo_WebdPayload.decode(f.payload(data))?),
+            4u32 if f.wire() is .Varint => out.web_sub_platform = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.browser = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.browser_version = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_WebInfo_WebdPayload {
+    pub uses_participant_in_key: Option<bool> = .None
+    pub supports_starred_messages: Option<bool> = .None
+    pub supports_document_messages: Option<bool> = .None
+    pub supports_url_messages: Option<bool> = .None
+    pub supports_media_retry: Option<bool> = .None
+    pub supports_e2e_image: Option<bool> = .None
+    pub supports_e2e_video: Option<bool> = .None
+    pub supports_e2e_audio: Option<bool> = .None
+    pub supports_e2e_document: Option<bool> = .None
+    pub document_types: Option<str> = .None
+    pub features: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_WebInfo_WebdPayload.encode(m: ClientPayload_WebInfo_WebdPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.uses_participant_in_key is .Some(v) { w.present_bool(1u32, v) }
+    if m.supports_starred_messages is .Some(v) { w.present_bool(2u32, v) }
+    if m.supports_document_messages is .Some(v) { w.present_bool(3u32, v) }
+    if m.supports_url_messages is .Some(v) { w.present_bool(4u32, v) }
+    if m.supports_media_retry is .Some(v) { w.present_bool(5u32, v) }
+    if m.supports_e2e_image is .Some(v) { w.present_bool(6u32, v) }
+    if m.supports_e2e_video is .Some(v) { w.present_bool(7u32, v) }
+    if m.supports_e2e_audio is .Some(v) { w.present_bool(8u32, v) }
+    if m.supports_e2e_document is .Some(v) { w.present_bool(9u32, v) }
+    if m.document_types is .Some(v) { w.present_string(10u32, v) }
+    if m.features is .Some(v) { w.present_bytes(11u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_WebInfo_WebdPayload.decode(data: [u8]) -> ClientPayload_WebInfo_WebdPayload fails { proto.Error } {
+    let out = ClientPayload_WebInfo_WebdPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.uses_participant_in_key = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.supports_starred_messages = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .Varint => out.supports_document_messages = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.supports_url_messages = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.supports_media_retry = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .Varint => out.supports_e2e_image = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .Varint => out.supports_e2e_video = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .Varint => out.supports_e2e_audio = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.supports_e2e_document = .Some(r.bool(data, f)?),
+            10u32 if f.wire() is .LengthDelimited => out.document_types = .Some(r.string(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.features = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_UserAgent {
+    pub platform: Option<i32> = .None
+    pub app_version: Option<ClientPayload_UserAgent_AppVersion> = .None
+    pub mcc: Option<str> = .None
+    pub mnc: Option<str> = .None
+    pub os_version: Option<str> = .None
+    pub manufacturer: Option<str> = .None
+    pub device: Option<str> = .None
+    pub os_build_number: Option<str> = .None
+    pub phone_id: Option<str> = .None
+    pub release_channel: Option<i32> = .None
+    pub locale_language_iso6391: Option<str> = .None
+    pub locale_country_iso31661_alpha2: Option<str> = .None
+    pub device_board: Option<str> = .None
+    pub device_exp_id: Option<str> = .None
+    pub device_type: Option<i32> = .None
+    pub device_model_type: Option<str> = .None
+    pub distribution_channel: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_UserAgent.encode(m: ClientPayload_UserAgent) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.platform is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.app_version is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.mcc is .Some(v) { w.present_string(3u32, v) }
+    if m.mnc is .Some(v) { w.present_string(4u32, v) }
+    if m.os_version is .Some(v) { w.present_string(5u32, v) }
+    if m.manufacturer is .Some(v) { w.present_string(6u32, v) }
+    if m.device is .Some(v) { w.present_string(7u32, v) }
+    if m.os_build_number is .Some(v) { w.present_string(8u32, v) }
+    if m.phone_id is .Some(v) { w.present_string(9u32, v) }
+    if m.release_channel is .Some(v) { w.present_enum_i32(10u32, v) }
+    if m.locale_language_iso6391 is .Some(v) { w.present_string(11u32, v) }
+    if m.locale_country_iso31661_alpha2 is .Some(v) { w.present_string(12u32, v) }
+    if m.device_board is .Some(v) { w.present_string(13u32, v) }
+    if m.device_exp_id is .Some(v) { w.present_string(14u32, v) }
+    if m.device_type is .Some(v) { w.present_enum_i32(15u32, v) }
+    if m.device_model_type is .Some(v) { w.present_string(16u32, v) }
+    if m.distribution_channel is .Some(v) { w.present_enum_i32(17u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_UserAgent.decode(data: [u8]) -> ClientPayload_UserAgent fails { proto.Error } {
+    let out = ClientPayload_UserAgent {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.platform = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.app_version = .Some(ClientPayload_UserAgent_AppVersion.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.mcc = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.mnc = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.os_version = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.manufacturer = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.device = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.os_build_number = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .LengthDelimited => out.phone_id = .Some(r.string(data, f)?),
+            10u32 if f.wire() is .Varint => out.release_channel = .Some(r.enum_i32(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.locale_language_iso6391 = .Some(r.string(data, f)?),
+            12u32 if f.wire() is .LengthDelimited => out.locale_country_iso31661_alpha2 = .Some(r.string(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.device_board = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .LengthDelimited => out.device_exp_id = .Some(r.string(data, f)?),
+            15u32 if f.wire() is .Varint => out.device_type = .Some(r.enum_i32(data, f)?),
+            16u32 if f.wire() is .LengthDelimited => out.device_model_type = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .Varint => out.distribution_channel = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_UserAgent_AppVersion {
+    pub primary: Option<u32> = .None
+    pub secondary: Option<u32> = .None
+    pub tertiary: Option<u32> = .None
+    pub quaternary: Option<u32> = .None
+    pub quinary: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_UserAgent_AppVersion.encode(m: ClientPayload_UserAgent_AppVersion) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.primary is .Some(v) { w.present_uint32(1u32, v) }
+    if m.secondary is .Some(v) { w.present_uint32(2u32, v) }
+    if m.tertiary is .Some(v) { w.present_uint32(3u32, v) }
+    if m.quaternary is .Some(v) { w.present_uint32(4u32, v) }
+    if m.quinary is .Some(v) { w.present_uint32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_UserAgent_AppVersion.decode(data: [u8]) -> ClientPayload_UserAgent_AppVersion fails { proto.Error } {
+    let out = ClientPayload_UserAgent_AppVersion {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.primary = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.secondary = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.tertiary = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.quaternary = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .Varint => out.quinary = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_IntegrationAttestation {
+    pub static_unbound: Option<str> = .None
+    pub online_signed: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_IntegrationAttestation.encode(m: ClientPayload_IntegrationAttestation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.static_unbound is .Some(v) { w.present_string(1u32, v) }
+    if m.online_signed is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_IntegrationAttestation.decode(data: [u8]) -> ClientPayload_IntegrationAttestation fails { proto.Error } {
+    let out = ClientPayload_IntegrationAttestation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.static_unbound = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.online_signed = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_InteropData {
+    pub account_id: Option<u64> = .None
+    pub token: Option<Vec<u8>> = .None
+    pub enable_read_receipts: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_InteropData.encode(m: ClientPayload_InteropData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.account_id is .Some(v) { w.present_uint64(1u32, v) }
+    if m.token is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.enable_read_receipts is .Some(v) { w.present_bool(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_InteropData.decode(data: [u8]) -> ClientPayload_InteropData fails { proto.Error } {
+    let out = ClientPayload_InteropData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.account_id = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.token = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.enable_read_receipts = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPayload_DevicePairingRegistrationData {
+    pub e_regid: Option<Vec<u8>> = .None
+    pub e_keytype: Option<Vec<u8>> = .None
+    pub e_ident: Option<Vec<u8>> = .None
+    pub e_skey_id: Option<Vec<u8>> = .None
+    pub e_skey_val: Option<Vec<u8>> = .None
+    pub e_skey_sig: Option<Vec<u8>> = .None
+    pub build_hash: Option<Vec<u8>> = .None
+    pub device_props: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPayload_DevicePairingRegistrationData.encode(m: ClientPayload_DevicePairingRegistrationData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.e_regid is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.e_keytype is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.e_ident is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.e_skey_id is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.e_skey_val is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.e_skey_sig is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.build_hash is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    if m.device_props is .Some(v) { w.present_bytes(8u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPayload_DevicePairingRegistrationData.decode(data: [u8]) -> ClientPayload_DevicePairingRegistrationData fails { proto.Error } {
+    let out = ClientPayload_DevicePairingRegistrationData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.e_regid = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.e_keytype = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.e_ident = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.e_skey_id = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.e_skey_val = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.e_skey_sig = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.build_hash = .Some(r.bytes(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.device_props = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,1415 @@
+namespace sangria.wire.waHistorySync
+
+@derive(Eq, Show, Copy)
+pub enum MediaVisibility {
+    DEFAULT,
+    OFF,
+    ON,
+}
+
+pub fn MediaVisibility.to_i32(v: MediaVisibility) -> i32 {
+    match v {
+        .DEFAULT => 0i32,
+        .OFF => 1i32,
+        .ON => 2i32,
+    }
+}
+
+pub fn MediaVisibility.from_i32(v: i32) -> Option<MediaVisibility> {
+    match v {
+        0i32 => .Some(.DEFAULT),
+        1i32 => .Some(.OFF),
+        2i32 => .Some(.ON),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum PrivacySystemMessage {
+    E2EE_MSG,
+    NE2EE_SELF,
+    NE2EE_OTHER,
+}
+
+pub fn PrivacySystemMessage.to_i32(v: PrivacySystemMessage) -> i32 {
+    match v {
+        .E2EE_MSG => 1i32,
+        .NE2EE_SELF => 2i32,
+        .NE2EE_OTHER => 3i32,
+    }
+}
+
+pub fn PrivacySystemMessage.from_i32(v: i32) -> Option<PrivacySystemMessage> {
+    match v {
+        1i32 => .Some(.E2EE_MSG),
+        2i32 => .Some(.NE2EE_SELF),
+        3i32 => .Some(.NE2EE_OTHER),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum HistorySync_BotAIWaitListState {
+    IN_WAITLIST,
+    AI_AVAILABLE,
+}
+
+pub fn HistorySync_BotAIWaitListState.to_i32(v: HistorySync_BotAIWaitListState) -> i32 {
+    match v {
+        .IN_WAITLIST => 0i32,
+        .AI_AVAILABLE => 1i32,
+    }
+}
+
+pub fn HistorySync_BotAIWaitListState.from_i32(v: i32) -> Option<HistorySync_BotAIWaitListState> {
+    match v {
+        0i32 => .Some(.IN_WAITLIST),
+        1i32 => .Some(.AI_AVAILABLE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum HistorySync_HistorySyncType {
+    INITIAL_BOOTSTRAP,
+    INITIAL_STATUS_V3,
+    FULL,
+    RECENT,
+    PUSH_NAME,
+    NON_BLOCKING_DATA,
+    ON_DEMAND,
+    RECENT_CONVERSATIONS_ON_DEMAND,
+}
+
+pub fn HistorySync_HistorySyncType.to_i32(v: HistorySync_HistorySyncType) -> i32 {
+    match v {
+        .INITIAL_BOOTSTRAP => 0i32,
+        .INITIAL_STATUS_V3 => 1i32,
+        .FULL => 2i32,
+        .RECENT => 3i32,
+        .PUSH_NAME => 4i32,
+        .NON_BLOCKING_DATA => 5i32,
+        .ON_DEMAND => 6i32,
+        .RECENT_CONVERSATIONS_ON_DEMAND => 9i32,
+    }
+}
+
+pub fn HistorySync_HistorySyncType.from_i32(v: i32) -> Option<HistorySync_HistorySyncType> {
+    match v {
+        0i32 => .Some(.INITIAL_BOOTSTRAP),
+        1i32 => .Some(.INITIAL_STATUS_V3),
+        2i32 => .Some(.FULL),
+        3i32 => .Some(.RECENT),
+        4i32 => .Some(.PUSH_NAME),
+        5i32 => .Some(.NON_BLOCKING_DATA),
+        6i32 => .Some(.ON_DEMAND),
+        9i32 => .Some(.RECENT_CONVERSATIONS_ON_DEMAND),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Conversation_GroupAppealStatus {
+    NO_APPEAL,
+    APPEAL_IN_REVIEW,
+    APPEAL_APPROVED,
+    APPEAL_REJECTED,
+}
+
+pub fn Conversation_GroupAppealStatus.to_i32(v: Conversation_GroupAppealStatus) -> i32 {
+    match v {
+        .NO_APPEAL => 0i32,
+        .APPEAL_IN_REVIEW => 1i32,
+        .APPEAL_APPROVED => 2i32,
+        .APPEAL_REJECTED => 3i32,
+    }
+}
+
+pub fn Conversation_GroupAppealStatus.from_i32(v: i32) -> Option<Conversation_GroupAppealStatus> {
+    match v {
+        0i32 => .Some(.NO_APPEAL),
+        1i32 => .Some(.APPEAL_IN_REVIEW),
+        2i32 => .Some(.APPEAL_APPROVED),
+        3i32 => .Some(.APPEAL_REJECTED),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Conversation_EndOfHistoryTransferType {
+    COMPLETE_BUT_MORE_MESSAGES_REMAIN_ON_PRIMARY,
+    COMPLETE_AND_NO_MORE_MESSAGE_REMAIN_ON_PRIMARY,
+    COMPLETE_ON_DEMAND_SYNC_BUT_MORE_MSG_REMAIN_ON_PRIMARY,
+    COMPLETE_ON_DEMAND_SYNC_WITH_MORE_MSG_ON_PRIMARY_BUT_NO_ACCESS,
+}
+
+pub fn Conversation_EndOfHistoryTransferType.to_i32(v: Conversation_EndOfHistoryTransferType) -> i32 {
+    match v {
+        .COMPLETE_BUT_MORE_MESSAGES_REMAIN_ON_PRIMARY => 0i32,
+        .COMPLETE_AND_NO_MORE_MESSAGE_REMAIN_ON_PRIMARY => 1i32,
+        .COMPLETE_ON_DEMAND_SYNC_BUT_MORE_MSG_REMAIN_ON_PRIMARY => 2i32,
+        .COMPLETE_ON_DEMAND_SYNC_WITH_MORE_MSG_ON_PRIMARY_BUT_NO_ACCESS => 3i32,
+    }
+}
+
+pub fn Conversation_EndOfHistoryTransferType.from_i32(v: i32) -> Option<Conversation_EndOfHistoryTransferType> {
+    match v {
+        0i32 => .Some(.COMPLETE_BUT_MORE_MESSAGES_REMAIN_ON_PRIMARY),
+        1i32 => .Some(.COMPLETE_AND_NO_MORE_MESSAGE_REMAIN_ON_PRIMARY),
+        2i32 => .Some(.COMPLETE_ON_DEMAND_SYNC_BUT_MORE_MSG_REMAIN_ON_PRIMARY),
+        3i32 => .Some(.COMPLETE_ON_DEMAND_SYNC_WITH_MORE_MSG_ON_PRIMARY_BUT_NO_ACCESS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum GroupRootKey_KeySource {
+    UNKNOWN,
+    TRUSTED,
+    MEMBER,
+}
+
+pub fn GroupRootKey_KeySource.to_i32(v: GroupRootKey_KeySource) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .TRUSTED => 1i32,
+        .MEMBER => 2i32,
+    }
+}
+
+pub fn GroupRootKey_KeySource.from_i32(v: i32) -> Option<GroupRootKey_KeySource> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.TRUSTED),
+        2i32 => .Some(.MEMBER),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum Account_PnLearnState {
+    UNSET,
+    SHARED,
+    HIDDEN,
+}
+
+pub fn Account_PnLearnState.to_i32(v: Account_PnLearnState) -> i32 {
+    match v {
+        .UNSET => 0i32,
+        .SHARED => 1i32,
+        .HIDDEN => 2i32,
+    }
+}
+
+pub fn Account_PnLearnState.from_i32(v: i32) -> Option<Account_PnLearnState> {
+    match v {
+        0i32 => .Some(.UNSET),
+        1i32 => .Some(.SHARED),
+        2i32 => .Some(.HIDDEN),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum GroupParticipant_Rank {
+    REGULAR,
+    ADMIN,
+    SUPERADMIN,
+}
+
+pub fn GroupParticipant_Rank.to_i32(v: GroupParticipant_Rank) -> i32 {
+    match v {
+        .REGULAR => 0i32,
+        .ADMIN => 1i32,
+        .SUPERADMIN => 2i32,
+    }
+}
+
+pub fn GroupParticipant_Rank.from_i32(v: i32) -> Option<GroupParticipant_Rank> {
+    match v {
+        0i32 => .Some(.REGULAR),
+        1i32 => .Some(.ADMIN),
+        2i32 => .Some(.SUPERADMIN),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum PastParticipant_LeaveReason {
+    LEFT,
+    REMOVED,
+}
+
+pub fn PastParticipant_LeaveReason.to_i32(v: PastParticipant_LeaveReason) -> i32 {
+    match v {
+        .LEFT => 0i32,
+        .REMOVED => 1i32,
+    }
+}
+
+pub fn PastParticipant_LeaveReason.from_i32(v: i32) -> Option<PastParticipant_LeaveReason> {
+    match v {
+        0i32 => .Some(.LEFT),
+        1i32 => .Some(.REMOVED),
+        _ => .None,
+    }
+}
+
+@derive(Show)
+pub struct HistorySync {
+    pub sync_type: Option<i32> = .None
+    pub conversations: Vec<Conversation> = []
+    pub status_v3_messages: Vec<sangria.wire.waWeb.WebMessageInfo> = []
+    pub chunk_order: Option<u32> = .None
+    pub progress: Option<u32> = .None
+    pub pushnames: Vec<Pushname> = []
+    pub global_settings: Option<GlobalSettings> = .None
+    pub thread_id_user_secret: Option<Vec<u8>> = .None
+    pub thread_ds_timeframe_offset: Option<u32> = .None
+    pub recent_stickers: Vec<StickerMetadata> = []
+    pub past_participants: Vec<PastParticipants> = []
+    pub call_log_records: Vec<sangria.wire.waSyncAction.CallLogRecord> = []
+    pub ai_wait_list_state: Option<i32> = .None
+    pub phone_number_to_lid_mappings: Vec<PhoneNumberToLIDMapping> = []
+    pub companion_meta_nonce: Option<str> = .None
+    pub shareable_chat_identifier_encryption_key: Option<Vec<u8>> = .None
+    pub accounts: Vec<Account> = []
+    pub nct_salt: Option<Vec<u8>> = .None
+    pub inline_contacts: Vec<InlineContact> = []
+    pub inline_contacts_provided: Option<bool> = .None
+    pub favorite_stickers: Vec<StickerMetadata> = []
+    pub omitted_conversation_metadata: Option<OmittedConversationMetadata> = .None
+    pub omitted_conversation_metadata_snapshot_id: Option<str> = .None
+    pub spie_key: Option<Vec<u8>> = .None
+    pub chat_mode_future_proof_states: Vec<ChatModeFutureProofState> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HistorySync.encode(m: HistorySync) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sync_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    for sub in m.conversations {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for sub in m.status_v3_messages {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.chunk_order is .Some(v) { w.present_uint32(5u32, v) }
+    if m.progress is .Some(v) { w.present_uint32(6u32, v) }
+    for sub in m.pushnames {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.global_settings is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.thread_id_user_secret is .Some(v) { w.present_bytes(9u32, v.view_of()) }
+    if m.thread_ds_timeframe_offset is .Some(v) { w.present_uint32(10u32, v) }
+    for sub in m.recent_stickers {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    for sub in m.past_participants {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    for sub in m.call_log_records {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.ai_wait_list_state is .Some(v) { w.present_enum_i32(14u32, v) }
+    for sub in m.phone_number_to_lid_mappings {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    if m.companion_meta_nonce is .Some(v) { w.present_string(16u32, v) }
+    if m.shareable_chat_identifier_encryption_key is .Some(v) { w.present_bytes(17u32, v.view_of()) }
+    for sub in m.accounts {
+        let sb = sub.encode()
+        w.message(18u32, sb.view_of())
+    }
+    if m.nct_salt is .Some(v) { w.present_bytes(19u32, v.view_of()) }
+    for sub in m.inline_contacts {
+        let sb = sub.encode()
+        w.message(20u32, sb.view_of())
+    }
+    if m.inline_contacts_provided is .Some(v) { w.present_bool(21u32, v) }
+    for sub in m.favorite_stickers {
+        let sb = sub.encode()
+        w.message(22u32, sb.view_of())
+    }
+    if m.omitted_conversation_metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(25u32, sb.view_of())
+    }
+    if m.omitted_conversation_metadata_snapshot_id is .Some(v) { w.present_string(26u32, v) }
+    if m.spie_key is .Some(v) { w.present_bytes(27u32, v.view_of()) }
+    for sub in m.chat_mode_future_proof_states {
+        let sb = sub.encode()
+        w.message(33u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HistorySync.decode(data: [u8]) -> HistorySync fails { proto.Error } {
+    let out = HistorySync {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.sync_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.conversations.push(Conversation.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.status_v3_messages.push(sangria.wire.waWeb.WebMessageInfo.decode(f.payload(data))?),
+            5u32 if f.wire() is .Varint => out.chunk_order = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .Varint => out.progress = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.pushnames.push(Pushname.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.global_settings = .Some(GlobalSettings.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.thread_id_user_secret = .Some(r.bytes(data, f)?),
+            10u32 if f.wire() is .Varint => out.thread_ds_timeframe_offset = .Some(r.uint32(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.recent_stickers.push(StickerMetadata.decode(f.payload(data))?),
+            12u32 if f.wire() is .LengthDelimited => out.past_participants.push(PastParticipants.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.call_log_records.push(sangria.wire.waSyncAction.CallLogRecord.decode(f.payload(data))?),
+            14u32 if f.wire() is .Varint => out.ai_wait_list_state = .Some(r.enum_i32(data, f)?),
+            15u32 if f.wire() is .LengthDelimited => out.phone_number_to_lid_mappings.push(PhoneNumberToLIDMapping.decode(f.payload(data))?),
+            16u32 if f.wire() is .LengthDelimited => out.companion_meta_nonce = .Some(r.string(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.shareable_chat_identifier_encryption_key = .Some(r.bytes(data, f)?),
+            18u32 if f.wire() is .LengthDelimited => out.accounts.push(Account.decode(f.payload(data))?),
+            19u32 if f.wire() is .LengthDelimited => out.nct_salt = .Some(r.bytes(data, f)?),
+            20u32 if f.wire() is .LengthDelimited => out.inline_contacts.push(InlineContact.decode(f.payload(data))?),
+            21u32 if f.wire() is .Varint => out.inline_contacts_provided = .Some(r.bool(data, f)?),
+            22u32 if f.wire() is .LengthDelimited => out.favorite_stickers.push(StickerMetadata.decode(f.payload(data))?),
+            25u32 if f.wire() is .LengthDelimited => out.omitted_conversation_metadata = .Some(OmittedConversationMetadata.decode(f.payload(data))?),
+            26u32 if f.wire() is .LengthDelimited => out.omitted_conversation_metadata_snapshot_id = .Some(r.string(data, f)?),
+            27u32 if f.wire() is .LengthDelimited => out.spie_key = .Some(r.bytes(data, f)?),
+            33u32 if f.wire() is .LengthDelimited => out.chat_mode_future_proof_states.push(ChatModeFutureProofState.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct Conversation {
+    pub id: Option<str> = .None
+    pub messages: Vec<HistorySyncMsg> = []
+    pub new_jid: Option<str> = .None
+    pub old_jid: Option<str> = .None
+    pub last_msg_timestamp: Option<u64> = .None
+    pub unread_count: Option<u32> = .None
+    pub read_only: Option<bool> = .None
+    pub end_of_history_transfer: Option<bool> = .None
+    pub ephemeral_expiration: Option<u32> = .None
+    pub ephemeral_setting_timestamp: Option<i64> = .None
+    pub end_of_history_transfer_type: Option<i32> = .None
+    pub conversation_timestamp: Option<u64> = .None
+    pub name: Option<str> = .None
+    pub p_hash: Option<str> = .None
+    pub not_spam: Option<bool> = .None
+    pub archived: Option<bool> = .None
+    pub disappearing_mode: Option<sangria.wire.waE2E.DisappearingMode> = .None
+    pub unread_mention_count: Option<u32> = .None
+    pub marked_as_unread: Option<bool> = .None
+    pub participant: Vec<GroupParticipant> = []
+    pub tc_token: Option<Vec<u8>> = .None
+    pub tc_token_timestamp: Option<u64> = .None
+    pub contact_primary_identity_key: Option<Vec<u8>> = .None
+    pub pinned: Option<u32> = .None
+    pub mute_end_time: Option<u64> = .None
+    pub wallpaper: Option<WallpaperSettings> = .None
+    pub media_visibility: Option<i32> = .None
+    pub tc_token_sender_timestamp: Option<u64> = .None
+    pub suspended: Option<bool> = .None
+    pub terminated: Option<bool> = .None
+    pub created_at: Option<u64> = .None
+    pub created_by: Option<str> = .None
+    pub description: Option<str> = .None
+    pub support: Option<bool> = .None
+    pub is_parent_group: Option<bool> = .None
+    pub parent_group_id: Option<str> = .None
+    pub is_default_subgroup: Option<bool> = .None
+    pub display_name: Option<str> = .None
+    pub pn_jid: Option<str> = .None
+    pub share_own_pn: Option<bool> = .None
+    pub pnh_duplicate_lid_thread: Option<bool> = .None
+    pub lid_jid: Option<str> = .None
+    pub username: Option<str> = .None
+    pub lid_origin_type: Option<str> = .None
+    pub comments_count: Option<u32> = .None
+    pub locked: Option<bool> = .None
+    pub system_message_to_insert: Option<i32> = .None
+    pub capi_created_group: Option<bool> = .None
+    pub account_lid: Option<str> = .None
+    pub limit_sharing: Option<bool> = .None
+    pub limit_sharing_setting_timestamp: Option<i64> = .None
+    pub limit_sharing_trigger: Option<i32> = .None
+    pub limit_sharing_initiated_by_me: Option<bool> = .None
+    pub maiba_ai_thread_enabled: Option<bool> = .None
+    pub is_marketing_message_thread: Option<bool> = .None
+    pub is_sender_new_account: Option<bool> = .None
+    pub after_read_duration: Option<u32> = .None
+    pub is_sender_suspicious: Option<bool> = .None
+    pub appeal_status: Option<i32> = .None
+    pub appeal_update_time: Option<u64> = .None
+    pub auth_agent_parent_company_name: Option<str> = .None
+    pub auth_agent_oba_phone_number: Option<str> = .None
+    pub identity_verification: Option<IdentityVerificationState> = .None
+    pub acp2_setting: Option<sangria.wire.waCommon.ACP2Setting> = .None
+    pub acp2_history_withheld: Option<bool> = .None
+    pub group_root_keys: Vec<GroupRootKey> = []
+    pub is_work_group: Option<bool> = .None
+    pub non_e2ee_type: Option<i32> = .None
+    pub contact_account_encryption_attestation_type: Option<i32> = .None
+    pub unread_reply_to_my_message_count: Option<u32> = .None
+    pub draft: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Conversation.encode(m: Conversation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.new_jid is .Some(v) { w.present_string(3u32, v) }
+    if m.old_jid is .Some(v) { w.present_string(4u32, v) }
+    if m.last_msg_timestamp is .Some(v) { w.present_uint64(5u32, v) }
+    if m.unread_count is .Some(v) { w.present_uint32(6u32, v) }
+    if m.read_only is .Some(v) { w.present_bool(7u32, v) }
+    if m.end_of_history_transfer is .Some(v) { w.present_bool(8u32, v) }
+    if m.ephemeral_expiration is .Some(v) { w.present_uint32(9u32, v) }
+    if m.ephemeral_setting_timestamp is .Some(v) { w.present_int64(10u32, v) }
+    if m.end_of_history_transfer_type is .Some(v) { w.present_enum_i32(11u32, v) }
+    if m.conversation_timestamp is .Some(v) { w.present_uint64(12u32, v) }
+    if m.name is .Some(v) { w.present_string(13u32, v) }
+    if m.p_hash is .Some(v) { w.present_string(14u32, v) }
+    if m.not_spam is .Some(v) { w.present_bool(15u32, v) }
+    if m.archived is .Some(v) { w.present_bool(16u32, v) }
+    if m.disappearing_mode is .Some(sub) {
+        let sb = sub.encode()
+        w.message(17u32, sb.view_of())
+    }
+    if m.unread_mention_count is .Some(v) { w.present_uint32(18u32, v) }
+    if m.marked_as_unread is .Some(v) { w.present_bool(19u32, v) }
+    for sub in m.participant {
+        let sb = sub.encode()
+        w.message(20u32, sb.view_of())
+    }
+    if m.tc_token is .Some(v) { w.present_bytes(21u32, v.view_of()) }
+    if m.tc_token_timestamp is .Some(v) { w.present_uint64(22u32, v) }
+    if m.contact_primary_identity_key is .Some(v) { w.present_bytes(23u32, v.view_of()) }
+    if m.pinned is .Some(v) { w.present_uint32(24u32, v) }
+    if m.mute_end_time is .Some(v) { w.present_uint64(25u32, v) }
+    if m.wallpaper is .Some(sub) {
+        let sb = sub.encode()
+        w.message(26u32, sb.view_of())
+    }
+    if m.media_visibility is .Some(v) { w.present_enum_i32(27u32, v) }
+    if m.tc_token_sender_timestamp is .Some(v) { w.present_uint64(28u32, v) }
+    if m.suspended is .Some(v) { w.present_bool(29u32, v) }
+    if m.terminated is .Some(v) { w.present_bool(30u32, v) }
+    if m.created_at is .Some(v) { w.present_uint64(31u32, v) }
+    if m.created_by is .Some(v) { w.present_string(32u32, v) }
+    if m.description is .Some(v) { w.present_string(33u32, v) }
+    if m.support is .Some(v) { w.present_bool(34u32, v) }
+    if m.is_parent_group is .Some(v) { w.present_bool(35u32, v) }
+    if m.parent_group_id is .Some(v) { w.present_string(37u32, v) }
+    if m.is_default_subgroup is .Some(v) { w.present_bool(36u32, v) }
+    if m.display_name is .Some(v) { w.present_string(38u32, v) }
+    if m.pn_jid is .Some(v) { w.present_string(39u32, v) }
+    if m.share_own_pn is .Some(v) { w.present_bool(40u32, v) }
+    if m.pnh_duplicate_lid_thread is .Some(v) { w.present_bool(41u32, v) }
+    if m.lid_jid is .Some(v) { w.present_string(42u32, v) }
+    if m.username is .Some(v) { w.present_string(43u32, v) }
+    if m.lid_origin_type is .Some(v) { w.present_string(44u32, v) }
+    if m.comments_count is .Some(v) { w.present_uint32(45u32, v) }
+    if m.locked is .Some(v) { w.present_bool(46u32, v) }
+    if m.system_message_to_insert is .Some(v) { w.present_enum_i32(47u32, v) }
+    if m.capi_created_group is .Some(v) { w.present_bool(48u32, v) }
+    if m.account_lid is .Some(v) { w.present_string(49u32, v) }
+    if m.limit_sharing is .Some(v) { w.present_bool(50u32, v) }
+    if m.limit_sharing_setting_timestamp is .Some(v) { w.present_int64(51u32, v) }
+    if m.limit_sharing_trigger is .Some(v) { w.present_enum_i32(52u32, v) }
+    if m.limit_sharing_initiated_by_me is .Some(v) { w.present_bool(53u32, v) }
+    if m.maiba_ai_thread_enabled is .Some(v) { w.present_bool(54u32, v) }
+    if m.is_marketing_message_thread is .Some(v) { w.present_bool(55u32, v) }
+    if m.is_sender_new_account is .Some(v) { w.present_bool(56u32, v) }
+    if m.after_read_duration is .Some(v) { w.present_uint32(57u32, v) }
+    if m.is_sender_suspicious is .Some(v) { w.present_bool(58u32, v) }
+    if m.appeal_status is .Some(v) { w.present_enum_i32(59u32, v) }
+    if m.appeal_update_time is .Some(v) { w.present_uint64(60u32, v) }
+    if m.auth_agent_parent_company_name is .Some(v) { w.present_string(61u32, v) }
+    if m.auth_agent_oba_phone_number is .Some(v) { w.present_string(62u32, v) }
+    if m.identity_verification is .Some(sub) {
+        let sb = sub.encode()
+        w.message(63u32, sb.view_of())
+    }
+    if m.acp2_setting is .Some(sub) {
+        let sb = sub.encode()
+        w.message(64u32, sb.view_of())
+    }
+    if m.acp2_history_withheld is .Some(v) { w.present_bool(65u32, v) }
+    for sub in m.group_root_keys {
+        let sb = sub.encode()
+        w.message(66u32, sb.view_of())
+    }
+    if m.is_work_group is .Some(v) { w.present_bool(67u32, v) }
+    if m.non_e2ee_type is .Some(v) { w.present_int32(68u32, v) }
+    if m.contact_account_encryption_attestation_type is .Some(v) { w.present_enum_i32(69u32, v) }
+    if m.unread_reply_to_my_message_count is .Some(v) { w.present_uint32(70u32, v) }
+    if m.draft is .Some(b) { w.message(71u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Conversation.decode(data: [u8]) -> Conversation fails { proto.Error } {
+    let out = Conversation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.messages.push(HistorySyncMsg.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.new_jid = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.old_jid = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .Varint => out.last_msg_timestamp = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .Varint => out.unread_count = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .Varint => out.read_only = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .Varint => out.end_of_history_transfer = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.ephemeral_expiration = .Some(r.uint32(data, f)?),
+            10u32 if f.wire() is .Varint => out.ephemeral_setting_timestamp = .Some(r.int64(data, f)?),
+            11u32 if f.wire() is .Varint => out.end_of_history_transfer_type = .Some(r.enum_i32(data, f)?),
+            12u32 if f.wire() is .Varint => out.conversation_timestamp = .Some(r.uint64(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .LengthDelimited => out.p_hash = .Some(r.string(data, f)?),
+            15u32 if f.wire() is .Varint => out.not_spam = .Some(r.bool(data, f)?),
+            16u32 if f.wire() is .Varint => out.archived = .Some(r.bool(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.disappearing_mode = .Some(sangria.wire.waE2E.DisappearingMode.decode(f.payload(data))?),
+            18u32 if f.wire() is .Varint => out.unread_mention_count = .Some(r.uint32(data, f)?),
+            19u32 if f.wire() is .Varint => out.marked_as_unread = .Some(r.bool(data, f)?),
+            20u32 if f.wire() is .LengthDelimited => out.participant.push(GroupParticipant.decode(f.payload(data))?),
+            21u32 if f.wire() is .LengthDelimited => out.tc_token = .Some(r.bytes(data, f)?),
+            22u32 if f.wire() is .Varint => out.tc_token_timestamp = .Some(r.uint64(data, f)?),
+            23u32 if f.wire() is .LengthDelimited => out.contact_primary_identity_key = .Some(r.bytes(data, f)?),
+            24u32 if f.wire() is .Varint => out.pinned = .Some(r.uint32(data, f)?),
+            25u32 if f.wire() is .Varint => out.mute_end_time = .Some(r.uint64(data, f)?),
+            26u32 if f.wire() is .LengthDelimited => out.wallpaper = .Some(WallpaperSettings.decode(f.payload(data))?),
+            27u32 if f.wire() is .Varint => out.media_visibility = .Some(r.enum_i32(data, f)?),
+            28u32 if f.wire() is .Varint => out.tc_token_sender_timestamp = .Some(r.uint64(data, f)?),
+            29u32 if f.wire() is .Varint => out.suspended = .Some(r.bool(data, f)?),
+            30u32 if f.wire() is .Varint => out.terminated = .Some(r.bool(data, f)?),
+            31u32 if f.wire() is .Varint => out.created_at = .Some(r.uint64(data, f)?),
+            32u32 if f.wire() is .LengthDelimited => out.created_by = .Some(r.string(data, f)?),
+            33u32 if f.wire() is .LengthDelimited => out.description = .Some(r.string(data, f)?),
+            34u32 if f.wire() is .Varint => out.support = .Some(r.bool(data, f)?),
+            35u32 if f.wire() is .Varint => out.is_parent_group = .Some(r.bool(data, f)?),
+            37u32 if f.wire() is .LengthDelimited => out.parent_group_id = .Some(r.string(data, f)?),
+            36u32 if f.wire() is .Varint => out.is_default_subgroup = .Some(r.bool(data, f)?),
+            38u32 if f.wire() is .LengthDelimited => out.display_name = .Some(r.string(data, f)?),
+            39u32 if f.wire() is .LengthDelimited => out.pn_jid = .Some(r.string(data, f)?),
+            40u32 if f.wire() is .Varint => out.share_own_pn = .Some(r.bool(data, f)?),
+            41u32 if f.wire() is .Varint => out.pnh_duplicate_lid_thread = .Some(r.bool(data, f)?),
+            42u32 if f.wire() is .LengthDelimited => out.lid_jid = .Some(r.string(data, f)?),
+            43u32 if f.wire() is .LengthDelimited => out.username = .Some(r.string(data, f)?),
+            44u32 if f.wire() is .LengthDelimited => out.lid_origin_type = .Some(r.string(data, f)?),
+            45u32 if f.wire() is .Varint => out.comments_count = .Some(r.uint32(data, f)?),
+            46u32 if f.wire() is .Varint => out.locked = .Some(r.bool(data, f)?),
+            47u32 if f.wire() is .Varint => out.system_message_to_insert = .Some(r.enum_i32(data, f)?),
+            48u32 if f.wire() is .Varint => out.capi_created_group = .Some(r.bool(data, f)?),
+            49u32 if f.wire() is .LengthDelimited => out.account_lid = .Some(r.string(data, f)?),
+            50u32 if f.wire() is .Varint => out.limit_sharing = .Some(r.bool(data, f)?),
+            51u32 if f.wire() is .Varint => out.limit_sharing_setting_timestamp = .Some(r.int64(data, f)?),
+            52u32 if f.wire() is .Varint => out.limit_sharing_trigger = .Some(r.enum_i32(data, f)?),
+            53u32 if f.wire() is .Varint => out.limit_sharing_initiated_by_me = .Some(r.bool(data, f)?),
+            54u32 if f.wire() is .Varint => out.maiba_ai_thread_enabled = .Some(r.bool(data, f)?),
+            55u32 if f.wire() is .Varint => out.is_marketing_message_thread = .Some(r.bool(data, f)?),
+            56u32 if f.wire() is .Varint => out.is_sender_new_account = .Some(r.bool(data, f)?),
+            57u32 if f.wire() is .Varint => out.after_read_duration = .Some(r.uint32(data, f)?),
+            58u32 if f.wire() is .Varint => out.is_sender_suspicious = .Some(r.bool(data, f)?),
+            59u32 if f.wire() is .Varint => out.appeal_status = .Some(r.enum_i32(data, f)?),
+            60u32 if f.wire() is .Varint => out.appeal_update_time = .Some(r.uint64(data, f)?),
+            61u32 if f.wire() is .LengthDelimited => out.auth_agent_parent_company_name = .Some(r.string(data, f)?),
+            62u32 if f.wire() is .LengthDelimited => out.auth_agent_oba_phone_number = .Some(r.string(data, f)?),
+            63u32 if f.wire() is .LengthDelimited => out.identity_verification = .Some(IdentityVerificationState.decode(f.payload(data))?),
+            64u32 if f.wire() is .LengthDelimited => out.acp2_setting = .Some(sangria.wire.waCommon.ACP2Setting.decode(f.payload(data))?),
+            65u32 if f.wire() is .Varint => out.acp2_history_withheld = .Some(r.bool(data, f)?),
+            66u32 if f.wire() is .LengthDelimited => out.group_root_keys.push(GroupRootKey.decode(f.payload(data))?),
+            67u32 if f.wire() is .Varint => out.is_work_group = .Some(r.bool(data, f)?),
+            68u32 if f.wire() is .Varint => out.non_e2ee_type = .Some(r.int32(data, f)?),
+            69u32 if f.wire() is .Varint => out.contact_account_encryption_attestation_type = .Some(r.enum_i32(data, f)?),
+            70u32 if f.wire() is .Varint => out.unread_reply_to_my_message_count = .Some(r.uint32(data, f)?),
+            71u32 if f.wire() is .LengthDelimited => out.draft = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GroupRootKey {
+    pub key_id: Option<str> = .None
+    pub root_key: Option<Vec<u8>> = .None
+    pub is_current: Option<bool> = .None
+    pub created_timestamp_ms: Option<i64> = .None
+    pub key_source: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupRootKey.encode(m: GroupRootKey) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key_id is .Some(v) { w.present_string(1u32, v) }
+    if m.root_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.is_current is .Some(v) { w.present_bool(3u32, v) }
+    if m.created_timestamp_ms is .Some(v) { w.present_int64(4u32, v) }
+    if m.key_source is .Some(v) { w.present_enum_i32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupRootKey.decode(data: [u8]) -> GroupRootKey fails { proto.Error } {
+    let out = GroupRootKey {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.root_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.is_current = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.created_timestamp_ms = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .Varint => out.key_source = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Account {
+    pub lid: Option<str> = .None
+    pub username: Option<str> = .None
+    pub country_code: Option<str> = .None
+    pub is_username_deleted: Option<bool> = .None
+    pub pn_learn_state: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Account.encode(m: Account) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.lid is .Some(v) { w.present_string(1u32, v) }
+    if m.username is .Some(v) { w.present_string(2u32, v) }
+    if m.country_code is .Some(v) { w.present_string(3u32, v) }
+    if m.is_username_deleted is .Some(v) { w.present_bool(4u32, v) }
+    if m.pn_learn_state is .Some(v) { w.present_enum_i32(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Account.decode(data: [u8]) -> Account fails { proto.Error } {
+    let out = Account {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.lid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.username = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.country_code = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.is_username_deleted = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .Varint => out.pn_learn_state = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GroupParticipant {
+    pub user_jid: Option<str> = .None
+    pub rank: Option<i32> = .None
+    pub member_label: Option<sangria.wire.waE2E.MemberLabel> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GroupParticipant.encode(m: GroupParticipant) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.user_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.rank is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.member_label is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GroupParticipant.decode(data: [u8]) -> GroupParticipant fails { proto.Error } {
+    let out = GroupParticipant {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.user_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.rank = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.member_label = .Some(sangria.wire.waE2E.MemberLabel.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PastParticipant {
+    pub user_jid: Option<str> = .None
+    pub leave_reason: Option<i32> = .None
+    pub leave_ts: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PastParticipant.encode(m: PastParticipant) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.user_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.leave_reason is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.leave_ts is .Some(v) { w.present_uint64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PastParticipant.decode(data: [u8]) -> PastParticipant fails { proto.Error } {
+    let out = PastParticipant {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.user_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.leave_reason = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .Varint => out.leave_ts = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ChatModeFutureProofState {
+    pub chat_id: Option<str> = .None
+    pub records: Vec<ChatModeFutureProofRecord> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ChatModeFutureProofState.encode(m: ChatModeFutureProofState) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.chat_id is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.records {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ChatModeFutureProofState.decode(data: [u8]) -> ChatModeFutureProofState fails { proto.Error } {
+    let out = ChatModeFutureProofState {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.chat_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.records.push(ChatModeFutureProofRecord.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ChatModeFutureProofRecord {
+    pub fp_version: Option<u32> = .None
+    pub fp_type: Option<u32> = .None
+    pub fp_blob: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ChatModeFutureProofRecord.encode(m: ChatModeFutureProofRecord) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.fp_version is .Some(v) { w.present_uint32(1u32, v) }
+    if m.fp_type is .Some(v) { w.present_uint32(2u32, v) }
+    if m.fp_blob is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ChatModeFutureProofRecord.decode(data: [u8]) -> ChatModeFutureProofRecord fails { proto.Error } {
+    let out = ChatModeFutureProofRecord {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.fp_version = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.fp_type = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.fp_blob = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct OmittedConversationMetadata {
+    pub snapshot_id: Option<str> = .None
+    pub snapshot_timestamp_ms: Option<u64> = .None
+    pub batch_index: Option<u32> = .None
+    pub batch_count: Option<u32> = .None
+    pub complete: Option<bool> = .None
+    pub conversations: Vec<Conversation> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn OmittedConversationMetadata.encode(m: OmittedConversationMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.snapshot_id is .Some(v) { w.present_string(1u32, v) }
+    if m.snapshot_timestamp_ms is .Some(v) { w.present_uint64(2u32, v) }
+    if m.batch_index is .Some(v) { w.present_uint32(3u32, v) }
+    if m.batch_count is .Some(v) { w.present_uint32(4u32, v) }
+    if m.complete is .Some(v) { w.present_bool(5u32, v) }
+    for sub in m.conversations {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn OmittedConversationMetadata.decode(data: [u8]) -> OmittedConversationMetadata fails { proto.Error } {
+    let out = OmittedConversationMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.snapshot_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.snapshot_timestamp_ms = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .Varint => out.batch_index = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.batch_count = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .Varint => out.complete = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.conversations.push(Conversation.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct IdentityVerificationState {
+    pub verified: Option<bool> = .None
+    pub action_seq: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn IdentityVerificationState.encode(m: IdentityVerificationState) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.verified is .Some(v) { w.present_bool(1u32, v) }
+    if m.action_seq is .Some(v) { w.present_uint64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn IdentityVerificationState.decode(data: [u8]) -> IdentityVerificationState fails { proto.Error } {
+    let out = IdentityVerificationState {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.verified = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.action_seq = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConversationDraft {
+    pub content: Option<Vec<u8>> = .None
+    pub edit_timestamp_ms: Option<i64> = .None
+    pub editor_device_id: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConversationDraft.encode(m: ConversationDraft) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.content is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.edit_timestamp_ms is .Some(v) { w.present_int64(2u32, v) }
+    if m.editor_device_id is .Some(v) { w.present_uint32(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConversationDraft.decode(data: [u8]) -> ConversationDraft fails { proto.Error } {
+    let out = ConversationDraft {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.content = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.edit_timestamp_ms = .Some(r.int64(data, f)?),
+            3u32 if f.wire() is .Varint => out.editor_device_id = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PhoneNumberToLIDMapping {
+    pub pn_jid: Option<str> = .None
+    pub lid_jid: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PhoneNumberToLIDMapping.encode(m: PhoneNumberToLIDMapping) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pn_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.lid_jid is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PhoneNumberToLIDMapping.decode(data: [u8]) -> PhoneNumberToLIDMapping fails { proto.Error } {
+    let out = PhoneNumberToLIDMapping {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.pn_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.lid_jid = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct InlineContact {
+    pub pn_jid: Option<str> = .None
+    pub lid_jid: Option<str> = .None
+    pub full_name: Option<str> = .None
+    pub first_name: Option<str> = .None
+    pub username: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn InlineContact.encode(m: InlineContact) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.pn_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.lid_jid is .Some(v) { w.present_string(2u32, v) }
+    if m.full_name is .Some(v) { w.present_string(3u32, v) }
+    if m.first_name is .Some(v) { w.present_string(4u32, v) }
+    if m.username is .Some(v) { w.present_string(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn InlineContact.decode(data: [u8]) -> InlineContact fails { proto.Error } {
+    let out = InlineContact {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.pn_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.lid_jid = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.full_name = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.first_name = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.username = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct HistorySyncMsg {
+    pub message: Option<Vec<u8>> = .None
+    pub msg_order_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HistorySyncMsg.encode(m: HistorySyncMsg) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.msg_order_id is .Some(v) { w.present_uint64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HistorySyncMsg.decode(data: [u8]) -> HistorySyncMsg fails { proto.Error } {
+    let out = HistorySyncMsg {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.msg_order_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct Pushname {
+    pub id: Option<str> = .None
+    pub pushname: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Pushname.encode(m: Pushname) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    if m.pushname is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Pushname.decode(data: [u8]) -> Pushname fails { proto.Error } {
+    let out = Pushname {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.pushname = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WallpaperSettings {
+    pub filename: Option<str> = .None
+    pub opacity: Option<u32> = .None
+    pub is_gen_ai: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WallpaperSettings.encode(m: WallpaperSettings) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.filename is .Some(v) { w.present_string(1u32, v) }
+    if m.opacity is .Some(v) { w.present_uint32(2u32, v) }
+    if m.is_gen_ai is .Some(v) { w.present_bool(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WallpaperSettings.decode(data: [u8]) -> WallpaperSettings fails { proto.Error } {
+    let out = WallpaperSettings {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.filename = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .Varint => out.opacity = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.is_gen_ai = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct GlobalSettings {
+    pub light_theme_wallpaper: Option<WallpaperSettings> = .None
+    pub media_visibility: Option<i32> = .None
+    pub dark_theme_wallpaper: Option<WallpaperSettings> = .None
+    pub auto_download_wi_fi: Option<AutoDownloadSettings> = .None
+    pub auto_download_cellular: Option<AutoDownloadSettings> = .None
+    pub auto_download_roaming: Option<AutoDownloadSettings> = .None
+    pub show_individual_notifications_preview: Option<bool> = .None
+    pub show_group_notifications_preview: Option<bool> = .None
+    pub disappearing_mode_duration: Option<i32> = .None
+    pub disappearing_mode_timestamp: Option<i64> = .None
+    pub avatar_user_settings: Option<AvatarUserSettings> = .None
+    pub font_size: Option<i32> = .None
+    pub security_notifications: Option<bool> = .None
+    pub auto_unarchive_chats: Option<bool> = .None
+    pub video_quality_mode: Option<i32> = .None
+    pub photo_quality_mode: Option<i32> = .None
+    pub individual_notification_settings: Option<NotificationSettings> = .None
+    pub group_notification_settings: Option<NotificationSettings> = .None
+    pub chat_lock_settings: Option<sangria.wire.waChatLockSettings.ChatLockSettings> = .None
+    pub chat_db_lid_migration_timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn GlobalSettings.encode(m: GlobalSettings) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.light_theme_wallpaper is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.media_visibility is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.dark_theme_wallpaper is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.auto_download_wi_fi is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.auto_download_cellular is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.auto_download_roaming is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.show_individual_notifications_preview is .Some(v) { w.present_bool(7u32, v) }
+    if m.show_group_notifications_preview is .Some(v) { w.present_bool(8u32, v) }
+    if m.disappearing_mode_duration is .Some(v) { w.present_int32(9u32, v) }
+    if m.disappearing_mode_timestamp is .Some(v) { w.present_int64(10u32, v) }
+    if m.avatar_user_settings is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    if m.font_size is .Some(v) { w.present_int32(12u32, v) }
+    if m.security_notifications is .Some(v) { w.present_bool(13u32, v) }
+    if m.auto_unarchive_chats is .Some(v) { w.present_bool(14u32, v) }
+    if m.video_quality_mode is .Some(v) { w.present_int32(15u32, v) }
+    if m.photo_quality_mode is .Some(v) { w.present_int32(16u32, v) }
+    if m.individual_notification_settings is .Some(sub) {
+        let sb = sub.encode()
+        w.message(17u32, sb.view_of())
+    }
+    if m.group_notification_settings is .Some(sub) {
+        let sb = sub.encode()
+        w.message(18u32, sb.view_of())
+    }
+    if m.chat_lock_settings is .Some(sub) {
+        let sb = sub.encode()
+        w.message(19u32, sb.view_of())
+    }
+    if m.chat_db_lid_migration_timestamp is .Some(v) { w.present_int64(20u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn GlobalSettings.decode(data: [u8]) -> GlobalSettings fails { proto.Error } {
+    let out = GlobalSettings {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.light_theme_wallpaper = .Some(WallpaperSettings.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.media_visibility = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.dark_theme_wallpaper = .Some(WallpaperSettings.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.auto_download_wi_fi = .Some(AutoDownloadSettings.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.auto_download_cellular = .Some(AutoDownloadSettings.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.auto_download_roaming = .Some(AutoDownloadSettings.decode(f.payload(data))?),
+            7u32 if f.wire() is .Varint => out.show_individual_notifications_preview = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .Varint => out.show_group_notifications_preview = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.disappearing_mode_duration = .Some(r.int32(data, f)?),
+            10u32 if f.wire() is .Varint => out.disappearing_mode_timestamp = .Some(r.int64(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.avatar_user_settings = .Some(AvatarUserSettings.decode(f.payload(data))?),
+            12u32 if f.wire() is .Varint => out.font_size = .Some(r.int32(data, f)?),
+            13u32 if f.wire() is .Varint => out.security_notifications = .Some(r.bool(data, f)?),
+            14u32 if f.wire() is .Varint => out.auto_unarchive_chats = .Some(r.bool(data, f)?),
+            15u32 if f.wire() is .Varint => out.video_quality_mode = .Some(r.int32(data, f)?),
+            16u32 if f.wire() is .Varint => out.photo_quality_mode = .Some(r.int32(data, f)?),
+            17u32 if f.wire() is .LengthDelimited => out.individual_notification_settings = .Some(NotificationSettings.decode(f.payload(data))?),
+            18u32 if f.wire() is .LengthDelimited => out.group_notification_settings = .Some(NotificationSettings.decode(f.payload(data))?),
+            19u32 if f.wire() is .LengthDelimited => out.chat_lock_settings = .Some(sangria.wire.waChatLockSettings.ChatLockSettings.decode(f.payload(data))?),
+            20u32 if f.wire() is .Varint => out.chat_db_lid_migration_timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AutoDownloadSettings {
+    pub download_images: Option<bool> = .None
+    pub download_audio: Option<bool> = .None
+    pub download_video: Option<bool> = .None
+    pub download_documents: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AutoDownloadSettings.encode(m: AutoDownloadSettings) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.download_images is .Some(v) { w.present_bool(1u32, v) }
+    if m.download_audio is .Some(v) { w.present_bool(2u32, v) }
+    if m.download_video is .Some(v) { w.present_bool(3u32, v) }
+    if m.download_documents is .Some(v) { w.present_bool(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AutoDownloadSettings.decode(data: [u8]) -> AutoDownloadSettings fails { proto.Error } {
+    let out = AutoDownloadSettings {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.download_images = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.download_audio = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .Varint => out.download_video = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.download_documents = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct StickerMetadata {
+    pub url: Option<str> = .None
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub mimetype: Option<str> = .None
+    pub height: Option<u32> = .None
+    pub width: Option<u32> = .None
+    pub direct_path: Option<str> = .None
+    pub file_length: Option<u64> = .None
+    pub weight: Option<f32> = .None
+    pub last_sticker_sent_ts: Option<i64> = .None
+    pub is_lottie: Option<bool> = .None
+    pub image_hash: Option<str> = .None
+    pub is_avatar_sticker: Option<bool> = .None
+    pub audio: Option<sangria.wire.waSyncAction.StickerAudio> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn StickerMetadata.encode(m: StickerMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.url is .Some(v) { w.present_string(1u32, v) }
+    if m.file_sha256 is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.file_enc_sha256 is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    if m.media_key is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    if m.mimetype is .Some(v) { w.present_string(5u32, v) }
+    if m.height is .Some(v) { w.present_uint32(6u32, v) }
+    if m.width is .Some(v) { w.present_uint32(7u32, v) }
+    if m.direct_path is .Some(v) { w.present_string(8u32, v) }
+    if m.file_length is .Some(v) { w.present_uint64(9u32, v) }
+    if m.weight is .Some(v) { w.present_float(10u32, v) }
+    if m.last_sticker_sent_ts is .Some(v) { w.present_int64(11u32, v) }
+    if m.is_lottie is .Some(v) { w.present_bool(12u32, v) }
+    if m.image_hash is .Some(v) { w.present_string(13u32, v) }
+    if m.is_avatar_sticker is .Some(v) { w.present_bool(14u32, v) }
+    if m.audio is .Some(sub) {
+        let sb = sub.encode()
+        w.message(15u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn StickerMetadata.decode(data: [u8]) -> StickerMetadata fails { proto.Error } {
+    let out = StickerMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.url = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.mimetype = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.height = .Some(r.uint32(data, f)?),
+            7u32 if f.wire() is .Varint => out.width = .Some(r.uint32(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            10u32 if f.wire() is .Fixed32 => out.weight = .Some(r.float(data, f)?),
+            11u32 if f.wire() is .Varint => out.last_sticker_sent_ts = .Some(r.int64(data, f)?),
+            12u32 if f.wire() is .Varint => out.is_lottie = .Some(r.bool(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.image_hash = .Some(r.string(data, f)?),
+            14u32 if f.wire() is .Varint => out.is_avatar_sticker = .Some(r.bool(data, f)?),
+            15u32 if f.wire() is .LengthDelimited => out.audio = .Some(sangria.wire.waSyncAction.StickerAudio.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PastParticipants {
+    pub group_jid: Option<str> = .None
+    pub past_participants: Vec<PastParticipant> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PastParticipants.encode(m: PastParticipants) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.group_jid is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.past_participants {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PastParticipants.decode(data: [u8]) -> PastParticipants fails { proto.Error } {
+    let out = PastParticipants {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.group_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.past_participants.push(PastParticipant.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AvatarUserSettings {
+    pub fbid: Option<str> = .None
+    pub password: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AvatarUserSettings.encode(m: AvatarUserSettings) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.fbid is .Some(v) { w.present_string(1u32, v) }
+    if m.password is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AvatarUserSettings.decode(data: [u8]) -> AvatarUserSettings fails { proto.Error } {
+    let out = AvatarUserSettings {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.fbid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.password = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NotificationSettings {
+    pub message_vibrate: Option<str> = .None
+    pub message_popup: Option<str> = .None
+    pub message_light: Option<str> = .None
+    pub low_priority_notifications: Option<bool> = .None
+    pub reactions_muted: Option<bool> = .None
+    pub call_vibrate: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NotificationSettings.encode(m: NotificationSettings) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_vibrate is .Some(v) { w.present_string(1u32, v) }
+    if m.message_popup is .Some(v) { w.present_string(2u32, v) }
+    if m.message_light is .Some(v) { w.present_string(3u32, v) }
+    if m.low_priority_notifications is .Some(v) { w.present_bool(4u32, v) }
+    if m.reactions_muted is .Some(v) { w.present_bool(5u32, v) }
+    if m.call_vibrate is .Some(v) { w.present_string(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NotificationSettings.decode(data: [u8]) -> NotificationSettings fails { proto.Error } {
+    let out = NotificationSettings {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_vibrate = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.message_popup = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.message_light = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.low_priority_notifications = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.reactions_muted = .Some(r.bool(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.call_vibrate = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

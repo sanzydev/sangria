@@ -1,0 +1,54 @@
+namespace sangria.wire.instamadilloCoreTypeActionLog
+
+@derive(Eq, Show)
+pub struct ActionLog {
+    pub action_log_reaction: Option<ActionLogReaction> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ActionLog.encode(m: ActionLog) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.action_log_reaction is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ActionLog.decode(data: [u8]) -> ActionLog fails { proto.Error } {
+    let out = ActionLog {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.action_log_reaction = .Some(ActionLogReaction.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ActionLogReaction {
+    pub emoji_unicode: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ActionLogReaction.encode(m: ActionLogReaction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.emoji_unicode is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ActionLogReaction.decode(data: [u8]) -> ActionLogReaction fails { proto.Error } {
+    let out = ActionLogReaction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.emoji_unicode = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

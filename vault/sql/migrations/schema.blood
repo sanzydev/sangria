@@ -1,0 +1,98 @@
+namespace sangria.vault.sql.migrations
+
+pub const SCHEMA_VERSION: u32 = 16u32
+pub const VERSION_TABLE: str = "sangria_version"
+
+@derive(Eq, Show)
+pub struct SchemaMigration {
+    pub version: u32
+    pub title: str
+    pub sql: str
+}
+
+pub const LATEST_SCHEMA_SQL: str = "CREATE TABLE sangria_device (jid TEXT PRIMARY KEY, lid TEXT, facebook_uuid uuid, registration_id BIGINT NOT NULL CHECK (registration_id >= 0 AND registration_id < 4294967296), noise_key bytea NOT NULL CHECK (length(noise_key) = 32), identity_key bytea NOT NULL CHECK (length(identity_key) = 32), signed_pre_key bytea NOT NULL CHECK (length(signed_pre_key) = 32), signed_pre_key_id INTEGER NOT NULL CHECK (signed_pre_key_id >= 0 AND signed_pre_key_id < 16777216), signed_pre_key_sig bytea NOT NULL CHECK (length(signed_pre_key_sig) = 64), adv_key bytea NOT NULL, adv_details bytea NOT NULL, adv_account_sig bytea NOT NULL CHECK (length(adv_account_sig) = 64), adv_account_sig_key bytea NOT NULL CHECK (length(adv_account_sig_key) = 32), adv_device_sig bytea NOT NULL CHECK (length(adv_device_sig) = 64), platform TEXT NOT NULL DEFAULT '', business_name TEXT NOT NULL DEFAULT '', push_name TEXT NOT NULL DEFAULT '', lid_migration_ts BIGINT NOT NULL DEFAULT 0, companion_meta_nonce TEXT NOT NULL DEFAULT ''); CREATE TABLE sangria_identity_keys (our_jid TEXT, their_id TEXT, identity bytea NOT NULL CHECK (length(identity) = 32), PRIMARY KEY (our_jid, their_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_pre_keys (jid TEXT, key_id INTEGER CHECK (key_id >= 0 AND key_id < 16777216), key bytea NOT NULL CHECK (length(key) = 32), uploaded BOOLEAN NOT NULL, PRIMARY KEY (jid, key_id), FOREIGN KEY (jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_sessions (our_jid TEXT, their_id TEXT, session bytea, PRIMARY KEY (our_jid, their_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_sender_keys (our_jid TEXT, chat_id TEXT, sender_id TEXT, sender_key bytea NOT NULL, PRIMARY KEY (our_jid, chat_id, sender_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_app_state_sync_keys (jid TEXT, key_id bytea, key_data bytea NOT NULL, timestamp BIGINT NOT NULL, fingerprint bytea NOT NULL, PRIMARY KEY (jid, key_id), FOREIGN KEY (jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_app_state_version (jid TEXT, name TEXT, version BIGINT NOT NULL, hash bytea NOT NULL CHECK (length(hash) = 128), PRIMARY KEY (jid, name), FOREIGN KEY (jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_app_state_mutation_macs (jid TEXT, name TEXT, version BIGINT, index_mac bytea CHECK (length(index_mac) = 32), value_mac bytea NOT NULL CHECK (length(value_mac) = 32), PRIMARY KEY (jid, name, version, index_mac), FOREIGN KEY (jid, name) REFERENCES sangria_app_state_version(jid, name) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_contacts (our_jid TEXT, their_jid TEXT, first_name TEXT, full_name TEXT, push_name TEXT, business_name TEXT, redacted_phone TEXT, PRIMARY KEY (our_jid, their_jid), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_chat_settings (our_jid TEXT, chat_jid TEXT, muted_until BIGINT NOT NULL DEFAULT 0, pinned BOOLEAN NOT NULL DEFAULT false, archived BOOLEAN NOT NULL DEFAULT false, wasa_root_secret_id TEXT NOT NULL DEFAULT '', PRIMARY KEY (our_jid, chat_jid), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_message_secrets (our_jid TEXT, chat_jid TEXT, sender_jid TEXT, message_id TEXT, key bytea NOT NULL, PRIMARY KEY (our_jid, chat_jid, sender_jid, message_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_privacy_tokens (our_jid TEXT, their_jid TEXT, token bytea NOT NULL, timestamp BIGINT NOT NULL, sender_timestamp BIGINT, PRIMARY KEY (our_jid, their_jid)); CREATE INDEX idx_sangria_privacy_tokens_our_jid_timestamp ON sangria_privacy_tokens (our_jid, timestamp); CREATE TABLE sangria_nct_salt (our_jid TEXT PRIMARY KEY, salt bytea NOT NULL, FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_lid_map (lid TEXT PRIMARY KEY, pn TEXT UNIQUE NOT NULL); CREATE TABLE sangria_event_buffer (our_jid TEXT NOT NULL, ciphertext_hash bytea NOT NULL CHECK (length(ciphertext_hash) = 32), plaintext bytea, server_timestamp BIGINT NOT NULL, insert_timestamp BIGINT NOT NULL, PRIMARY KEY (our_jid, ciphertext_hash), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE TABLE sangria_retry_buffer (our_jid TEXT NOT NULL, chat_jid TEXT NOT NULL, message_id TEXT NOT NULL, format TEXT NOT NULL, plaintext bytea NOT NULL, timestamp BIGINT NOT NULL, PRIMARY KEY (our_jid, chat_jid, message_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE INDEX sangria_retry_buffer_timestamp_idx ON sangria_retry_buffer (our_jid, timestamp);"
+
+pub fn schema_migrations() -> Vec<SchemaMigration> {
+    [
+        SchemaMigration {
+            version: 3u32,
+            title: "message_secrets",
+            sql: "CREATE TABLE sangria_message_secrets (our_jid TEXT, chat_jid TEXT, sender_jid TEXT, message_id TEXT, key bytea NOT NULL, PRIMARY KEY (our_jid, chat_jid, sender_jid, message_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE);",
+        },
+        SchemaMigration {
+            version: 4u32,
+            title: "privacy_tokens",
+            sql: "CREATE TABLE sangria_privacy_tokens (our_jid TEXT, their_jid TEXT, token bytea NOT NULL, timestamp BIGINT NOT NULL, PRIMARY KEY (our_jid, their_jid));",
+        },
+        SchemaMigration {
+            version: 5u32,
+            title: "account_jid_format",
+            sql: "UPDATE sangria_device SET jid = REPLACE(jid, '.0', '');",
+        },
+        SchemaMigration {
+            version: 6u32,
+            title: "facebook_uuid",
+            sql: "ALTER TABLE sangria_device ADD COLUMN facebook_uuid uuid;",
+        },
+        SchemaMigration {
+            version: 7u32,
+            title: "account_lid",
+            sql: "ALTER TABLE sangria_device ADD COLUMN lid TEXT;",
+        },
+        SchemaMigration {
+            version: 8u32,
+            title: "lid_mapping",
+            sql: "CREATE TABLE sangria_lid_map (lid TEXT PRIMARY KEY, pn TEXT UNIQUE NOT NULL);",
+        },
+        SchemaMigration {
+            version: 9u32,
+            title: "decryption_buffer",
+            sql: "CREATE TABLE sangria_event_buffer (our_jid TEXT NOT NULL, ciphertext_hash bytea NOT NULL CHECK (length(ciphertext_hash) = 32), plaintext bytea, server_timestamp BIGINT NOT NULL, insert_timestamp BIGINT NOT NULL, PRIMARY KEY (our_jid, ciphertext_hash), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE);",
+        },
+        SchemaMigration {
+            version: 10u32,
+            title: "chat_db_lid_migration_ts",
+            sql: "ALTER TABLE sangria_device ADD COLUMN lid_migration_ts BIGINT NOT NULL DEFAULT 0;",
+        },
+        SchemaMigration {
+            version: 11u32,
+            title: "redacted_phone_contacts",
+            sql: "ALTER TABLE sangria_contacts ADD COLUMN redacted_phone TEXT;",
+        },
+        SchemaMigration {
+            version: 12u32,
+            title: "privacy_token_sender_timestamp",
+            sql: "ALTER TABLE sangria_privacy_tokens ADD COLUMN sender_timestamp BIGINT; CREATE INDEX idx_sangria_privacy_tokens_our_jid_timestamp ON sangria_privacy_tokens (our_jid, timestamp);",
+        },
+        SchemaMigration {
+            version: 13u32,
+            title: "retry_buffer",
+            sql: "CREATE TABLE sangria_retry_buffer (our_jid TEXT NOT NULL, chat_jid TEXT NOT NULL, message_id TEXT NOT NULL, format TEXT NOT NULL, plaintext bytea NOT NULL, timestamp BIGINT NOT NULL, PRIMARY KEY (our_jid, chat_jid, message_id), FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE); CREATE INDEX sangria_retry_buffer_timestamp_idx ON sangria_retry_buffer (our_jid, timestamp);",
+        },
+        SchemaMigration {
+            version: 14u32,
+            title: "nct_salt",
+            sql: "CREATE TABLE sangria_nct_salt (our_jid TEXT PRIMARY KEY, salt bytea NOT NULL, FOREIGN KEY (our_jid) REFERENCES sangria_device(jid) ON DELETE CASCADE ON UPDATE CASCADE);",
+        },
+        SchemaMigration {
+            version: 15u32,
+            title: "companion_meta_nonce",
+            sql: "ALTER TABLE sangria_device ADD COLUMN companion_meta_nonce TEXT NOT NULL DEFAULT '';",
+        },
+        SchemaMigration {
+            version: 16u32,
+            title: "wasa_root_secret",
+            sql: "ALTER TABLE sangria_chat_settings ADD COLUMN wasa_root_secret_id TEXT NOT NULL DEFAULT '';",
+        },
+    ]
+}
+
+pub fn pending_migrations(current_version: u32) -> Vec<SchemaMigration> {
+    let out: Vec<SchemaMigration> = []
+    for m in schema_migrations() {
+        if m.version > current_version {
+            out.push(m.clone())
+        }
+    }
+    out
+}

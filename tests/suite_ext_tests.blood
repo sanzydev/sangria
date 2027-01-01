@@ -58,10 +58,10 @@ test "sender key skipped keys out of order and state serialization" {
 }
 
 test "group outbound send plan filters hosted and decrypts end to end" {
-    let gjid = sangria.types.Jid.new("120363000000000001", sangria.types.GROUP_SERVER)
-    let p1 = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
-    let p2 = sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER)
-    let hosted = sangria.types.Jid.new("6281234567890", sangria.types.HOSTED_SERVER)
+    let gjid = sangria.model.Jid.new("120363000000000001", sangria.model.GROUP_SERVER)
+    let p1 = sangria.model.Jid.new("100000000000001", sangria.model.HIDDEN_USER_SERVER)
+    let p2 = sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER)
+    let hosted = sangria.model.Jid.new("6281234567890", sangria.model.HOSTED_SERVER)
     let sign_priv = [41u8; 32]
     let sign_pub = sangria.crypto.x25519_public(sign_priv)
     let sk = sangria.signal.SenderKeyState {
@@ -97,57 +97,57 @@ test "group outbound send plan filters hosted and decrypts end to end" {
     let dec_msg = sangria.codec.proto.WaMessage.decode(plain.view_of())?
     assert dec_msg.conversation == .Some("hello group")
 
-    let dev = sangria.types.DeviceRecord { jid: sangria.types.Jid.new("6280000000000", sangria.types.DEFAULT_USER_SERVER) }
+    let dev = sangria.model.DeviceRecord { jid: sangria.model.Jid.new("6280000000000", sangria.model.DEFAULT_USER_SERVER) }
     let stanza = sangria.client.build_group_stanza("3EB0G1", gjid, msg, [], plan.skmsg_ciphertext, plan.phash, dev, false, "lid")
     assert stanza.attr_text("phash") == .Some(plan.phash)
     assert stanza.child_by_tag("enc") is .Some(_)
 }
 
 test "appstate action builders json index and server sync parser" {
-    let target = sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER)
-    let mute_m = sangria.appstate.build_mute_mutation(target.clone(), true, .None)
-    assert mute_m.collection == sangria.appstate.PATCH_REGULAR_HIGH
+    let target = sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER)
+    let mute_m = sangria.sync.build_mute_mutation(target.clone(), true, .None)
+    assert mute_m.collection == sangria.sync.PATCH_REGULAR_HIGH
     let mute_sad = mute_m.to_sync_action_data()
     assert mute_sad.index == .Some(std.bytes.of_str("[\"mute\",\"6281234567890@s.whatsapp.net\"]"))
     let .Some(mute_val_b) = mute_sad.value_bytes else { assert false; return }
-    let mute_val = sangria.appstate.SyncActionValue.decode(mute_val_b.view_of())?
+    let mute_val = sangria.sync.SyncActionValue.decode(mute_val_b.view_of())?
     let .Some(ma) = mute_val.mute_action else { assert false; return }
     assert ma.muted == .Some(true) && ma.mute_end_timestamp == .Some(-1i64)
 
-    let pin_m = sangria.appstate.build_pin_mutation(target.clone(), true)
+    let pin_m = sangria.sync.build_pin_mutation(target.clone(), true)
     let pin_sad = pin_m.to_sync_action_data()
     assert pin_sad.version == .Some(5i32)
 
-    let arch = sangria.appstate.build_archive_mutations(target.clone(), true, 1700000000i64, .Some(sangria.codec.proto.MessageKey { remote_jid: .Some(target.to_string()), from_me: .Some(true), id: .Some("M1") }))
+    let arch = sangria.sync.build_archive_mutations(target.clone(), true, 1700000000i64, .Some(sangria.codec.proto.MessageKey { remote_jid: .Some(target.to_string()), from_me: .Some(true), id: .Some("M1") }))
     assert arch.len() == 2u64
     let unpin_sad = arch[1].clone().to_sync_action_data()
     let .Some(unpin_vb) = unpin_sad.value_bytes else { assert false; return }
-    let unpin_v = sangria.appstate.SyncActionValue.decode(unpin_vb.view_of())?
+    let unpin_v = sangria.sync.SyncActionValue.decode(unpin_vb.view_of())?
     let .Some(pa) = unpin_v.pin_action else { assert false; return }
     assert pa.pinned == .Some(false)
 
-    let read_m = sangria.appstate.build_mark_chat_as_read_mutation(target.clone(), true, 1700000000i64, .None)
+    let read_m = sangria.sync.build_mark_chat_as_read_mutation(target.clone(), true, 1700000000i64, .None)
     let read_sad = read_m.to_sync_action_data()
     assert read_sad.index == .Some(std.bytes.of_str("[\"markChatAsRead\",\"6281234567890@s.whatsapp.net\"]"))
 
-    let lbl_m = sangria.appstate.build_label_chat_mutation(target, "7", true)
+    let lbl_m = sangria.sync.build_label_chat_mutation(target, "7", true)
     let lbl_sad = lbl_m.to_sync_action_data()
     assert lbl_sad.index == .Some(std.bytes.of_str("[\"label_jid\",\"7\",\"6281234567890@s.whatsapp.net\"]"))
 
-    let notif = sangria.codec.binary.Node {
+    let notif = sangria.stanza.Node {
         tag: "notification",
-        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("server_sync") }],
+        attrs: [sangria.stanza.Attr { key: "type", value: .Text("server_sync") }],
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "collection",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "name", value: .Text("regular_low") },
-                    sangria.codec.binary.Attr { key: "version", value: .Uint(12u64) },
+                    sangria.stanza.Attr { key: "name", value: .Text("regular_low") },
+                    sangria.stanza.Attr { key: "version", value: .Uint(12u64) },
                 ],
             },
         ]),
     }
-    let notices = sangria.appstate.parse_server_sync_notification(notif)
+    let notices = sangria.sync.parse_server_sync_notification(notif)
     assert notices.len() == 1u64 && notices[0].name == "regular_low" && notices[0].version == 12u64
 }
 
@@ -227,7 +227,7 @@ test "buttons lists history sync newsletter and call modules" {
     let hsn_dec = sangria.codec.proto.HistorySyncNotification.decode(hsn.encode().view_of())?
     assert hsn_dec.direct_path == .Some("/v/hs")
 
-    let nl_jid = sangria.types.Jid.new("120363000000000099", sangria.types.NEWSLETTER_SERVER)
+    let nl_jid = sangria.model.Jid.new("120363000000000099", sangria.model.NEWSLETTER_SERVER)
     let nl_info = sangria.client.build_newsletter_info_iq("n-1", nl_jid.to_string(), "JID", true)
     assert nl_info.attr_text("xmlns") == .Some("w:mex")
     let nl_follow = sangria.client.build_follow_newsletter_iq("n-2", nl_jid.clone())
@@ -239,21 +239,21 @@ test "buttons lists history sync newsletter and call modules" {
     let nl_unreact = sangria.client.build_newsletter_reaction_node(nl_jid, 42u64, "", "NR2")
     assert nl_unreact.attr_text("edit") == .Some("7")
 
-    let own = sangria.types.Jid.new("6280000000000", sangria.types.DEFAULT_USER_SERVER)
-    let caller = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
-    let call_in = sangria.codec.binary.Node {
+    let own = sangria.model.Jid.new("6280000000000", sangria.model.DEFAULT_USER_SERVER)
+    let caller = sangria.model.Jid.new("100000000000001", sangria.model.HIDDEN_USER_SERVER)
+    let call_in = sangria.stanza.Node {
         tag: "call",
         attrs: [
-            sangria.codec.binary.Attr { key: "from", value: .Jid(caller.clone()) },
-            sangria.codec.binary.Attr { key: "t", value: .Uint(1700000000u64) },
+            sangria.stanza.Attr { key: "from", value: .Jid(caller.clone()) },
+            sangria.stanza.Attr { key: "t", value: .Uint(1700000000u64) },
         ],
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "offer",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "call-id", value: .Text("C123") },
-                    sangria.codec.binary.Attr { key: "call-creator", value: .Jid(caller.clone()) },
-                    sangria.codec.binary.Attr { key: "caller_pn", value: .Jid(own.clone()) },
+                    sangria.stanza.Attr { key: "call-id", value: .Text("C123") },
+                    sangria.stanza.Attr { key: "call-creator", value: .Jid(caller.clone()) },
+                    sangria.stanza.Attr { key: "caller_pn", value: .Jid(own.clone()) },
                 ],
             },
         ]),
@@ -265,61 +265,61 @@ test "buttons lists history sync newsletter and call modules" {
 }
 
 test "session runtime routes stanzas and manages outbox" {
-    let dev = sangria.types.DeviceRecord {
-        jid: sangria.types.Jid.new("6280000000000", sangria.types.DEFAULT_USER_SERVER),
+    let dev = sangria.model.DeviceRecord {
+        jid: sangria.model.Jid.new("6280000000000", sangria.model.DEFAULT_USER_SERVER),
         noise_pub: [1u8; 32],
         identity_pub: [2u8; 32],
         adv_secret_key: [3u8; 32].to_vec(),
     }
     let rt = sangria.client.SessionRuntime.new(dev)
-    let lid = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
-    let ev_ok = rt.ingest_node(sangria.codec.binary.Node {
+    let lid = sangria.model.Jid.new("100000000000001", sangria.model.HIDDEN_USER_SERVER)
+    let ev_ok = rt.ingest_node(sangria.stanza.Node {
         tag: "success",
-        attrs: [sangria.codec.binary.Attr { key: "lid", value: .Jid(lid.clone()) }],
+        attrs: [sangria.stanza.Attr { key: "lid", value: .Jid(lid.clone()) }],
     })
     assert rt.connected && rt.dev.lid == lid && ev_ok.len() == 1u64
 
     let ping_iq = rt.prepare_ping_iq(1000u64)
     let ping_id = ping_iq.attr_text("id") ?? ""
-    let ev_iq = rt.ingest_node(sangria.codec.binary.Node {
+    let ev_iq = rt.ingest_node(sangria.stanza.Node {
         tag: "iq",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text(ping_id) },
-            sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+            sangria.stanza.Attr { key: "id", value: .Text(ping_id) },
+            sangria.stanza.Attr { key: "type", value: .Text("result") },
         ],
     })
     assert ev_iq.len() == 1u64
 
-    let ev_sync = rt.ingest_node(sangria.codec.binary.Node {
+    let ev_sync = rt.ingest_node(sangria.stanza.Node {
         tag: "notification",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text("N1") },
-            sangria.codec.binary.Attr { key: "type", value: .Text("server_sync") },
+            sangria.stanza.Attr { key: "id", value: .Text("N1") },
+            sangria.stanza.Attr { key: "type", value: .Text("server_sync") },
         ],
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "collection",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "name", value: .Text("regular") },
-                    sangria.codec.binary.Attr { key: "version", value: .Uint(5u64) },
+                    sangria.stanza.Attr { key: "name", value: .Text("regular") },
+                    sangria.stanza.Attr { key: "version", value: .Uint(5u64) },
                 ],
             },
         ]),
     })
     assert ev_sync.len() == 1u64
-    let ev_call = rt.ingest_node(sangria.codec.binary.Node {
+    let ev_call = rt.ingest_node(sangria.stanza.Node {
         tag: "call",
-        attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("C1") }],
-        content: .Children([sangria.codec.binary.Node { tag: "terminate", attrs: [sangria.codec.binary.Attr { key: "call-id", value: .Text("C1") }] }]),
+        attrs: [sangria.stanza.Attr { key: "id", value: .Text("C1") }],
+        content: .Children([sangria.stanza.Node { tag: "terminate", attrs: [sangria.stanza.Attr { key: "call-id", value: .Text("C1") }] }]),
     })
     assert ev_call.len() == 1u64
     let outbox = rt.drain_outbox()
     assert outbox.len() == 2u64
     assert rt.drain_outbox().len() == 0u64
 
-    let ev_515 = rt.ingest_node(sangria.codec.binary.Node {
+    let ev_515 = rt.ingest_node(sangria.stanza.Node {
         tag: "stream:error",
-        attrs: [sangria.codec.binary.Attr { key: "code", value: .Text("515") }],
+        attrs: [sangria.stanza.Attr { key: "code", value: .Text("515") }],
     })
     assert !rt.connected && ev_515.len() == 1u64
 }
@@ -331,60 +331,60 @@ test "property malformed history buttons and action decoders never trap" {
         let _ = try { let _ = sangria.codec.proto.ListMessage.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.codec.proto.HistorySync.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.codec.proto.HistorySyncNotification.decode(raw.view_of())?; true } catch { _ => true }
-        let _ = try { let _ = sangria.appstate.SyncActionValue.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.sync.SyncActionValue.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.signal.SenderKeyState.decode(raw.view_of())?; true } catch { _ => true }
-        let _ = try { let _ = sangria.appstate.SyncdSnapshotRecovery.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.sync.SyncdSnapshotRecovery.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.codec.proto.RoutingInfo.decode(raw.view_of())?; true } catch { _ => true }
         true
     }
 }
 
 test "binary xml formatter redacts secrets and handles binary content" {
-    let mc = sangria.codec.binary.Node {
+    let mc = sangria.stanza.Node {
         tag: "media_conn",
         attrs: [
-            sangria.codec.binary.Attr { key: "auth", value: .Text("secret-token") },
-            sangria.codec.binary.Attr { key: "ttl", value: .Uint(300u64) },
+            sangria.stanza.Attr { key: "auth", value: .Text("secret-token") },
+            sangria.stanza.Attr { key: "ttl", value: .Uint(300u64) },
         ],
     }
-    let mc_xml = sangria.codec.binary.format_node_xml(mc, false)
+    let mc_xml = sangria.stanza.format_node_xml(mc, false)
     assert mc_xml == "<media_conn auth=\"[redacted]\" ttl=\"300\"/>"
 
-    let relay = sangria.codec.binary.Node {
+    let relay = sangria.stanza.Node {
         tag: "relay",
         content: .Children([
-            sangria.codec.binary.Node { tag: "token", content: .Bytes([1u8, 2u8, 3u8]) },
-            sangria.codec.binary.Node { tag: "host", content: .Bytes(std.bytes.of_str("edge")) },
+            sangria.stanza.Node { tag: "token", content: .Bytes([1u8, 2u8, 3u8]) },
+            sangria.stanza.Node { tag: "host", content: .Bytes(std.bytes.of_str("edge")) },
         ]),
     }
-    let relay_xml = sangria.codec.binary.format_node_xml(relay, true)
+    let relay_xml = sangria.stanza.format_node_xml(relay, true)
     assert relay_xml.contains("<token>[redacted]</token>")
     assert relay_xml.contains("<host>edge</host>")
 
-    let big = sangria.codec.binary.Node { tag: "blob", content: .Bytes([0xffu8; 140].to_vec()) }
-    assert sangria.codec.binary.format_node_xml(big, false) == "<blob><!-- 140 bytes --></blob>"
+    let big = sangria.stanza.Node { tag: "blob", content: .Bytes([0xffu8; 140].to_vec()) }
+    assert sangria.stanza.format_node_xml(big, false) == "<blob><!-- 140 bytes --></blob>"
 }
 
 test "appstate recovery routing info store records and logger" {
-    let rec = sangria.appstate.SyncdSnapshotRecovery {
+    let rec = sangria.sync.SyncdSnapshotRecovery {
         version: .Some(4u64),
         collection_name: .Some("regular_low"),
         mutation_records: [
-            sangria.appstate.SyncdPlainTextRecord {
-                value: .Some(sangria.appstate.SyncActionData { version: .Some(5i32) }),
+            sangria.sync.SyncdPlainTextRecord {
+                value: .Some(sangria.sync.SyncActionData { version: .Some(5i32) }),
                 key_id: .Some([1u8, 2u8]),
                 mac: .Some([3u8; 32].to_vec()),
             },
         ],
         collection_lthash: .Some([9u8; 128].to_vec()),
     }
-    let parsed = sangria.appstate.parse_snapshot_recovery(rec.encode().view_of(), false)?
+    let parsed = sangria.sync.parse_snapshot_recovery(rec.encode().view_of(), false)?
     assert parsed.version == .Some(4u64)
     assert parsed.collection_name == .Some("regular_low")
     assert parsed.mutation_records.len() == 1u64
 
     let bad_gz = try {
-        let _ = sangria.appstate.parse_snapshot_recovery([0u8, 1u8, 2u8][0u64..3u64], true)?
+        let _ = sangria.sync.parse_snapshot_recovery([0u8, 1u8, 2u8][0u64..3u64], true)?
         false
     } catch {
         _ => true,
@@ -402,26 +402,26 @@ test "appstate recovery routing info store records and logger" {
     let ri_dec = sangria.codec.proto.RoutingInfo.decode(ri.encode().view_of())?
     assert ri_dec.region_id.len() == 2u64 && ri_dec.tcp_bbr == .Some(true)
 
-    let ms = sangria.store.MemoryStore.new()
+    let ms = sangria.vault.MemoryStore.new()
     ms.put_lid_mapping("100000000000001@lid", "6281234567890@s.whatsapp.net")
     assert ms.get_pn_for_lid("100000000000001@lid") == .Some("6281234567890@s.whatsapp.net")
     assert ms.get_lid_for_pn("6281234567890@s.whatsapp.net") == .Some("100000000000001@lid")
-    ms.put_contact(sangria.store.ContactRecord { jid: "6281234567890@s.whatsapp.net", push_name: "Alice" })
+    ms.put_contact(sangria.vault.ContactRecord { jid: "6281234567890@s.whatsapp.net", push_name: "Alice" })
     let .Some(ct) = ms.get_contact("6281234567890@s.whatsapp.net") else { assert false; return }
     assert ct.push_name == "Alice"
-    ms.put_chat_settings(sangria.store.ChatSettingsRecord { chat_jid: "6281234567890@s.whatsapp.net", pinned: true })
+    ms.put_chat_settings(sangria.vault.ChatSettingsRecord { chat_jid: "6281234567890@s.whatsapp.net", pinned: true })
     let .Some(cs) = ms.get_chat_settings("6281234567890@s.whatsapp.net") else { assert false; return }
     assert cs.pinned
-    ms.put_app_state_key(sangria.store.AppStateSyncKeyRecord { key_id: [1u8, 2u8], key_data: [9u8; 32].to_vec(), timestamp: 100i64 })
+    ms.put_app_state_key(sangria.vault.AppStateSyncKeyRecord { key_id: [1u8, 2u8], key_data: [9u8; 32].to_vec(), timestamp: 100i64 })
     assert ms.get_app_state_key([1u8, 2u8][0u64..2u64]) is .Some(_)
-    ms.put_app_state_version(sangria.store.AppStateVersionRecord { name: "regular", version: 3u64, hash: [0u8; 128].to_vec() })
+    ms.put_app_state_version(sangria.vault.AppStateVersionRecord { name: "regular", version: 3u64, hash: [0u8; 128].to_vec() })
     assert ms.get_app_state_version("regular") is .Some(_)
-    ms.put_privacy_token(sangria.store.PrivacyTokenRecord { their_jid: "100000000000001@lid", token: [7u8, 8u8], timestamp: 200i64 })
+    ms.put_privacy_token(sangria.vault.PrivacyTokenRecord { their_jid: "100000000000001@lid", token: [7u8, 8u8], timestamp: 200i64 })
     assert ms.get_privacy_token("100000000000001@lid") is .Some(_)
 
-    assert sangria.util.format_log_line(.Info, "ws", "ready", false) == "[ws INFO] ready"
-    assert sangria.util.redact_secret("abc") == "[redacted:3]"
-    provide { sangria.util.NoopLogger } {
-        sangria.util.Logger.log(.Debug, "test", "quiet")
+    assert sangria.kit.render_log_line(.Info, "ws", "ready", false) == "[ws INFO] ready"
+    assert sangria.kit.mask_secret("abc") == "[redacted:3]"
+    provide { sangria.kit.SilentLog } {
+        sangria.kit.LogSink.emit(.Debug, "test", "quiet")
     }
 }

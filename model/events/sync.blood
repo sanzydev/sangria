@@ -1,0 +1,25 @@
+namespace sangria.model.events
+
+@derive(Eq, Show)
+pub enum SyncNotice {
+    Contact { jid: sangria.model.Jid, timestamp: u64, payload: Vec<u8>, from_full_sync: bool },
+    PushName { jid: sangria.model.Jid, jid_alt: sangria.model.Jid, envelope: Option<sangria.model.EnvelopeInfo>, old_name: str, new_name: str },
+    BusinessName { jid: sangria.model.Jid, envelope: Option<sangria.model.EnvelopeInfo>, old_name: str, new_name: str },
+    Pin { jid: sangria.model.Jid, timestamp: u64, pinned: bool, from_full_sync: bool },
+    Star { chat_jid: sangria.model.Jid, sender_jid: sangria.model.Jid, is_from_me: bool, message_id: str, timestamp: u64, starred: bool, from_full_sync: bool },
+    DeleteForMe { chat_jid: sangria.model.Jid, sender_jid: sangria.model.Jid, is_from_me: bool, message_id: str, timestamp: u64, payload: Vec<u8>, from_full_sync: bool },
+    Mute { jid: sangria.model.Jid, timestamp: u64, muted: bool, mute_end_ts: i64, from_full_sync: bool },
+    Archive { jid: sangria.model.Jid, timestamp: u64, archived: bool, from_full_sync: bool },
+    MarkChatAsRead { jid: sangria.model.Jid, timestamp: u64, read: bool, from_full_sync: bool },
+    ClearChat { jid: sangria.model.Jid, timestamp: u64, delete_media: bool, from_full_sync: bool },
+    DeleteChat { jid: sangria.model.Jid, timestamp: u64, delete_media: bool, from_full_sync: bool },
+    PushNameSetting { timestamp: u64, name: str, from_full_sync: bool },
+    UnarchiveChatsSetting { timestamp: u64, keep_archived: bool, from_full_sync: bool },
+    UserStatusMute { jid: sangria.model.Jid, timestamp: u64, muted: bool, from_full_sync: bool },
+    LabelEdit { timestamp: u64, label_id: str, payload: Vec<u8>, from_full_sync: bool },
+    LabelAssociationChat { jid: sangria.model.Jid, timestamp: u64, label_id: str, labeled: bool, from_full_sync: bool },
+    LabelAssociationMessage { jid: sangria.model.Jid, timestamp: u64, label_id: str, message_id: str, labeled: bool, from_full_sync: bool },
+    RawAction { index: Vec<str>, payload: Vec<u8> },
+    AppStateSyncComplete { patch_name: str, version: u64, recovery: bool },
+    AppStateSyncError { patch_name: str, reason: str, full_sync: bool },
+}

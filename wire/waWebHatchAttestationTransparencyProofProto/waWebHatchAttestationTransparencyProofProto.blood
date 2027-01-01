@@ -1,0 +1,270 @@
+namespace sangria.wire.waWebHatchAttestationTransparencyProofProto
+
+@derive(Eq, Show)
+pub struct Epoch {
+    pub inner: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Epoch.encode(m: Epoch) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.inner is .Some(v) { w.present_uint64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Epoch.decode(data: [u8]) -> Epoch fails { proto.Error } {
+    let out = Epoch {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.inner = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SignatureMessage {
+    pub version: Option<u32> = .None
+    pub namespace_val: Option<str> = .None
+    pub timestamp: Option<u64> = .None
+    pub epoch: Option<Epoch> = .None
+    pub digest: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SignatureMessage.encode(m: SignatureMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.version is .Some(v) { w.present_uint32(1u32, v) }
+    if m.namespace_val is .Some(v) { w.present_string(2u32, v) }
+    if m.timestamp is .Some(v) { w.present_uint64(3u32, v) }
+    if m.epoch is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.digest is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SignatureMessage.decode(data: [u8]) -> SignatureMessage fails { proto.Error } {
+    let out = SignatureMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.version = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.namespace_val = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.timestamp = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.epoch = .Some(Epoch.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.digest = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct SignatureResponse {
+    pub message: Option<SignatureMessage> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub key_id: Option<u32> = .None
+    pub serialized_message: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn SignatureResponse.encode(m: SignatureResponse) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.signature is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.key_id is .Some(v) { w.present_uint32(3u32, v) }
+    if m.serialized_message is .Some(v) { w.present_bytes(4u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn SignatureResponse.decode(data: [u8]) -> SignatureResponse fails { proto.Error } {
+    let out = SignatureResponse {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message = .Some(SignatureMessage.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.key_id = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.serialized_message = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CloudflareSignatureResponse {
+    pub signature: Option<Vec<u8>> = .None
+    pub key_id: Option<u32> = .None
+    pub serialized_message: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CloudflareSignatureResponse.encode(m: CloudflareSignatureResponse) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.signature is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.key_id is .Some(v) { w.present_uint32(2u32, v) }
+    if m.serialized_message is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CloudflareSignatureResponse.decode(data: [u8]) -> CloudflareSignatureResponse fails { proto.Error } {
+    let out = CloudflareSignatureResponse {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.key_id = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.serialized_message = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ReferenceValue {
+    pub cloudflare_proof: Option<CloudflareSignatureResponse> = .None
+    pub meta_bt_proof: Option<MetaBtProof> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ReferenceValue.encode(m: ReferenceValue) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.cloudflare_proof is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.meta_bt_proof is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ReferenceValue.decode(data: [u8]) -> ReferenceValue fails { proto.Error } {
+    let out = ReferenceValue {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.cloudflare_proof = .Some(CloudflareSignatureResponse.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.meta_bt_proof = .Some(MetaBtProof.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct TransparentArtifact {
+    pub artifact_type: Option<str> = .None
+    pub digest: Option<Vec<u8>> = .None
+    pub ref_val: Vec<ReferenceValue> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn TransparentArtifact.encode(m: TransparentArtifact) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.artifact_type is .Some(v) { w.present_string(1u32, v) }
+    if m.digest is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    for sub in m.ref_val {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn TransparentArtifact.decode(data: [u8]) -> TransparentArtifact fails { proto.Error } {
+    let out = TransparentArtifact {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.artifact_type = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.digest = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.ref_val.push(ReferenceValue.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MetaBtProof {
+    pub checkpoint: Option<Vec<u8>> = .None
+    pub leaf_index: Option<u64> = .None
+    pub tree_size: Option<u64> = .None
+    pub audit_path: Vec<Vec<u8>> = []
+    pub namespace_val: Option<str> = .None
+    pub digest: Option<Vec<u8>> = .None
+    pub aad: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MetaBtProof.encode(m: MetaBtProof) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.checkpoint is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.leaf_index is .Some(v) { w.present_uint64(2u32, v) }
+    if m.tree_size is .Some(v) { w.present_uint64(3u32, v) }
+    for v in m.audit_path { w.present_bytes(4u32, v.view_of()) }
+    if m.namespace_val is .Some(v) { w.present_string(5u32, v) }
+    if m.digest is .Some(v) { w.present_bytes(6u32, v.view_of()) }
+    if m.aad is .Some(v) { w.present_bytes(7u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MetaBtProof.decode(data: [u8]) -> MetaBtProof fails { proto.Error } {
+    let out = MetaBtProof {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.checkpoint = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.leaf_index = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .Varint => out.tree_size = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.audit_path.push(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.namespace_val = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.digest = .Some(r.bytes(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.aad = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct AAD {
+    pub timestamp: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn AAD.encode(m: AAD) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.timestamp is .Some(v) { w.present_uint64(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn AAD.decode(data: [u8]) -> AAD fails { proto.Error } {
+    let out = AAD {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.timestamp = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,1258 @@
+namespace sangria.wire.waConsumerApplication
+
+@derive(Eq, Show, Copy)
+pub enum ConsumerApplication_Metadata_SpecialTextSize {
+    SMALL,
+    MEDIUM,
+    LARGE,
+}
+
+pub fn ConsumerApplication_Metadata_SpecialTextSize.to_i32(v: ConsumerApplication_Metadata_SpecialTextSize) -> i32 {
+    match v {
+        .SMALL => 1i32,
+        .MEDIUM => 2i32,
+        .LARGE => 3i32,
+    }
+}
+
+pub fn ConsumerApplication_Metadata_SpecialTextSize.from_i32(v: i32) -> Option<ConsumerApplication_Metadata_SpecialTextSize> {
+    match v {
+        1i32 => .Some(.SMALL),
+        2i32 => .Some(.MEDIUM),
+        3i32 => .Some(.LARGE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ConsumerApplication_StatusTextMesage_FontType {
+    SANS_SERIF,
+    SERIF,
+    NORICAN_REGULAR,
+    BRYNDAN_WRITE,
+    BEBASNEUE_REGULAR,
+    OSWALD_HEAVY,
+}
+
+pub fn ConsumerApplication_StatusTextMesage_FontType.to_i32(v: ConsumerApplication_StatusTextMesage_FontType) -> i32 {
+    match v {
+        .SANS_SERIF => 0i32,
+        .SERIF => 1i32,
+        .NORICAN_REGULAR => 2i32,
+        .BRYNDAN_WRITE => 3i32,
+        .BEBASNEUE_REGULAR => 4i32,
+        .OSWALD_HEAVY => 5i32,
+    }
+}
+
+pub fn ConsumerApplication_StatusTextMesage_FontType.from_i32(v: i32) -> Option<ConsumerApplication_StatusTextMesage_FontType> {
+    match v {
+        0i32 => .Some(.SANS_SERIF),
+        1i32 => .Some(.SERIF),
+        2i32 => .Some(.NORICAN_REGULAR),
+        3i32 => .Some(.BRYNDAN_WRITE),
+        4i32 => .Some(.BEBASNEUE_REGULAR),
+        5i32 => .Some(.OSWALD_HEAVY),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum ConsumerApplication_ExtendedTextMessage_PreviewType {
+    NONE,
+    VIDEO,
+}
+
+pub fn ConsumerApplication_ExtendedTextMessage_PreviewType.to_i32(v: ConsumerApplication_ExtendedTextMessage_PreviewType) -> i32 {
+    match v {
+        .NONE => 0i32,
+        .VIDEO => 1i32,
+    }
+}
+
+pub fn ConsumerApplication_ExtendedTextMessage_PreviewType.from_i32(v: i32) -> Option<ConsumerApplication_ExtendedTextMessage_PreviewType> {
+    match v {
+        0i32 => .Some(.NONE),
+        1i32 => .Some(.VIDEO),
+        _ => .None,
+    }
+}
+
+@derive(Show)
+pub struct ConsumerApplication {
+    pub payload: Option<Vec<u8>> = .None
+    pub metadata: Option<ConsumerApplication_Metadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication.encode(m: ConsumerApplication) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication.decode(data: [u8]) -> ConsumerApplication fails { proto.Error } {
+    let out = ConsumerApplication {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.metadata = .Some(ConsumerApplication_Metadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_Payload {
+    pub content: Option<Vec<u8>> = .None
+    pub application_data: Option<ConsumerApplication_ApplicationData> = .None
+    pub signal: Option<ConsumerApplication_Signal> = .None
+    pub sub_protocol: Option<ConsumerApplication_SubProtocolPayload> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Payload.encode(m: ConsumerApplication_Payload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.content is .Some(b) { w.message(1u32, b.view_of()) }
+    if m.application_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.signal is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.sub_protocol is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Payload.decode(data: [u8]) -> ConsumerApplication_Payload fails { proto.Error } {
+    let out = ConsumerApplication_Payload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.content = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.application_data = .Some(ConsumerApplication_ApplicationData.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.signal = .Some(ConsumerApplication_Signal.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.sub_protocol = .Some(ConsumerApplication_SubProtocolPayload.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_SubProtocolPayload {
+    pub future_proof: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_SubProtocolPayload.encode(m: ConsumerApplication_SubProtocolPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.future_proof is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_SubProtocolPayload.decode(data: [u8]) -> ConsumerApplication_SubProtocolPayload fails { proto.Error } {
+    let out = ConsumerApplication_SubProtocolPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.future_proof = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_Metadata {
+    pub special_text_size: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Metadata.encode(m: ConsumerApplication_Metadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.special_text_size is .Some(v) { w.present_enum_i32(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Metadata.decode(data: [u8]) -> ConsumerApplication_Metadata fails { proto.Error } {
+    let out = ConsumerApplication_Metadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.special_text_size = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_Signal {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Signal.encode(m: ConsumerApplication_Signal) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Signal.decode(data: [u8]) -> ConsumerApplication_Signal fails { proto.Error } {
+    let out = ConsumerApplication_Signal {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ApplicationData {
+    pub revoke: Option<ConsumerApplication_RevokeMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ApplicationData.encode(m: ConsumerApplication_ApplicationData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.revoke is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ApplicationData.decode(data: [u8]) -> ConsumerApplication_ApplicationData fails { proto.Error } {
+    let out = ConsumerApplication_ApplicationData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.revoke = .Some(ConsumerApplication_RevokeMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_Content {
+    pub message_text: Option<sangria.wire.waCommon.MessageText> = .None
+    pub image_message: Option<ConsumerApplication_ImageMessage> = .None
+    pub contact_message: Option<ConsumerApplication_ContactMessage> = .None
+    pub location_message: Option<ConsumerApplication_LocationMessage> = .None
+    pub extended_text_message: Option<ConsumerApplication_ExtendedTextMessage> = .None
+    pub status_text_message: Option<ConsumerApplication_StatusTextMesage> = .None
+    pub document_message: Option<ConsumerApplication_DocumentMessage> = .None
+    pub audio_message: Option<ConsumerApplication_AudioMessage> = .None
+    pub video_message: Option<ConsumerApplication_VideoMessage> = .None
+    pub contacts_array_message: Option<ConsumerApplication_ContactsArrayMessage> = .None
+    pub live_location_message: Option<ConsumerApplication_LiveLocationMessage> = .None
+    pub sticker_message: Option<ConsumerApplication_StickerMessage> = .None
+    pub group_invite_message: Option<ConsumerApplication_GroupInviteMessage> = .None
+    pub view_once_message: Option<ConsumerApplication_ViewOnceMessage> = .None
+    pub reaction_message: Option<ConsumerApplication_ReactionMessage> = .None
+    pub poll_creation_message: Option<ConsumerApplication_PollCreationMessage> = .None
+    pub poll_update_message: Option<ConsumerApplication_PollUpdateMessage> = .None
+    pub edit_message: Option<ConsumerApplication_EditMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Content.encode(m: ConsumerApplication_Content) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message_text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.image_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.contact_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.location_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.extended_text_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.status_text_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.document_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    if m.audio_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.video_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(9u32, sb.view_of())
+    }
+    if m.contacts_array_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(10u32, sb.view_of())
+    }
+    if m.live_location_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(11u32, sb.view_of())
+    }
+    if m.sticker_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(12u32, sb.view_of())
+    }
+    if m.group_invite_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(13u32, sb.view_of())
+    }
+    if m.view_once_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(14u32, sb.view_of())
+    }
+    if m.reaction_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(16u32, sb.view_of())
+    }
+    if m.poll_creation_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(17u32, sb.view_of())
+    }
+    if m.poll_update_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(18u32, sb.view_of())
+    }
+    if m.edit_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(19u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Content.decode(data: [u8]) -> ConsumerApplication_Content fails { proto.Error } {
+    let out = ConsumerApplication_Content {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message_text = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.image_message = .Some(ConsumerApplication_ImageMessage.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.contact_message = .Some(ConsumerApplication_ContactMessage.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.location_message = .Some(ConsumerApplication_LocationMessage.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.extended_text_message = .Some(ConsumerApplication_ExtendedTextMessage.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.status_text_message = .Some(ConsumerApplication_StatusTextMesage.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.document_message = .Some(ConsumerApplication_DocumentMessage.decode(f.payload(data))?),
+            8u32 if f.wire() is .LengthDelimited => out.audio_message = .Some(ConsumerApplication_AudioMessage.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.video_message = .Some(ConsumerApplication_VideoMessage.decode(f.payload(data))?),
+            10u32 if f.wire() is .LengthDelimited => out.contacts_array_message = .Some(ConsumerApplication_ContactsArrayMessage.decode(f.payload(data))?),
+            11u32 if f.wire() is .LengthDelimited => out.live_location_message = .Some(ConsumerApplication_LiveLocationMessage.decode(f.payload(data))?),
+            12u32 if f.wire() is .LengthDelimited => out.sticker_message = .Some(ConsumerApplication_StickerMessage.decode(f.payload(data))?),
+            13u32 if f.wire() is .LengthDelimited => out.group_invite_message = .Some(ConsumerApplication_GroupInviteMessage.decode(f.payload(data))?),
+            14u32 if f.wire() is .LengthDelimited => out.view_once_message = .Some(ConsumerApplication_ViewOnceMessage.decode(f.payload(data))?),
+            16u32 if f.wire() is .LengthDelimited => out.reaction_message = .Some(ConsumerApplication_ReactionMessage.decode(f.payload(data))?),
+            17u32 if f.wire() is .LengthDelimited => out.poll_creation_message = .Some(ConsumerApplication_PollCreationMessage.decode(f.payload(data))?),
+            18u32 if f.wire() is .LengthDelimited => out.poll_update_message = .Some(ConsumerApplication_PollUpdateMessage.decode(f.payload(data))?),
+            19u32 if f.wire() is .LengthDelimited => out.edit_message = .Some(ConsumerApplication_EditMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_EditMessage {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub message: Option<sangria.wire.waCommon.MessageText> = .None
+    pub timestamp_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_EditMessage.encode(m: ConsumerApplication_EditMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.timestamp_ms is .Some(v) { w.present_int64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_EditMessage.decode(data: [u8]) -> ConsumerApplication_EditMessage fails { proto.Error } {
+    let out = ConsumerApplication_EditMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.message = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.timestamp_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_PollAddOptionMessage {
+    pub poll_option: Vec<ConsumerApplication_Option> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_PollAddOptionMessage.encode(m: ConsumerApplication_PollAddOptionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.poll_option {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_PollAddOptionMessage.decode(data: [u8]) -> ConsumerApplication_PollAddOptionMessage fails { proto.Error } {
+    let out = ConsumerApplication_PollAddOptionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.poll_option.push(ConsumerApplication_Option.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_PollVoteMessage {
+    pub selected_options: Vec<Vec<u8>> = []
+    pub sender_timestamp_ms: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_PollVoteMessage.encode(m: ConsumerApplication_PollVoteMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for v in m.selected_options { w.present_bytes(1u32, v.view_of()) }
+    if m.sender_timestamp_ms is .Some(v) { w.present_int64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_PollVoteMessage.decode(data: [u8]) -> ConsumerApplication_PollVoteMessage fails { proto.Error } {
+    let out = ConsumerApplication_PollVoteMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.selected_options.push(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.sender_timestamp_ms = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_PollEncValue {
+    pub enc_payload: Option<Vec<u8>> = .None
+    pub enc_iv: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_PollEncValue.encode(m: ConsumerApplication_PollEncValue) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.enc_payload is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.enc_iv is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_PollEncValue.decode(data: [u8]) -> ConsumerApplication_PollEncValue fails { proto.Error } {
+    let out = ConsumerApplication_PollEncValue {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.enc_payload = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.enc_iv = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_PollUpdateMessage {
+    pub poll_creation_message_key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub vote: Option<ConsumerApplication_PollEncValue> = .None
+    pub add_option: Option<ConsumerApplication_PollEncValue> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_PollUpdateMessage.encode(m: ConsumerApplication_PollUpdateMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.poll_creation_message_key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.vote is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.add_option is .Some(sub) {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_PollUpdateMessage.decode(data: [u8]) -> ConsumerApplication_PollUpdateMessage fails { proto.Error } {
+    let out = ConsumerApplication_PollUpdateMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.poll_creation_message_key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.vote = .Some(ConsumerApplication_PollEncValue.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.add_option = .Some(ConsumerApplication_PollEncValue.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_PollCreationMessage {
+    pub enc_key: Option<Vec<u8>> = .None
+    pub name: Option<str> = .None
+    pub options: Vec<ConsumerApplication_Option> = []
+    pub selectable_options_count: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_PollCreationMessage.encode(m: ConsumerApplication_PollCreationMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.enc_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.name is .Some(v) { w.present_string(2u32, v) }
+    for sub in m.options {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    if m.selectable_options_count is .Some(v) { w.present_uint32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_PollCreationMessage.decode(data: [u8]) -> ConsumerApplication_PollCreationMessage fails { proto.Error } {
+    let out = ConsumerApplication_PollCreationMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.enc_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.options.push(ConsumerApplication_Option.decode(f.payload(data))?),
+            4u32 if f.wire() is .Varint => out.selectable_options_count = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_Option {
+    pub option_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Option.encode(m: ConsumerApplication_Option) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.option_name is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Option.decode(data: [u8]) -> ConsumerApplication_Option fails { proto.Error } {
+    let out = ConsumerApplication_Option {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.option_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ReactionMessage {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub text: Option<str> = .None
+    pub grouping_key: Option<str> = .None
+    pub sender_timestamp_ms: Option<i64> = .None
+    pub reaction_metadata_dataclass_data: Option<str> = .None
+    pub style: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ReactionMessage.encode(m: ConsumerApplication_ReactionMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.text is .Some(v) { w.present_string(2u32, v) }
+    if m.grouping_key is .Some(v) { w.present_string(3u32, v) }
+    if m.sender_timestamp_ms is .Some(v) { w.present_int64(4u32, v) }
+    if m.reaction_metadata_dataclass_data is .Some(v) { w.present_string(5u32, v) }
+    if m.style is .Some(v) { w.present_int32(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ReactionMessage.decode(data: [u8]) -> ConsumerApplication_ReactionMessage fails { proto.Error } {
+    let out = ConsumerApplication_ReactionMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.grouping_key = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.sender_timestamp_ms = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.reaction_metadata_dataclass_data = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.style = .Some(r.int32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_RevokeMessage {
+    pub key: Option<sangria.wire.waCommon.MessageKey> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_RevokeMessage.encode(m: ConsumerApplication_RevokeMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_RevokeMessage.decode(data: [u8]) -> ConsumerApplication_RevokeMessage fails { proto.Error } {
+    let out = ConsumerApplication_RevokeMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(sangria.wire.waCommon.MessageKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ViewOnceMessage {
+    pub image_message: Option<ConsumerApplication_ImageMessage> = .None
+    pub video_message: Option<ConsumerApplication_VideoMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ViewOnceMessage.encode(m: ConsumerApplication_ViewOnceMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.image_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.video_message is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ViewOnceMessage.decode(data: [u8]) -> ConsumerApplication_ViewOnceMessage fails { proto.Error } {
+    let out = ConsumerApplication_ViewOnceMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.image_message = .Some(ConsumerApplication_ImageMessage.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.video_message = .Some(ConsumerApplication_VideoMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_GroupInviteMessage {
+    pub group_jid: Option<str> = .None
+    pub invite_code: Option<str> = .None
+    pub invite_expiration: Option<i64> = .None
+    pub group_name: Option<str> = .None
+    pub jpeg_thumbnail: Option<Vec<u8>> = .None
+    pub caption: Option<sangria.wire.waCommon.MessageText> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_GroupInviteMessage.encode(m: ConsumerApplication_GroupInviteMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.group_jid is .Some(v) { w.present_string(1u32, v) }
+    if m.invite_code is .Some(v) { w.present_string(2u32, v) }
+    if m.invite_expiration is .Some(v) { w.present_int64(3u32, v) }
+    if m.group_name is .Some(v) { w.present_string(4u32, v) }
+    if m.jpeg_thumbnail is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    if m.caption is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_GroupInviteMessage.decode(data: [u8]) -> ConsumerApplication_GroupInviteMessage fails { proto.Error } {
+    let out = ConsumerApplication_GroupInviteMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.group_jid = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.invite_code = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.invite_expiration = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.group_name = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.jpeg_thumbnail = .Some(r.bytes(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.caption = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_LiveLocationMessage {
+    pub location: Option<ConsumerApplication_Location> = .None
+    pub accuracy_in_meters: Option<u32> = .None
+    pub speed_in_mps: Option<f32> = .None
+    pub degrees_clockwise_from_magnetic_north: Option<u32> = .None
+    pub caption: Option<sangria.wire.waCommon.MessageText> = .None
+    pub sequence_number: Option<i64> = .None
+    pub time_offset: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_LiveLocationMessage.encode(m: ConsumerApplication_LiveLocationMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.location is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.accuracy_in_meters is .Some(v) { w.present_uint32(2u32, v) }
+    if m.speed_in_mps is .Some(v) { w.present_float(3u32, v) }
+    if m.degrees_clockwise_from_magnetic_north is .Some(v) { w.present_uint32(4u32, v) }
+    if m.caption is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.sequence_number is .Some(v) { w.present_int64(6u32, v) }
+    if m.time_offset is .Some(v) { w.present_uint32(7u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_LiveLocationMessage.decode(data: [u8]) -> ConsumerApplication_LiveLocationMessage fails { proto.Error } {
+    let out = ConsumerApplication_LiveLocationMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.location = .Some(ConsumerApplication_Location.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.accuracy_in_meters = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Fixed32 => out.speed_in_mps = .Some(r.float(data, f)?),
+            4u32 if f.wire() is .Varint => out.degrees_clockwise_from_magnetic_north = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.caption = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            6u32 if f.wire() is .Varint => out.sequence_number = .Some(r.int64(data, f)?),
+            7u32 if f.wire() is .Varint => out.time_offset = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ContactsArrayMessage {
+    pub display_name: Option<str> = .None
+    pub contacts: Vec<ConsumerApplication_ContactMessage> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ContactsArrayMessage.encode(m: ConsumerApplication_ContactsArrayMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.display_name is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.contacts {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ContactsArrayMessage.decode(data: [u8]) -> ConsumerApplication_ContactsArrayMessage fails { proto.Error } {
+    let out = ConsumerApplication_ContactsArrayMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.display_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.contacts.push(ConsumerApplication_ContactMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ContactMessage {
+    pub contact: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ContactMessage.encode(m: ConsumerApplication_ContactMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.contact is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ContactMessage.decode(data: [u8]) -> ConsumerApplication_ContactMessage fails { proto.Error } {
+    let out = ConsumerApplication_ContactMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.contact = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_StatusTextMesage {
+    pub text: Option<ConsumerApplication_ExtendedTextMessage> = .None
+    pub text_argb: Option<u32> = .None
+    pub background_argb: Option<u32> = .None
+    pub font: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_StatusTextMesage.encode(m: ConsumerApplication_StatusTextMesage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.text_argb is .Some(v) { w.present_fixed32(6u32, v) }
+    if m.background_argb is .Some(v) { w.present_fixed32(7u32, v) }
+    if m.font is .Some(v) { w.present_enum_i32(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_StatusTextMesage.decode(data: [u8]) -> ConsumerApplication_StatusTextMesage fails { proto.Error } {
+    let out = ConsumerApplication_StatusTextMesage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(ConsumerApplication_ExtendedTextMessage.decode(f.payload(data))?),
+            6u32 if f.wire() is .Fixed32 => out.text_argb = .Some(r.fixed32(data, f)?),
+            7u32 if f.wire() is .Fixed32 => out.background_argb = .Some(r.fixed32(data, f)?),
+            8u32 if f.wire() is .Varint => out.font = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ExtendedTextMessage {
+    pub text: Option<sangria.wire.waCommon.MessageText> = .None
+    pub matched_text: Option<str> = .None
+    pub canonical_url: Option<str> = .None
+    pub description: Option<str> = .None
+    pub title: Option<str> = .None
+    pub thumbnail: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub preview_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ExtendedTextMessage.encode(m: ConsumerApplication_ExtendedTextMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.matched_text is .Some(v) { w.present_string(2u32, v) }
+    if m.canonical_url is .Some(v) { w.present_string(3u32, v) }
+    if m.description is .Some(v) { w.present_string(4u32, v) }
+    if m.title is .Some(v) { w.present_string(5u32, v) }
+    if m.thumbnail is .Some(sub) {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    if m.preview_type is .Some(v) { w.present_enum_i32(7u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ExtendedTextMessage.decode(data: [u8]) -> ConsumerApplication_ExtendedTextMessage fails { proto.Error } {
+    let out = ConsumerApplication_ExtendedTextMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.matched_text = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.canonical_url = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.description = .Some(r.string(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.thumbnail = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            7u32 if f.wire() is .Varint => out.preview_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_LocationMessage {
+    pub location: Option<ConsumerApplication_Location> = .None
+    pub address: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_LocationMessage.encode(m: ConsumerApplication_LocationMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.location is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.address is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_LocationMessage.decode(data: [u8]) -> ConsumerApplication_LocationMessage fails { proto.Error } {
+    let out = ConsumerApplication_LocationMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.location = .Some(ConsumerApplication_Location.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.address = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_StickerMessage {
+    pub sticker: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_StickerMessage.encode(m: ConsumerApplication_StickerMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sticker is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_StickerMessage.decode(data: [u8]) -> ConsumerApplication_StickerMessage fails { proto.Error } {
+    let out = ConsumerApplication_StickerMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.sticker = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_DocumentMessage {
+    pub document: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub file_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_DocumentMessage.encode(m: ConsumerApplication_DocumentMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.document is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.file_name is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_DocumentMessage.decode(data: [u8]) -> ConsumerApplication_DocumentMessage fails { proto.Error } {
+    let out = ConsumerApplication_DocumentMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.document = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.file_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_VideoMessage {
+    pub video: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub caption: Option<sangria.wire.waCommon.MessageText> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_VideoMessage.encode(m: ConsumerApplication_VideoMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.video is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.caption is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_VideoMessage.decode(data: [u8]) -> ConsumerApplication_VideoMessage fails { proto.Error } {
+    let out = ConsumerApplication_VideoMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.video = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.caption = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_AudioMessage {
+    pub audio: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub ptt: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_AudioMessage.encode(m: ConsumerApplication_AudioMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.audio is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.ptt is .Some(v) { w.present_bool(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_AudioMessage.decode(data: [u8]) -> ConsumerApplication_AudioMessage fails { proto.Error } {
+    let out = ConsumerApplication_AudioMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.audio = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.ptt = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_ImageMessage {
+    pub image: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub caption: Option<sangria.wire.waCommon.MessageText> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_ImageMessage.encode(m: ConsumerApplication_ImageMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.image is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.caption is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_ImageMessage.decode(data: [u8]) -> ConsumerApplication_ImageMessage fails { proto.Error } {
+    let out = ConsumerApplication_ImageMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.image = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.caption = .Some(sangria.wire.waCommon.MessageText.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_InteractiveAnnotation {
+    pub location: Option<ConsumerApplication_Location> = .None
+    pub polygon_vertices: Vec<ConsumerApplication_Point> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_InteractiveAnnotation.encode(m: ConsumerApplication_InteractiveAnnotation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.location is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for sub in m.polygon_vertices {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_InteractiveAnnotation.decode(data: [u8]) -> ConsumerApplication_InteractiveAnnotation fails { proto.Error } {
+    let out = ConsumerApplication_InteractiveAnnotation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            2u32 if f.wire() is .LengthDelimited => out.location = .Some(ConsumerApplication_Location.decode(f.payload(data))?),
+            1u32 if f.wire() is .LengthDelimited => out.polygon_vertices.push(ConsumerApplication_Point.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_Point {
+    pub x: Option<f64> = .None
+    pub y: Option<f64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Point.encode(m: ConsumerApplication_Point) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.x is .Some(v) { w.present_double(1u32, v) }
+    if m.y is .Some(v) { w.present_double(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Point.decode(data: [u8]) -> ConsumerApplication_Point fails { proto.Error } {
+    let out = ConsumerApplication_Point {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Fixed64 => out.x = .Some(r.double(data, f)?),
+            2u32 if f.wire() is .Fixed64 => out.y = .Some(r.double(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Show)
+pub struct ConsumerApplication_Location {
+    pub degrees_latitude: Option<f64> = .None
+    pub degrees_longitude: Option<f64> = .None
+    pub name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_Location.encode(m: ConsumerApplication_Location) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.degrees_latitude is .Some(v) { w.present_double(1u32, v) }
+    if m.degrees_longitude is .Some(v) { w.present_double(2u32, v) }
+    if m.name is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_Location.decode(data: [u8]) -> ConsumerApplication_Location fails { proto.Error } {
+    let out = ConsumerApplication_Location {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Fixed64 => out.degrees_latitude = .Some(r.double(data, f)?),
+            2u32 if f.wire() is .Fixed64 => out.degrees_longitude = .Some(r.double(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ConsumerApplication_MediaPayload {
+    pub protocol: Option<sangria.wire.waCommon.SubProtocol> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ConsumerApplication_MediaPayload.encode(m: ConsumerApplication_MediaPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.protocol is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ConsumerApplication_MediaPayload.decode(data: [u8]) -> ConsumerApplication_MediaPayload fails { proto.Error } {
+    let out = ConsumerApplication_MediaPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.protocol = .Some(sangria.wire.waCommon.SubProtocol.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

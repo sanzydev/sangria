@@ -1,0 +1,96 @@
+namespace sangria.tests
+
+test "types bot phone lookup" {
+    let hit = sangria.model.resolve_bot_phone(sangria.model.Jid.new("867051314767696", "bot"))
+    assert(hit == .Some(sangria.model.Jid.new("13135550002", "s.whatsapp.net")))
+    let wrong_server = sangria.model.resolve_bot_phone(sangria.model.Jid.new("867051314767696", "s.whatsapp.net"))
+    assert(wrong_server is .None)
+    let unknown = sangria.model.resolve_bot_phone(sangria.model.Jid.new("10000000000", "bot"))
+    assert(unknown is .None)
+}
+
+test "types wire names and helpers" {
+    assert(sangria.model.Availability.Available.wire_name() == "available")
+    assert(sangria.model.Availability.Unavailable.wire_name() == "unavailable")
+    assert(sangria.model.TypingState.Composing.wire_name() == "composing")
+    assert(sangria.model.TypingState.Paused.wire_name() == "paused")
+    assert(sangria.model.TypingMedia.Text.wire_name() == "")
+    assert(sangria.model.TypingMedia.Audio.wire_name() == "audio")
+    assert(sangria.model.ReceiptKind.Read.wire_name() == "read")
+    assert(sangria.model.ReceiptKind.ReadSelf.wire_name() == "read-self")
+    assert(sangria.model.ReceiptKind.Played.wire_name() == "played")
+    assert(sangria.model.ReceiptKind.HistorySync.wire_name() == "hist_sync")
+    assert(sangria.model.AddressMode.PhoneNumber.wire_name() == "pn")
+    assert(sangria.model.AddressMode.Lid.wire_name() == "lid")
+    assert(sangria.model.EditKind.SenderRevoke.wire_name() == "7")
+    assert(sangria.model.EditKind.AdminRevoke.wire_name() == "8")
+    assert(sangria.model.GroupAddPolicy.AdminOnly.wire_name() == "admin_add")
+    assert(sangria.model.GroupAddPolicy.AllMembers.wire_name() == "all_member_add")
+    assert(sangria.model.PrivacyValue.ContactBlacklist.wire_name() == "contact_blacklist")
+    assert(sangria.model.PrivacyKey.ReadReceipts.wire_name() == "readreceipts")
+    let mex = sangria.model.MexError { error_code: 404i32, severity: "ERROR", message: "missing" }
+    assert(mex.format_error() == "404 missing (ERROR)")
+}
+
+test "types envelope source and block directory" {
+    let chat = sangria.model.Jid.new("12345", "g.us")
+    let sender = sangria.model.Jid.new("67890", "s.whatsapp.net")
+    let src = sangria.model.EnvelopeSource { chat: chat.clone(), sender: sender.clone(), is_group: true }
+    assert(src.format_source() == "67890@s.whatsapp.net in 12345@g.us")
+    assert(!src.is_incoming_broadcast())
+    let bcast = sangria.model.EnvelopeSource { chat: sangria.model.Jid.new("list1", "broadcast"), sender: sender.clone() }
+    assert(bcast.is_incoming_broadcast())
+    let dir = sangria.model.BlockDirectory {
+        items: [sangria.model.BlockEntry { lid: sangria.model.Jid.new("111", "lid"), pn: sender.clone() }],
+    }
+    assert(dir.is_blocked(sangria.model.Jid.new("111", "lid")))
+    assert(dir.is_blocked(sender.clone()))
+    assert(!dir.is_blocked(chat))
+}
+
+test "types events codes and notices" {
+    assert(sangria.model.events.DisconnectCode.LoggedOut.is_logged_out())
+    assert(sangria.model.events.DisconnectCode.MainDeviceGone.is_logged_out())
+    assert(sangria.model.events.DisconnectCode.UnknownLogout.is_logged_out())
+    assert(!sangria.model.events.DisconnectCode.TempBanned.is_logged_out())
+    assert(sangria.model.events.DisconnectCode.ClientOutdated.code_number() == 405i32)
+    assert(sangria.model.events.DisconnectCode.LoggedOut.describe() == "401: logged out from another device")
+    assert(sangria.model.events.TempBanCode.BlockedByUsers.code_number() == 102i32)
+    assert(sangria.model.events.TempBanCode.BroadcastList.describe() == "106: sent too many messages to a broadcast list")
+    let node = sangria.stanza.Node.new("offer")
+    let call_ev = sangria.model.events.CallNotice.Unknown { node }
+    assert(call_ev is .Unknown { node: _ })
+    let sync_ev = sangria.model.events.SyncNotice.AppStateSyncComplete { patch_name: "regular", version: 3u64, recovery: false }
+    assert(sync_ev is .AppStateSyncComplete { patch_name: _, version: _, recovery: _ })
+}
+
+test "types richresponse strip and plain text" {
+    assert(sangria.model.rich.strip_template_tags("hello {{cite}}world{{/cite}}!") == "hello world!")
+    assert(sangria.model.rich.strip_template_tags("plain text") == "plain text")
+    assert(sangria.model.rich.strip_template_tags("unclosed {{tag}}keep") == "unclosed {{tag}}keep")
+    let code = sangria.model.rich.RichBlock.Code {
+        language: "blood",
+        spans: [
+            sangria.model.rich.CodeSpan { content: "let x = ", kind: .Keyword },
+            sangria.model.rich.CodeSpan { content: "1", kind: .Number },
+        ],
+    }
+    assert(code.plain_text() == "let x = 1")
+    let table = sangria.model.rich.RichBlock.Table {
+        rows: [
+            sangria.model.rich.TableRow { cells: ["a", "b"], is_header: true },
+            sangria.model.rich.TableRow { cells: ["1", "2"] },
+        ],
+    }
+    assert(table.plain_text() == "a | b\n1 | 2")
+    let md = sangria.model.rich.RichBlock.Markdown { text: "hi {{b}}team{{/b}}", entities: [] }
+    let doc = sangria.model.rich.RichDocument {
+        response_id: "r1",
+        sections: [
+            sangria.model.rich.RichSection { layout: .Single, blocks: [md] },
+            sangria.model.rich.RichSection { layout: .VStack, blocks: [code, table] },
+        ],
+    }
+    assert(doc.flatten_blocks().len() == 3u64)
+    assert(doc.plain_text() == "hi team\nlet x = 1\na | b\n1 | 2")
+}

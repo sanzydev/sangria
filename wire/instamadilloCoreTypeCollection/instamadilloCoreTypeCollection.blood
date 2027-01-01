@@ -1,0 +1,32 @@
+namespace sangria.wire.instamadilloCoreTypeCollection
+
+@derive(Show)
+pub struct Collection {
+    pub name: Option<str> = .None
+    pub media: Vec<sangria.wire.instamadilloCoreTypeMedia.Media> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn Collection.encode(m: Collection) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.name is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.media {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn Collection.decode(data: [u8]) -> Collection fails { proto.Error } {
+    let out = Collection {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.media.push(sangria.wire.instamadilloCoreTypeMedia.Media.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

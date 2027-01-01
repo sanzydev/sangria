@@ -1,0 +1,191 @@
+namespace sangria.wire.waQuickPromotionSurfaces
+
+@derive(Eq, Show, Copy)
+pub enum QP_FilterResult {
+    TRUE,
+    FALSE,
+    UNKNOWN,
+}
+
+pub fn QP_FilterResult.to_i32(v: QP_FilterResult) -> i32 {
+    match v {
+        .TRUE => 1i32,
+        .FALSE => 2i32,
+        .UNKNOWN => 3i32,
+    }
+}
+
+pub fn QP_FilterResult.from_i32(v: i32) -> Option<QP_FilterResult> {
+    match v {
+        1i32 => .Some(.TRUE),
+        2i32 => .Some(.FALSE),
+        3i32 => .Some(.UNKNOWN),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum QP_FilterClientNotSupportedConfig {
+    PASS_BY_DEFAULT,
+    FAIL_BY_DEFAULT,
+}
+
+pub fn QP_FilterClientNotSupportedConfig.to_i32(v: QP_FilterClientNotSupportedConfig) -> i32 {
+    match v {
+        .PASS_BY_DEFAULT => 1i32,
+        .FAIL_BY_DEFAULT => 2i32,
+    }
+}
+
+pub fn QP_FilterClientNotSupportedConfig.from_i32(v: i32) -> Option<QP_FilterClientNotSupportedConfig> {
+    match v {
+        1i32 => .Some(.PASS_BY_DEFAULT),
+        2i32 => .Some(.FAIL_BY_DEFAULT),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum QP_ClauseType {
+    AND,
+    OR,
+    NOR,
+}
+
+pub fn QP_ClauseType.to_i32(v: QP_ClauseType) -> i32 {
+    match v {
+        .AND => 1i32,
+        .OR => 2i32,
+        .NOR => 3i32,
+    }
+}
+
+pub fn QP_ClauseType.from_i32(v: i32) -> Option<QP_ClauseType> {
+    match v {
+        1i32 => .Some(.AND),
+        2i32 => .Some(.OR),
+        3i32 => .Some(.NOR),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct QP {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn QP.encode(m: QP) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn QP.decode(data: [u8]) -> QP fails { proto.Error } {
+    let out = QP {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct QP_FilterClause {
+    pub clause_type: Option<i32> = .None
+    pub clauses: Vec<Vec<u8>> = []
+    pub filters: Vec<QP_Filter> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn QP_FilterClause.encode(m: QP_FilterClause) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.clause_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    for b in m.clauses { w.message(2u32, b.view_of()) }
+    for sub in m.filters {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn QP_FilterClause.decode(data: [u8]) -> QP_FilterClause fails { proto.Error } {
+    let out = QP_FilterClause {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.clause_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.clauses.push(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.filters.push(QP_Filter.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct QP_Filter {
+    pub filter_name: Option<str> = .None
+    pub parameters: Vec<QP_FilterParameters> = []
+    pub filter_result: Option<i32> = .None
+    pub client_not_supported_config: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn QP_Filter.encode(m: QP_Filter) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.filter_name is .Some(v) { w.present_string(1u32, v) }
+    for sub in m.parameters {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.filter_result is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.client_not_supported_config is .Some(v) { w.present_enum_i32(4u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn QP_Filter.decode(data: [u8]) -> QP_Filter fails { proto.Error } {
+    let out = QP_Filter {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.filter_name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.parameters.push(QP_FilterParameters.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.filter_result = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .Varint => out.client_not_supported_config = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct QP_FilterParameters {
+    pub key: Option<str> = .None
+    pub value: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn QP_FilterParameters.encode(m: QP_FilterParameters) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(v) { w.present_string(1u32, v) }
+    if m.value is .Some(v) { w.present_string(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn QP_FilterParameters.decode(data: [u8]) -> QP_FilterParameters fails { proto.Error } {
+    let out = QP_FilterParameters {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.value = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

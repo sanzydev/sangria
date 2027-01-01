@@ -1,0 +1,106 @@
+namespace sangria.vault.sql
+
+pub const DELETE_STALE_LID_QUERY: str = "DELETE FROM sangria_lid_map WHERE (lid <> $1 AND pn = $2)"
+pub const UPSERT_LID_QUERY: str = "INSERT INTO sangria_lid_map (lid, pn) VALUES ($1, $2) ON CONFLICT (lid) DO UPDATE SET pn = excluded.pn WHERE sangria_lid_map.pn <> excluded.pn"
+pub const SELECT_LID_FOR_PN_QUERY: str = "SELECT lid FROM sangria_lid_map WHERE pn = $1"
+pub const SELECT_PN_FOR_LID_QUERY: str = "SELECT pn FROM sangria_lid_map WHERE lid = $1"
+pub const SELECT_ALL_LIDS_QUERY: str = "SELECT lid, pn FROM sangria_lid_map"
+
+@derive(Eq, Show)
+pub struct LidPair {
+    pub lid_user: str
+    pub pn_user: str
+}
+
+@derive(Eq, Show)
+pub struct CachedLidMap {
+    pub pairs: Vec<LidPair> = []
+    pub filled: bool = false
+}
+
+pub fn CachedLidMap.new() -> CachedLidMap {
+    CachedLidMap {}
+}
+
+pub fn CachedLidMap.fill(mut m: CachedLidMap, rows: [LidPair]) {
+    m.pairs = []
+    for row in rows {
+        m.put_cached(row.lid_user, row.pn_user)
+    }
+    m.filled = true
+}
+
+pub fn CachedLidMap.put_cached(mut m: CachedLidMap, lid_user: str, pn_user: str) {
+    let kept: Vec<LidPair> = []
+    for existing in m.pairs {
+        if existing.lid_user != lid_user && existing.pn_user != pn_user {
+            kept.push(existing.clone())
+        }
+    }
+    kept.push(LidPair { lid_user: lid_user.clone(), pn_user: pn_user.clone() })
+    m.pairs = kept
+}
+
+pub fn CachedLidMap.put_mapping(mut m: CachedLidMap, lid: sangria.model.Jid, pn: sangria.model.Jid) fails { sangria.vault.StoreError } {
+    if lid.server != sangria.model.HIDDEN_USER_SERVER || pn.server != sangria.model.DEFAULT_USER_SERVER {
+        fail sangria.vault.StoreError.InvalidMapping
+    }
+    m.put_cached(lid.user, pn.user)
+}
+
+pub fn CachedLidMap.put_many_mappings(mut m: CachedLidMap, entries: [sangria.vault.LidMapEntry]) -> u64 {
+    let added: u64 = 0u64
+    for entry in entries {
+        if entry.lid.len() > 0u64 && entry.pn.len() > 0u64 {
+            let same = false
+            for existing in m.pairs {
+                if existing.pn_user == entry.pn && existing.lid_user == entry.lid {
+                    same = true
+                }
+            }
+            if !same {
+                m.put_cached(entry.lid, entry.pn)
+                added = added + 1u64
+            }
+        }
+    }
+    added
+}
+
+pub fn CachedLidMap.get_lid_for_pn(m: CachedLidMap, pn: sangria.model.Jid) -> Option<sangria.model.Jid> fails { sangria.vault.StoreError } {
+    if pn.server != sangria.model.DEFAULT_USER_SERVER {
+        fail sangria.vault.StoreError.InvalidMapping
+    }
+    for existing in m.pairs {
+        if existing.pn_user == pn.user {
+            return .Some(sangria.model.Jid { user: existing.lid_user.clone(), device: pn.device, server: sangria.model.HIDDEN_USER_SERVER })
+        }
+    }
+    .None
+}
+
+pub fn CachedLidMap.get_pn_for_lid(m: CachedLidMap, lid: sangria.model.Jid) -> Option<sangria.model.Jid> fails { sangria.vault.StoreError } {
+    if lid.server != sangria.model.HIDDEN_USER_SERVER {
+        fail sangria.vault.StoreError.InvalidMapping
+    }
+    for existing in m.pairs {
+        if existing.lid_user == lid.user {
+            return .Some(sangria.model.Jid { user: existing.pn_user.clone(), device: lid.device, server: sangria.model.DEFAULT_USER_SERVER })
+        }
+    }
+    .None
+}
+
+pub fn CachedLidMap.get_many_lids_for_pns(m: CachedLidMap, pns: [sangria.model.Jid]) -> Vec<sangria.vault.LidMapEntry> {
+    let out: Vec<sangria.vault.LidMapEntry> = []
+    for pn in pns {
+        if pn.server == sangria.model.DEFAULT_USER_SERVER {
+            for existing in m.pairs {
+                if existing.pn_user == pn.user {
+                    out.push(sangria.vault.LidMapEntry { lid: existing.lid_user.clone(), pn: existing.pn_user.clone() })
+                }
+            }
+        }
+    }
+    out
+}

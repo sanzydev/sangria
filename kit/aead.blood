@@ -1,0 +1,19 @@
+namespace sangria.kit
+
+pub fn seal_gcm(
+    secret_key: [u8; 32],
+    nonce: [u8; 12],
+    plaintext: [u8],
+    aad: [u8],
+) -> Vec<u8> fails { sangria.crypto.CryptoError } {
+    sangria.crypto.aes_256_gcm_seal(secret_key, nonce, aad, plaintext)?
+}
+
+pub fn open_gcm(
+    secret_key: [u8; 32],
+    nonce: [u8; 12],
+    ciphertext: [u8],
+    aad: [u8],
+) -> Vec<u8> fails { sangria.crypto.CryptoError } {
+    sangria.crypto.aes_256_gcm_open(secret_key, nonce, aad, ciphertext)?
+}

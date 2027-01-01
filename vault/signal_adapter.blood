@@ -1,0 +1,88 @@
+namespace sangria.vault
+
+@derive(Eq, Show)
+pub struct SignalStoreAdapter {
+    pub memory: MemoryStore
+    pub cache: SessionCache = SessionCache {}
+}
+
+pub fn SignalStoreAdapter.new(memory: MemoryStore) -> SignalStoreAdapter {
+    SignalStoreAdapter { memory: memory.clone() }
+}
+
+pub fn SignalStoreAdapter.local_registration_id(a: SignalStoreAdapter) -> u32 fails { StoreError } {
+    match a.memory.device {
+        .Some(dev) => dev.registration_id,
+        .None => fail StoreError.NotFound,
+    }
+}
+
+pub fn SignalStoreAdapter.identity_key_pair(a: SignalStoreAdapter) -> sangria.kit.CurveKeyPair fails { StoreError } {
+    match a.memory.device {
+        .Some(dev) => sangria.kit.CurveKeyPair { priv_key: dev.identity_priv, pub_key: dev.identity_pub },
+        .None => fail StoreError.NotFound,
+    }
+}
+
+pub fn SignalStoreAdapter.load_signed_pre_key(a: SignalStoreAdapter, key_id: u32) -> Option<sangria.kit.SignedPreKey> {
+    if a.memory.device is .Some(dev) {
+        if dev.signed_pre_key_id == key_id {
+            return .Some(sangria.kit.SignedPreKey {
+                key_pair: sangria.kit.CurveKeyPair { priv_key: dev.signed_pre_key_priv, pub_key: dev.signed_pre_key_pub },
+                key_id,
+                signature: dev.signed_pre_key_sig,
+            })
+        }
+    }
+    .None
+}
+
+pub fn SignalStoreAdapter.save_identity(mut a: SignalStoreAdapter, address: str, pub_key: [u8; 32]) {
+    a.memory.put_identity(address, pub_key)
+}
+
+pub fn SignalStoreAdapter.is_trusted_identity(a: SignalStoreAdapter, address: str, pub_key: [u8; 32]) -> bool {
+    a.memory.is_trusted_identity(address, pub_key)
+}
+
+pub fn SignalStoreAdapter.load_pre_key(a: SignalStoreAdapter, key_id: u32) -> Option<PreKeyRecord> {
+    a.memory.get_pre_key(key_id)
+}
+
+pub fn SignalStoreAdapter.remove_pre_key(mut a: SignalStoreAdapter, key_id: u32) -> Option<PreKeyRecord> {
+    a.memory.take_pre_key(key_id)
+}
+
+pub fn SignalStoreAdapter.load_session(a: SignalStoreAdapter, address: str) -> Option<Vec<u8>> {
+    if a.cache.get(address) is .Some(raw) {
+        return .Some(raw)
+    }
+    a.memory.get_session(address)
+}
+
+pub fn SignalStoreAdapter.store_session(mut a: SignalStoreAdapter, address: str, state: Vec<u8>, use_cache: bool) {
+    if use_cache {
+        a.cache.put(address, state)
+        return
+    }
+    a.memory.put_session(address, state)
+}
+
+pub fn SignalStoreAdapter.contains_session(a: SignalStoreAdapter, address: str) -> bool {
+    if a.cache.get(address) is .Some(_) {
+        return true
+    }
+    a.memory.has_session(address)
+}
+
+pub fn SignalStoreAdapter.store_sender_key(mut a: SignalStoreAdapter, group_id: str, sender_id: str, state: Vec<u8>) {
+    a.memory.put_sender_key(group_id, sender_id, state)
+}
+
+pub fn SignalStoreAdapter.load_sender_key(a: SignalStoreAdapter, group_id: str, sender_id: str) -> Option<Vec<u8>> {
+    a.memory.get_sender_key(group_id, sender_id)
+}
+
+pub fn SignalStoreAdapter.flush_sessions(mut a: SignalStoreAdapter) -> u64 {
+    a.cache.flush(mut a.memory)
+}

@@ -1,0 +1,732 @@
+namespace sangria.vault
+
+pub const SQL_SCHEMA_V1: str = "CREATE TABLE IF NOT EXISTS sangria_device (jid TEXT PRIMARY KEY, lid TEXT, registration_id INTEGER NOT NULL, noise_priv BLOB NOT NULL, noise_pub BLOB NOT NULL, identity_priv BLOB NOT NULL, identity_pub BLOB NOT NULL, signed_pre_key_id INTEGER NOT NULL, signed_pre_key_priv BLOB NOT NULL, signed_pre_key_pub BLOB NOT NULL, signed_pre_key_sig BLOB NOT NULL, adv_secret_key BLOB NOT NULL, adv_details BLOB NOT NULL, adv_account_sig BLOB NOT NULL, adv_account_sig_key BLOB NOT NULL, adv_device_sig BLOB NOT NULL, platform TEXT NOT NULL DEFAULT '', push_name TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS sangria_pre_keys (key_id INTEGER PRIMARY KEY, priv_key BLOB NOT NULL, pub_key BLOB NOT NULL, uploaded INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS sangria_sessions (address TEXT PRIMARY KEY, state BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_identity_keys (address TEXT PRIMARY KEY, pub_key BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_sender_keys (group_id TEXT NOT NULL, sender_id TEXT NOT NULL, state BLOB NOT NULL, PRIMARY KEY (group_id, sender_id)); CREATE TABLE IF NOT EXISTS sangria_lid_map (lid TEXT PRIMARY KEY, pn TEXT UNIQUE NOT NULL); CREATE TABLE IF NOT EXISTS sangria_retry_buffer (chat_jid TEXT NOT NULL, msg_id TEXT NOT NULL, plaintext BLOB NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (chat_jid, msg_id)); CREATE TABLE IF NOT EXISTS sangria_app_state_sync_keys (key_id BLOB PRIMARY KEY, key_data BLOB NOT NULL, timestamp INTEGER NOT NULL, fingerprint BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_app_state_version (name TEXT PRIMARY KEY, version INTEGER NOT NULL, hash BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_app_state_mutation_macs (name TEXT NOT NULL, version INTEGER NOT NULL, index_mac BLOB NOT NULL, value_mac BLOB NOT NULL, PRIMARY KEY (name, version, index_mac)); CREATE TABLE IF NOT EXISTS sangria_contacts (their_jid TEXT PRIMARY KEY, first_name TEXT NOT NULL DEFAULT '', full_name TEXT NOT NULL DEFAULT '', push_name TEXT NOT NULL DEFAULT '', business_name TEXT NOT NULL DEFAULT '', redacted_phone TEXT NOT NULL DEFAULT ''); CREATE TABLE IF NOT EXISTS sangria_chat_settings (chat_jid TEXT PRIMARY KEY, muted_until INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS sangria_message_secrets (chat_jid TEXT NOT NULL, sender_jid TEXT NOT NULL, msg_id TEXT NOT NULL, secret BLOB NOT NULL, PRIMARY KEY (chat_jid, sender_jid, msg_id)); CREATE TABLE IF NOT EXISTS sangria_privacy_tokens (their_jid TEXT PRIMARY KEY, token BLOB NOT NULL, timestamp INTEGER NOT NULL, sender_timestamp INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS sangria_nct_salt (id INTEGER PRIMARY KEY, salt BLOB NOT NULL); CREATE TABLE IF NOT EXISTS sangria_event_buffer (ciphertext_hash BLOB PRIMARY KEY, plaintext BLOB, server_timestamp INTEGER NOT NULL, insert_timestamp INTEGER NOT NULL);"
+
+pub const MUTED_FOREVER_TS: i64 = -1i64
+pub const EVENT_BUFFER_TTL_MS: i64 = 1209600000i64
+pub const RETRY_BUFFER_TTL_MS: i64 = 604800000i64
+
+@derive(Eq, Show, Copy)
+pub enum StoreError {
+    NotFound,
+    InvalidLength,
+    InvalidDeviceJid,
+    DeviceDeleted,
+    Disabled,
+    InvalidMapping,
+    InvalidAppStateVersion,
+    ForeignKeysDisabled,
+}
+
+@derive(Eq, Show)
+pub struct PreKeyRecord {
+    pub key_id: u32
+    pub priv_key: [u8; 32]
+    pub pub_key: [u8; 32]
+    pub uploaded: bool = false
+}
+
+@derive(Eq, Show)
+pub struct SessionEntry {
+    pub address: str
+    pub state: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct IdentityEntry {
+    pub address: str
+    pub pub_key: [u8; 32]
+}
+
+@derive(Eq, Show)
+pub struct SenderKeyEntry {
+    pub group_id: str
+    pub sender_id: str
+    pub state: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct LidMapEntry {
+    pub lid: str
+    pub pn: str
+}
+
+@derive(Eq, Show)
+pub struct ContactRecord {
+    pub jid: str
+    pub first_name: str = ""
+    pub full_name: str = ""
+    pub push_name: str = ""
+    pub business_name: str = ""
+    pub redacted_phone: str = ""
+}
+
+@derive(Eq, Show)
+pub struct ChatSettingsRecord {
+    pub chat_jid: str
+    pub muted_until: i64 = 0i64
+    pub pinned: bool = false
+    pub archived: bool = false
+    pub wasa_root_secret_id: str = ""
+}
+
+@derive(Eq, Show)
+pub struct AppStateSyncKeyRecord {
+    pub key_id: Vec<u8>
+    pub key_data: Vec<u8>
+    pub timestamp: i64 = 0i64
+    pub fingerprint: Vec<u8> = []
+}
+
+@derive(Eq, Show)
+pub struct AppStateVersionRecord {
+    pub name: str
+    pub version: u64
+    pub hash: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct AppStateMutationMac {
+    pub name: str
+    pub version: u64
+    pub index_mac: Vec<u8>
+    pub value_mac: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct MessageSecretEntry {
+    pub chat_jid: str
+    pub sender_jid: str
+    pub msg_id: str
+    pub secret: Vec<u8>
+}
+
+@derive(Eq, Show)
+pub struct BufferedEventRecord {
+    pub ciphertext_hash: [u8; 32]
+    pub plaintext: Option<Vec<u8>> = .None
+    pub server_timestamp: i64 = 0i64
+    pub insert_timestamp: i64 = 0i64
+}
+
+@derive(Eq, Show)
+pub struct OutgoingEventRecord {
+    pub chat_jid: str
+    pub msg_id: str
+    pub format: str = ""
+    pub plaintext: Vec<u8>
+    pub timestamp_ms: i64 = 0i64
+}
+
+@derive(Eq, Show)
+pub struct PrivacyTokenRecord {
+    pub their_jid: str
+    pub token: Vec<u8>
+    pub timestamp: i64
+    pub sender_timestamp: i64 = 0i64
+}
+
+@derive(Eq, Show)
+pub struct MemoryStore {
+    pub device: Option<sangria.model.DeviceRecord> = .None
+    pub pre_keys: Vec<PreKeyRecord> = []
+    pub sessions: Vec<SessionEntry> = []
+    pub identities: Vec<IdentityEntry> = []
+    pub sender_keys: Vec<SenderKeyEntry> = []
+    pub lid_map: Vec<LidMapEntry> = []
+    pub contacts: Vec<ContactRecord> = []
+    pub chat_settings: Vec<ChatSettingsRecord> = []
+    pub app_state_keys: Vec<AppStateSyncKeyRecord> = []
+    pub app_state_versions: Vec<AppStateVersionRecord> = []
+    pub privacy_tokens: Vec<PrivacyTokenRecord> = []
+    pub next_pre_key_id: u32 = 1u32
+    pub mutation_macs: Vec<AppStateMutationMac> = []
+    pub message_secrets: Vec<MessageSecretEntry> = []
+    pub nct_salt: Option<Vec<u8>> = .None
+    pub event_buffer: Vec<BufferedEventRecord> = []
+    pub retry_buffer: Vec<OutgoingEventRecord> = []
+    pub migrated_pn_signals: Vec<str> = []
+}
+
+pub fn MemoryStore.new() -> MemoryStore {
+    MemoryStore {}
+}
+
+pub fn MemoryStore.save_device(mut s: MemoryStore, dev: sangria.model.DeviceRecord) {
+    s.device = .Some(dev.clone())
+}
+
+pub fn MemoryStore.put_pre_key(mut s: MemoryStore, rec: PreKeyRecord) {
+    for existing in mut s.pre_keys {
+        if existing.key_id == rec.key_id {
+            existing.priv_key = rec.priv_key
+            existing.pub_key = rec.pub_key
+            existing.uploaded = rec.uploaded
+            return
+        }
+    }
+    s.pre_keys.push(rec.clone())
+}
+
+pub fn MemoryStore.take_pre_key(mut s: MemoryStore, key_id: u32) -> Option<PreKeyRecord> {
+    for i in 0u64..s.pre_keys.len() {
+        if s.pre_keys[i].key_id == key_id {
+            let rec = s.pre_keys[i].clone()
+            let last = s.pre_keys.len() - 1u64
+            if i != last {
+                let tail = s.pre_keys[last].clone()
+                s.pre_keys[i] = tail
+            }
+            s.pre_keys.truncate(last)
+            return .Some(rec)
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.count_unuploaded_pre_keys(s: MemoryStore) -> u64 {
+    let n: u64 = 0u64
+    for pk in s.pre_keys {
+        if !pk.uploaded {
+            n = n + 1u64
+        }
+    }
+    n
+}
+
+pub fn MemoryStore.put_session(mut s: MemoryStore, address: str, state: Vec<u8>) {
+    for existing in mut s.sessions {
+        if existing.address == address {
+            existing.state = state.clone()
+            return
+        }
+    }
+    s.sessions.push(SessionEntry { address: address.clone(), state: state.clone() })
+}
+
+pub fn MemoryStore.get_session(s: MemoryStore, address: str) -> Option<Vec<u8>> {
+    for existing in s.sessions {
+        if existing.address == address {
+            return .Some(existing.state.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_identity(mut s: MemoryStore, address: str, pub_key: [u8; 32]) {
+    for existing in mut s.identities {
+        if existing.address == address {
+            existing.pub_key = pub_key
+            return
+        }
+    }
+    s.identities.push(IdentityEntry { address: address.clone(), pub_key })
+}
+
+pub fn MemoryStore.is_trusted_identity(s: MemoryStore, address: str, pub_key: [u8; 32]) -> bool {
+    for existing in s.identities {
+        if existing.address == address {
+            return existing.pub_key == pub_key
+        }
+    }
+    true
+}
+
+pub fn MemoryStore.put_sender_key(mut s: MemoryStore, group_id: str, sender_id: str, state: Vec<u8>) {
+    for existing in mut s.sender_keys {
+        if existing.group_id == group_id && existing.sender_id == sender_id {
+            existing.state = state.clone()
+            return
+        }
+    }
+    s.sender_keys.push(SenderKeyEntry { group_id: group_id.clone(), sender_id: sender_id.clone(), state: state.clone() })
+}
+
+pub fn MemoryStore.get_sender_key(s: MemoryStore, group_id: str, sender_id: str) -> Option<Vec<u8>> {
+    for existing in s.sender_keys {
+        if existing.group_id == group_id && existing.sender_id == sender_id {
+            return .Some(existing.state.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_lid_mapping(mut s: MemoryStore, lid: str, pn: str) {
+    for existing in mut s.lid_map {
+        if existing.lid == lid {
+            existing.pn = pn.clone()
+            return
+        }
+    }
+    s.lid_map.push(LidMapEntry { lid: lid.clone(), pn: pn.clone() })
+}
+
+pub fn MemoryStore.get_pn_for_lid(s: MemoryStore, lid: str) -> Option<str> {
+    for existing in s.lid_map {
+        if existing.lid == lid {
+            return .Some(existing.pn.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.get_lid_for_pn(s: MemoryStore, pn: str) -> Option<str> {
+    for existing in s.lid_map {
+        if existing.pn == pn {
+            return .Some(existing.lid.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_contact(mut s: MemoryStore, rec: ContactRecord) {
+    for existing in mut s.contacts {
+        if existing.jid == rec.jid {
+            existing.first_name = rec.first_name.clone()
+            existing.full_name = rec.full_name.clone()
+            existing.push_name = rec.push_name.clone()
+            existing.business_name = rec.business_name.clone()
+            return
+        }
+    }
+    s.contacts.push(rec.clone())
+}
+
+pub fn MemoryStore.get_contact(s: MemoryStore, jid: str) -> Option<ContactRecord> {
+    for existing in s.contacts {
+        if existing.jid == jid {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_chat_settings(mut s: MemoryStore, rec: ChatSettingsRecord) {
+    for existing in mut s.chat_settings {
+        if existing.chat_jid == rec.chat_jid {
+            existing.muted_until = rec.muted_until
+            existing.pinned = rec.pinned
+            existing.archived = rec.archived
+            return
+        }
+    }
+    s.chat_settings.push(rec.clone())
+}
+
+pub fn MemoryStore.get_chat_settings(s: MemoryStore, chat_jid: str) -> Option<ChatSettingsRecord> {
+    for existing in s.chat_settings {
+        if existing.chat_jid == chat_jid {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_app_state_key(mut s: MemoryStore, rec: AppStateSyncKeyRecord) {
+    for existing in mut s.app_state_keys {
+        if existing.key_id == rec.key_id {
+            existing.key_data = rec.key_data.clone()
+            existing.timestamp = rec.timestamp
+            existing.fingerprint = rec.fingerprint.clone()
+            return
+        }
+    }
+    s.app_state_keys.push(rec.clone())
+}
+
+pub fn MemoryStore.get_app_state_key(s: MemoryStore, key_id: [u8]) -> Option<AppStateSyncKeyRecord> {
+    for existing in s.app_state_keys {
+        if existing.key_id.view_of() == key_id {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_app_state_version(mut s: MemoryStore, rec: AppStateVersionRecord) {
+    for existing in mut s.app_state_versions {
+        if existing.name == rec.name {
+            existing.version = rec.version
+            existing.hash = rec.hash.clone()
+            return
+        }
+    }
+    s.app_state_versions.push(rec.clone())
+}
+
+pub fn MemoryStore.get_app_state_version(s: MemoryStore, name: str) -> Option<AppStateVersionRecord> {
+    for existing in s.app_state_versions {
+        if existing.name == name {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_privacy_token(mut s: MemoryStore, rec: PrivacyTokenRecord) {
+    for existing in mut s.privacy_tokens {
+        if existing.their_jid == rec.their_jid {
+            existing.token = rec.token.clone()
+            existing.timestamp = rec.timestamp
+            return
+        }
+    }
+    s.privacy_tokens.push(rec.clone())
+}
+
+pub fn MemoryStore.get_privacy_token(s: MemoryStore, their_jid: str) -> Option<PrivacyTokenRecord> {
+    for existing in s.privacy_tokens {
+        if existing.their_jid == their_jid {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.get_pre_key(s: MemoryStore, key_id: u32) -> Option<PreKeyRecord> {
+    for pk in s.pre_keys {
+        if pk.key_id == key_id {
+            return .Some(pk.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.mark_pre_keys_uploaded(mut s: MemoryStore, up_to_id: u32) {
+    for pk in mut s.pre_keys {
+        if pk.key_id <= up_to_id {
+            pk.uploaded = true
+        }
+    }
+}
+
+pub fn MemoryStore.count_uploaded_pre_keys(s: MemoryStore) -> u64 {
+    let n: u64 = 0u64
+    for pk in s.pre_keys {
+        if pk.uploaded { n = n + 1u64 }
+    }
+    n
+}
+
+pub fn MemoryStore.has_session(s: MemoryStore, address: str) -> bool {
+    for existing in s.sessions {
+        if existing.address == address { return true }
+    }
+    false
+}
+
+pub fn MemoryStore.delete_session(mut s: MemoryStore, address: str) {
+    let kept: Vec<SessionEntry> = []
+    for existing in s.sessions {
+        if existing.address != address { kept.push(existing.clone()) }
+    }
+    s.sessions = kept
+}
+
+pub fn MemoryStore.delete_all_sessions(mut s: MemoryStore, signal_user: str) {
+    let prefix = "${signal_user}:"
+    let kept: Vec<SessionEntry> = []
+    for existing in s.sessions {
+        if !std.text.starts_with(existing.address, prefix) { kept.push(existing.clone()) }
+    }
+    s.sessions = kept
+}
+
+pub fn MemoryStore.delete_identity(mut s: MemoryStore, address: str) {
+    let kept: Vec<IdentityEntry> = []
+    for existing in s.identities {
+        if existing.address != address { kept.push(existing.clone()) }
+    }
+    s.identities = kept
+}
+
+pub fn MemoryStore.delete_all_identities(mut s: MemoryStore, signal_user: str) {
+    let prefix = "${signal_user}:"
+    let kept: Vec<IdentityEntry> = []
+    for existing in s.identities {
+        if !std.text.starts_with(existing.address, prefix) { kept.push(existing.clone()) }
+    }
+    s.identities = kept
+}
+
+priv fn replace_prefix_once(value: str, old_prefix: str, new_prefix: str) -> str {
+    if !std.text.starts_with(value, old_prefix) { return value.clone() }
+    let tail_len = value.len() - old_prefix.len()
+    let raw = std.bytes.of_str(value)
+    let new_raw = std.bytes.of_str(new_prefix)
+    let out = Vec.with_capacity<u8>(new_raw.len() + tail_len)
+    out.push_bytes(new_raw.view_of())
+    out.push_bytes(raw.view_of()[old_prefix.len()..value.len()])
+    try {
+        std.text.from_utf8(out)?
+    } catch {
+        _ => value.clone(),
+    }
+}
+
+pub fn MemoryStore.migrate_pn_to_lid(mut s: MemoryStore, pn: sangria.model.Jid, lid: sangria.model.Jid) -> u64 {
+    let pn_user = pn.signal_address_user()
+    for done in s.migrated_pn_signals {
+        if done == pn_user { return 0u64 }
+    }
+    s.migrated_pn_signals.push(pn_user.clone())
+    let lid_user = lid.signal_address_user()
+    let prefix = "${pn_user}:"
+    let new_prefix = "${lid_user}:"
+    let migrated: u64 = 0u64
+    let new_sessions: Vec<SessionEntry> = []
+    for entry in s.sessions {
+        if std.text.starts_with(entry.address, prefix) {
+            new_sessions.push(SessionEntry { address: replace_prefix_once(entry.address, prefix, new_prefix), state: entry.state.clone() })
+            migrated = migrated + 1u64
+        } else {
+            new_sessions.push(entry.clone())
+        }
+    }
+    s.sessions = new_sessions
+    let new_identities: Vec<IdentityEntry> = []
+    for entry in s.identities {
+        if std.text.starts_with(entry.address, prefix) {
+            new_identities.push(IdentityEntry { address: replace_prefix_once(entry.address, prefix, new_prefix), pub_key: entry.pub_key })
+            migrated = migrated + 1u64
+        } else {
+            new_identities.push(entry.clone())
+        }
+    }
+    s.identities = new_identities
+    let new_sender_keys: Vec<SenderKeyEntry> = []
+    for entry in s.sender_keys {
+        if std.text.starts_with(entry.sender_id, prefix) {
+            new_sender_keys.push(SenderKeyEntry { group_id: entry.group_id.clone(), sender_id: replace_prefix_once(entry.sender_id, prefix, new_prefix), state: entry.state.clone() })
+            migrated = migrated + 1u64
+        } else {
+            new_sender_keys.push(entry.clone())
+        }
+    }
+    s.sender_keys = new_sender_keys
+    migrated
+}
+
+pub fn MemoryStore.get_latest_app_state_key_id(s: MemoryStore) -> Option<Vec<u8>> {
+    let best_idx: Option<u64> = .None
+    let best_ts: i64 = 0i64
+    for i in 0u64..s.app_state_keys.len() {
+        if best_idx is .None || s.app_state_keys[i].timestamp > best_ts {
+            best_idx = .Some(i)
+            best_ts = s.app_state_keys[i].timestamp
+        }
+    }
+    if best_idx is .Some(idx) {
+        return .Some(s.app_state_keys[idx].key_id.clone())
+    }
+    .None
+}
+
+pub fn MemoryStore.delete_app_state_version(mut s: MemoryStore, name: str) {
+    let kept: Vec<AppStateVersionRecord> = []
+    for existing in s.app_state_versions {
+        if existing.name != name { kept.push(existing.clone()) }
+    }
+    s.app_state_versions = kept
+}
+
+pub fn MemoryStore.put_app_state_mutation_mac(mut s: MemoryStore, rec: AppStateMutationMac) {
+    for existing in mut s.mutation_macs {
+        if existing.name == rec.name && existing.version == rec.version && existing.index_mac == rec.index_mac {
+            existing.value_mac = rec.value_mac.clone()
+            return
+        }
+    }
+    s.mutation_macs.push(rec.clone())
+}
+
+pub fn MemoryStore.get_app_state_mutation_mac(s: MemoryStore, name: str, index_mac: [u8]) -> Option<Vec<u8>> {
+    let found: Option<u64> = .None
+    let best_ver: u64 = 0u64
+    for i in 0u64..s.mutation_macs.len() {
+        let m = s.mutation_macs[i]
+        if m.name == name && m.index_mac.view_of() == index_mac {
+            if found is .None || m.version > best_ver {
+                found = .Some(i)
+                best_ver = m.version
+            }
+        }
+    }
+    if found is .Some(idx) {
+        return .Some(s.mutation_macs[idx].value_mac.clone())
+    }
+    .None
+}
+
+pub fn MemoryStore.delete_app_state_mutation_mac(mut s: MemoryStore, name: str, index_mac: [u8]) {
+    let kept: Vec<AppStateMutationMac> = []
+    for m in s.mutation_macs {
+        if !(m.name == name && m.index_mac.view_of() == index_mac) {
+            kept.push(m.clone())
+        }
+    }
+    s.mutation_macs = kept
+}
+
+pub fn MemoryStore.put_push_name(mut s: MemoryStore, jid: str, push_name: str) -> Option<str> {
+    for existing in mut s.contacts {
+        if existing.jid == jid {
+            if existing.push_name == push_name { return .None }
+            let prev = existing.push_name.clone()
+            existing.push_name = push_name.clone()
+            return .Some(prev)
+        }
+    }
+    s.contacts.push(ContactRecord { jid: jid.clone(), push_name: push_name.clone() })
+    .Some("")
+}
+
+pub fn MemoryStore.put_business_name(mut s: MemoryStore, jid: str, business_name: str) -> Option<str> {
+    for existing in mut s.contacts {
+        if existing.jid == jid {
+            if existing.business_name == business_name { return .None }
+            let prev = existing.business_name.clone()
+            existing.business_name = business_name.clone()
+            return .Some(prev)
+        }
+    }
+    s.contacts.push(ContactRecord { jid: jid.clone(), business_name: business_name.clone() })
+    .Some("")
+}
+
+pub fn MemoryStore.put_message_secret(mut s: MemoryStore, rec: MessageSecretEntry) {
+    for existing in s.message_secrets {
+        if existing.chat_jid == rec.chat_jid && existing.sender_jid == rec.sender_jid && existing.msg_id == rec.msg_id {
+            return
+        }
+    }
+    s.message_secrets.push(rec.clone())
+}
+
+pub fn MemoryStore.get_message_secret(s: MemoryStore, chat_jid: str, sender_jid: str, msg_id: str) -> Option<Vec<u8>> {
+    for existing in s.message_secrets {
+        if existing.chat_jid == chat_jid && existing.sender_jid == sender_jid && existing.msg_id == msg_id {
+            return .Some(existing.secret.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.put_nct_salt(mut s: MemoryStore, salt: Vec<u8>) {
+    s.nct_salt = .Some(salt.clone())
+}
+
+pub fn MemoryStore.get_nct_salt(s: MemoryStore) -> Option<Vec<u8>> {
+    s.nct_salt.clone()
+}
+
+pub fn MemoryStore.delete_nct_salt(mut s: MemoryStore) {
+    s.nct_salt = .None
+}
+
+pub fn MemoryStore.put_buffered_event(mut s: MemoryStore, rec: BufferedEventRecord) {
+    for existing in mut s.event_buffer {
+        if existing.ciphertext_hash == rec.ciphertext_hash {
+            existing.plaintext = rec.plaintext.clone()
+            existing.server_timestamp = rec.server_timestamp
+            existing.insert_timestamp = rec.insert_timestamp
+            return
+        }
+    }
+    s.event_buffer.push(rec.clone())
+}
+
+pub fn MemoryStore.get_buffered_event(s: MemoryStore, hash: [u8; 32]) -> Option<BufferedEventRecord> {
+    for existing in s.event_buffer {
+        if existing.ciphertext_hash == hash {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.clear_buffered_event_plaintext(mut s: MemoryStore, hash: [u8; 32]) {
+    for existing in mut s.event_buffer {
+        if existing.ciphertext_hash == hash {
+            existing.plaintext = .None
+            return
+        }
+    }
+}
+
+pub fn MemoryStore.delete_old_buffered_hashes(mut s: MemoryStore, cutoff_ms: i64) -> u64 {
+    let kept: Vec<BufferedEventRecord> = []
+    let removed: u64 = 0u64
+    for existing in s.event_buffer {
+        if existing.insert_timestamp >= cutoff_ms {
+            kept.push(existing.clone())
+        } else {
+            removed = removed + 1u64
+        }
+    }
+    s.event_buffer = kept
+    removed
+}
+
+pub fn MemoryStore.add_outgoing_event(mut s: MemoryStore, rec: OutgoingEventRecord) {
+    for existing in mut s.retry_buffer {
+        if existing.chat_jid == rec.chat_jid && existing.msg_id == rec.msg_id {
+            existing.format = rec.format.clone()
+            existing.plaintext = rec.plaintext.clone()
+            existing.timestamp_ms = rec.timestamp_ms
+            return
+        }
+    }
+    s.retry_buffer.push(rec.clone())
+}
+
+pub fn MemoryStore.get_outgoing_event(s: MemoryStore, chat_jid: str, alt_chat_jid: str, msg_id: str) -> Option<OutgoingEventRecord> {
+    for existing in s.retry_buffer {
+        if existing.msg_id == msg_id && (existing.chat_jid == chat_jid || existing.chat_jid == alt_chat_jid) {
+            return .Some(existing.clone())
+        }
+    }
+    .None
+}
+
+pub fn MemoryStore.delete_old_outgoing_events(mut s: MemoryStore, cutoff_ms: i64) -> u64 {
+    let kept: Vec<OutgoingEventRecord> = []
+    let removed: u64 = 0u64
+    for existing in s.retry_buffer {
+        if existing.timestamp_ms >= cutoff_ms {
+            kept.push(existing.clone())
+        } else {
+            removed = removed + 1u64
+        }
+    }
+    s.retry_buffer = kept
+    removed
+}
+
+pub fn MemoryStore.delete_expired_privacy_tokens(mut s: MemoryStore, cutoff_ts: i64) -> u64 {
+    let kept: Vec<PrivacyTokenRecord> = []
+    let removed: u64 = 0u64
+    for existing in s.privacy_tokens {
+        if existing.timestamp >= cutoff_ts {
+            kept.push(existing.clone())
+        } else {
+            removed = removed + 1u64
+        }
+    }
+    s.privacy_tokens = kept
+    removed
+}
+
+pub fn MemoryStore.get_alt_jid(s: MemoryStore, jid: sangria.model.Jid) -> sangria.model.Jid {
+    if jid.server == sangria.model.DEFAULT_USER_SERVER {
+        if s.get_lid_for_pn(jid.user) is .Some(lid_user) {
+            return sangria.model.Jid { user: lid_user, device: jid.device, server: sangria.model.HIDDEN_USER_SERVER }
+        }
+    }
+    if jid.server == sangria.model.HIDDEN_USER_SERVER {
+        if s.get_pn_for_lid(jid.user) is .Some(pn_user) {
+            return sangria.model.Jid { user: pn_user, device: jid.device, server: sangria.model.DEFAULT_USER_SERVER }
+        }
+    }
+    sangria.model.Jid.empty()
+}

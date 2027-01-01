@@ -1,4 +1,4 @@
-namespace sangria.codec.binary
+namespace sangria.stanza.dict
 
 pub const DICT_VERSION: u8 = 3u8
 pub const LIST_EMPTY: u8 = 0u8

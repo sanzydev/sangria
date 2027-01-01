@@ -1,0 +1,328 @@
+namespace sangria.wire.waVnameCert
+
+@derive(Eq, Show, Copy)
+pub enum BizAccountLinkInfo_AccountType {
+    ENTERPRISE,
+}
+
+pub fn BizAccountLinkInfo_AccountType.to_i32(v: BizAccountLinkInfo_AccountType) -> i32 {
+    match v {
+        .ENTERPRISE => 0i32,
+    }
+}
+
+pub fn BizAccountLinkInfo_AccountType.from_i32(v: i32) -> Option<BizAccountLinkInfo_AccountType> {
+    match v {
+        0i32 => .Some(.ENTERPRISE),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BizAccountLinkInfo_HostStorageType {
+    ON_PREMISE,
+    FACEBOOK,
+}
+
+pub fn BizAccountLinkInfo_HostStorageType.to_i32(v: BizAccountLinkInfo_HostStorageType) -> i32 {
+    match v {
+        .ON_PREMISE => 0i32,
+        .FACEBOOK => 1i32,
+    }
+}
+
+pub fn BizAccountLinkInfo_HostStorageType.from_i32(v: i32) -> Option<BizAccountLinkInfo_HostStorageType> {
+    match v {
+        0i32 => .Some(.ON_PREMISE),
+        1i32 => .Some(.FACEBOOK),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BizIdentityInfo_ActualActorsType {
+    SELF,
+    BSP,
+}
+
+pub fn BizIdentityInfo_ActualActorsType.to_i32(v: BizIdentityInfo_ActualActorsType) -> i32 {
+    match v {
+        .SELF => 0i32,
+        .BSP => 1i32,
+    }
+}
+
+pub fn BizIdentityInfo_ActualActorsType.from_i32(v: i32) -> Option<BizIdentityInfo_ActualActorsType> {
+    match v {
+        0i32 => .Some(.SELF),
+        1i32 => .Some(.BSP),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BizIdentityInfo_HostStorageType {
+    ON_PREMISE,
+    FACEBOOK,
+}
+
+pub fn BizIdentityInfo_HostStorageType.to_i32(v: BizIdentityInfo_HostStorageType) -> i32 {
+    match v {
+        .ON_PREMISE => 0i32,
+        .FACEBOOK => 1i32,
+    }
+}
+
+pub fn BizIdentityInfo_HostStorageType.from_i32(v: i32) -> Option<BizIdentityInfo_HostStorageType> {
+    match v {
+        0i32 => .Some(.ON_PREMISE),
+        1i32 => .Some(.FACEBOOK),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BizIdentityInfo_VerifiedLevelValue {
+    UNKNOWN,
+    LOW,
+    HIGH,
+}
+
+pub fn BizIdentityInfo_VerifiedLevelValue.to_i32(v: BizIdentityInfo_VerifiedLevelValue) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .LOW => 1i32,
+        .HIGH => 2i32,
+    }
+}
+
+pub fn BizIdentityInfo_VerifiedLevelValue.from_i32(v: i32) -> Option<BizIdentityInfo_VerifiedLevelValue> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.LOW),
+        2i32 => .Some(.HIGH),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct BizAccountLinkInfo {
+    pub whatsapp_biz_acct_fbid: Option<u64> = .None
+    pub whatsapp_acct_number: Option<str> = .None
+    pub issue_time: Option<u64> = .None
+    pub host_storage: Option<i32> = .None
+    pub account_type: Option<i32> = .None
+    pub whatsapp_acct_email: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BizAccountLinkInfo.encode(m: BizAccountLinkInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.whatsapp_biz_acct_fbid is .Some(v) { w.present_uint64(1u32, v) }
+    if m.whatsapp_acct_number is .Some(v) { w.present_string(2u32, v) }
+    if m.issue_time is .Some(v) { w.present_uint64(3u32, v) }
+    if m.host_storage is .Some(v) { w.present_enum_i32(4u32, v) }
+    if m.account_type is .Some(v) { w.present_enum_i32(5u32, v) }
+    if m.whatsapp_acct_email is .Some(v) { w.present_string(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BizAccountLinkInfo.decode(data: [u8]) -> BizAccountLinkInfo fails { proto.Error } {
+    let out = BizAccountLinkInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.whatsapp_biz_acct_fbid = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.whatsapp_acct_number = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.issue_time = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .Varint => out.host_storage = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .Varint => out.account_type = .Some(r.enum_i32(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.whatsapp_acct_email = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BizIdentityInfo {
+    pub vlevel: Option<i32> = .None
+    pub vname_cert: Option<VerifiedNameCertificate> = .None
+    pub signed: Option<bool> = .None
+    pub revoked: Option<bool> = .None
+    pub host_storage: Option<i32> = .None
+    pub actual_actors: Option<i32> = .None
+    pub privacy_mode_ts: Option<u64> = .None
+    pub feature_controls: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BizIdentityInfo.encode(m: BizIdentityInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.vlevel is .Some(v) { w.present_enum_i32(1u32, v) }
+    if m.vname_cert is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.signed is .Some(v) { w.present_bool(3u32, v) }
+    if m.revoked is .Some(v) { w.present_bool(4u32, v) }
+    if m.host_storage is .Some(v) { w.present_enum_i32(5u32, v) }
+    if m.actual_actors is .Some(v) { w.present_enum_i32(6u32, v) }
+    if m.privacy_mode_ts is .Some(v) { w.present_uint64(7u32, v) }
+    if m.feature_controls is .Some(v) { w.present_uint64(8u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BizIdentityInfo.decode(data: [u8]) -> BizIdentityInfo fails { proto.Error } {
+    let out = BizIdentityInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.vlevel = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.vname_cert = .Some(VerifiedNameCertificate.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.signed = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.revoked = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.host_storage = .Some(r.enum_i32(data, f)?),
+            6u32 if f.wire() is .Varint => out.actual_actors = .Some(r.enum_i32(data, f)?),
+            7u32 if f.wire() is .Varint => out.privacy_mode_ts = .Some(r.uint64(data, f)?),
+            8u32 if f.wire() is .Varint => out.feature_controls = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct LocalizedName {
+    pub lg: Option<str> = .None
+    pub lc: Option<str> = .None
+    pub verified_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn LocalizedName.encode(m: LocalizedName) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.lg is .Some(v) { w.present_string(1u32, v) }
+    if m.lc is .Some(v) { w.present_string(2u32, v) }
+    if m.verified_name is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn LocalizedName.decode(data: [u8]) -> LocalizedName fails { proto.Error } {
+    let out = LocalizedName {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.lg = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.lc = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.verified_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VerifiedNameCertificate {
+    pub details: Option<Vec<u8>> = .None
+    pub signature: Option<Vec<u8>> = .None
+    pub server_signature: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VerifiedNameCertificate.encode(m: VerifiedNameCertificate) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.details is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.signature is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.server_signature is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VerifiedNameCertificate.decode(data: [u8]) -> VerifiedNameCertificate fails { proto.Error } {
+    let out = VerifiedNameCertificate {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.details = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.signature = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.server_signature = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct VerifiedNameCertificate_Details {
+    pub serial: Option<u64> = .None
+    pub issuer: Option<str> = .None
+    pub verified_name: Option<str> = .None
+    pub localized_names: Vec<LocalizedName> = []
+    pub issue_time: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn VerifiedNameCertificate_Details.encode(m: VerifiedNameCertificate_Details) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.serial is .Some(v) { w.present_uint64(1u32, v) }
+    if m.issuer is .Some(v) { w.present_string(2u32, v) }
+    if m.verified_name is .Some(v) { w.present_string(4u32, v) }
+    for sub in m.localized_names {
+        let sb = sub.encode()
+        w.message(8u32, sb.view_of())
+    }
+    if m.issue_time is .Some(v) { w.present_uint64(10u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn VerifiedNameCertificate_Details.decode(data: [u8]) -> VerifiedNameCertificate_Details fails { proto.Error } {
+    let out = VerifiedNameCertificate_Details {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.serial = .Some(r.uint64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.issuer = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.verified_name = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.localized_names.push(LocalizedName.decode(f.payload(data))?),
+            10u32 if f.wire() is .Varint => out.issue_time = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct BizAccountPayload {
+    pub vname_cert: Option<VerifiedNameCertificate> = .None
+    pub biz_acct_link_info: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn BizAccountPayload.encode(m: BizAccountPayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.vname_cert is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.biz_acct_link_info is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn BizAccountPayload.decode(data: [u8]) -> BizAccountPayload fails { proto.Error } {
+    let out = BizAccountPayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.vname_cert = .Some(VerifiedNameCertificate.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.biz_acct_link_info = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

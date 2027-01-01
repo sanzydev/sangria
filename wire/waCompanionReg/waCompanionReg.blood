@@ -1,0 +1,476 @@
+namespace sangria.wire.waCompanionReg
+
+@derive(Eq, Show, Copy)
+pub enum DeviceProps_PlatformType {
+    UNKNOWN,
+    CHROME,
+    FIREFOX,
+    IE,
+    OPERA,
+    SAFARI,
+    EDGE,
+    DESKTOP,
+    IPAD,
+    ANDROID_TABLET,
+    OHANA,
+    ALOHA,
+    CATALINA,
+    TCL_TV,
+    IOS_PHONE,
+    IOS_CATALYST,
+    ANDROID_PHONE,
+    ANDROID_AMBIGUOUS,
+    WEAR_OS,
+    AR_WRIST,
+    AR_DEVICE,
+    UWP,
+    VR,
+    CLOUD_API,
+    SMARTGLASSES,
+}
+
+pub fn DeviceProps_PlatformType.to_i32(v: DeviceProps_PlatformType) -> i32 {
+    match v {
+        .UNKNOWN => 0i32,
+        .CHROME => 1i32,
+        .FIREFOX => 2i32,
+        .IE => 3i32,
+        .OPERA => 4i32,
+        .SAFARI => 5i32,
+        .EDGE => 6i32,
+        .DESKTOP => 7i32,
+        .IPAD => 8i32,
+        .ANDROID_TABLET => 9i32,
+        .OHANA => 10i32,
+        .ALOHA => 11i32,
+        .CATALINA => 12i32,
+        .TCL_TV => 13i32,
+        .IOS_PHONE => 14i32,
+        .IOS_CATALYST => 15i32,
+        .ANDROID_PHONE => 16i32,
+        .ANDROID_AMBIGUOUS => 17i32,
+        .WEAR_OS => 18i32,
+        .AR_WRIST => 19i32,
+        .AR_DEVICE => 20i32,
+        .UWP => 21i32,
+        .VR => 22i32,
+        .CLOUD_API => 23i32,
+        .SMARTGLASSES => 24i32,
+    }
+}
+
+pub fn DeviceProps_PlatformType.from_i32(v: i32) -> Option<DeviceProps_PlatformType> {
+    match v {
+        0i32 => .Some(.UNKNOWN),
+        1i32 => .Some(.CHROME),
+        2i32 => .Some(.FIREFOX),
+        3i32 => .Some(.IE),
+        4i32 => .Some(.OPERA),
+        5i32 => .Some(.SAFARI),
+        6i32 => .Some(.EDGE),
+        7i32 => .Some(.DESKTOP),
+        8i32 => .Some(.IPAD),
+        9i32 => .Some(.ANDROID_TABLET),
+        10i32 => .Some(.OHANA),
+        11i32 => .Some(.ALOHA),
+        12i32 => .Some(.CATALINA),
+        13i32 => .Some(.TCL_TV),
+        14i32 => .Some(.IOS_PHONE),
+        15i32 => .Some(.IOS_CATALYST),
+        16i32 => .Some(.ANDROID_PHONE),
+        17i32 => .Some(.ANDROID_AMBIGUOUS),
+        18i32 => .Some(.WEAR_OS),
+        19i32 => .Some(.AR_WRIST),
+        20i32 => .Some(.AR_DEVICE),
+        21i32 => .Some(.UWP),
+        22i32 => .Some(.VR),
+        23i32 => .Some(.CLOUD_API),
+        24i32 => .Some(.SMARTGLASSES),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct DeviceProps {
+    pub os: Option<str> = .None
+    pub version: Option<DeviceProps_AppVersion> = .None
+    pub platform_type: Option<i32> = .None
+    pub require_full_sync: Option<bool> = .None
+    pub history_sync_config: Option<DeviceProps_HistorySyncConfig> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceProps.encode(m: DeviceProps) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.os is .Some(v) { w.present_string(1u32, v) }
+    if m.version is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.platform_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.require_full_sync is .Some(v) { w.present_bool(4u32, v) }
+    if m.history_sync_config is .Some(sub) {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceProps.decode(data: [u8]) -> DeviceProps fails { proto.Error } {
+    let out = DeviceProps {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.os = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.version = .Some(DeviceProps_AppVersion.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.platform_type = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .Varint => out.require_full_sync = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.history_sync_config = .Some(DeviceProps_HistorySyncConfig.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceProps_HistorySyncConfig {
+    pub full_sync_days_limit: Option<u32> = .None
+    pub full_sync_size_mb_limit: Option<u32> = .None
+    pub storage_quota_mb: Option<u32> = .None
+    pub inline_initial_payload_in_e2ee_msg: Option<bool> = .None
+    pub recent_sync_days_limit: Option<u32> = .None
+    pub support_call_log_history: Option<bool> = .None
+    pub support_bot_user_agent_chat_history: Option<bool> = .None
+    pub support_cag_reactions_and_polls: Option<bool> = .None
+    pub support_biz_hosted_msg: Option<bool> = .None
+    pub support_recent_sync_chunk_message_count_tuning: Option<bool> = .None
+    pub support_hosted_group_msg: Option<bool> = .None
+    pub support_fbid_bot_chat_history: Option<bool> = .None
+    pub support_add_on_history_sync_migration: Option<bool> = .None
+    pub support_message_association: Option<bool> = .None
+    pub support_group_history: Option<bool> = .None
+    pub on_demand_ready: Option<bool> = .None
+    pub support_guest_chat: Option<bool> = .None
+    pub complete_on_demand_ready: Option<bool> = .None
+    pub thumbnail_sync_days_limit: Option<u32> = .None
+    pub initial_sync_max_messages_per_chat: Option<u32> = .None
+    pub support_manus_history: Option<bool> = .None
+    pub support_hatch_history: Option<bool> = .None
+    pub supported_bot_channel_fbids: Vec<str> = []
+    pub support_inline_contacts: Option<bool> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceProps_HistorySyncConfig.encode(m: DeviceProps_HistorySyncConfig) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.full_sync_days_limit is .Some(v) { w.present_uint32(1u32, v) }
+    if m.full_sync_size_mb_limit is .Some(v) { w.present_uint32(2u32, v) }
+    if m.storage_quota_mb is .Some(v) { w.present_uint32(3u32, v) }
+    if m.inline_initial_payload_in_e2ee_msg is .Some(v) { w.present_bool(4u32, v) }
+    if m.recent_sync_days_limit is .Some(v) { w.present_uint32(5u32, v) }
+    if m.support_call_log_history is .Some(v) { w.present_bool(6u32, v) }
+    if m.support_bot_user_agent_chat_history is .Some(v) { w.present_bool(7u32, v) }
+    if m.support_cag_reactions_and_polls is .Some(v) { w.present_bool(8u32, v) }
+    if m.support_biz_hosted_msg is .Some(v) { w.present_bool(9u32, v) }
+    if m.support_recent_sync_chunk_message_count_tuning is .Some(v) { w.present_bool(10u32, v) }
+    if m.support_hosted_group_msg is .Some(v) { w.present_bool(11u32, v) }
+    if m.support_fbid_bot_chat_history is .Some(v) { w.present_bool(12u32, v) }
+    if m.support_add_on_history_sync_migration is .Some(v) { w.present_bool(13u32, v) }
+    if m.support_message_association is .Some(v) { w.present_bool(14u32, v) }
+    if m.support_group_history is .Some(v) { w.present_bool(15u32, v) }
+    if m.on_demand_ready is .Some(v) { w.present_bool(16u32, v) }
+    if m.support_guest_chat is .Some(v) { w.present_bool(17u32, v) }
+    if m.complete_on_demand_ready is .Some(v) { w.present_bool(18u32, v) }
+    if m.thumbnail_sync_days_limit is .Some(v) { w.present_uint32(19u32, v) }
+    if m.initial_sync_max_messages_per_chat is .Some(v) { w.present_uint32(20u32, v) }
+    if m.support_manus_history is .Some(v) { w.present_bool(21u32, v) }
+    if m.support_hatch_history is .Some(v) { w.present_bool(22u32, v) }
+    for v in m.supported_bot_channel_fbids { w.present_string(23u32, v) }
+    if m.support_inline_contacts is .Some(v) { w.present_bool(24u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceProps_HistorySyncConfig.decode(data: [u8]) -> DeviceProps_HistorySyncConfig fails { proto.Error } {
+    let out = DeviceProps_HistorySyncConfig {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.full_sync_days_limit = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.full_sync_size_mb_limit = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.storage_quota_mb = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.inline_initial_payload_in_e2ee_msg = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .Varint => out.recent_sync_days_limit = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .Varint => out.support_call_log_history = .Some(r.bool(data, f)?),
+            7u32 if f.wire() is .Varint => out.support_bot_user_agent_chat_history = .Some(r.bool(data, f)?),
+            8u32 if f.wire() is .Varint => out.support_cag_reactions_and_polls = .Some(r.bool(data, f)?),
+            9u32 if f.wire() is .Varint => out.support_biz_hosted_msg = .Some(r.bool(data, f)?),
+            10u32 if f.wire() is .Varint => out.support_recent_sync_chunk_message_count_tuning = .Some(r.bool(data, f)?),
+            11u32 if f.wire() is .Varint => out.support_hosted_group_msg = .Some(r.bool(data, f)?),
+            12u32 if f.wire() is .Varint => out.support_fbid_bot_chat_history = .Some(r.bool(data, f)?),
+            13u32 if f.wire() is .Varint => out.support_add_on_history_sync_migration = .Some(r.bool(data, f)?),
+            14u32 if f.wire() is .Varint => out.support_message_association = .Some(r.bool(data, f)?),
+            15u32 if f.wire() is .Varint => out.support_group_history = .Some(r.bool(data, f)?),
+            16u32 if f.wire() is .Varint => out.on_demand_ready = .Some(r.bool(data, f)?),
+            17u32 if f.wire() is .Varint => out.support_guest_chat = .Some(r.bool(data, f)?),
+            18u32 if f.wire() is .Varint => out.complete_on_demand_ready = .Some(r.bool(data, f)?),
+            19u32 if f.wire() is .Varint => out.thumbnail_sync_days_limit = .Some(r.uint32(data, f)?),
+            20u32 if f.wire() is .Varint => out.initial_sync_max_messages_per_chat = .Some(r.uint32(data, f)?),
+            21u32 if f.wire() is .Varint => out.support_manus_history = .Some(r.bool(data, f)?),
+            22u32 if f.wire() is .Varint => out.support_hatch_history = .Some(r.bool(data, f)?),
+            23u32 if f.wire() is .LengthDelimited => out.supported_bot_channel_fbids.push(r.string(data, f)?),
+            24u32 if f.wire() is .Varint => out.support_inline_contacts = .Some(r.bool(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct DeviceProps_AppVersion {
+    pub primary: Option<u32> = .None
+    pub secondary: Option<u32> = .None
+    pub tertiary: Option<u32> = .None
+    pub quaternary: Option<u32> = .None
+    pub quinary: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn DeviceProps_AppVersion.encode(m: DeviceProps_AppVersion) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.primary is .Some(v) { w.present_uint32(1u32, v) }
+    if m.secondary is .Some(v) { w.present_uint32(2u32, v) }
+    if m.tertiary is .Some(v) { w.present_uint32(3u32, v) }
+    if m.quaternary is .Some(v) { w.present_uint32(4u32, v) }
+    if m.quinary is .Some(v) { w.present_uint32(5u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn DeviceProps_AppVersion.decode(data: [u8]) -> DeviceProps_AppVersion fails { proto.Error } {
+    let out = DeviceProps_AppVersion {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.primary = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.secondary = .Some(r.uint32(data, f)?),
+            3u32 if f.wire() is .Varint => out.tertiary = .Some(r.uint32(data, f)?),
+            4u32 if f.wire() is .Varint => out.quaternary = .Some(r.uint32(data, f)?),
+            5u32 if f.wire() is .Varint => out.quinary = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CompanionEphemeralIdentity {
+    pub public_key: Option<Vec<u8>> = .None
+    pub device_type: Option<i32> = .None
+    pub ref_val: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CompanionEphemeralIdentity.encode(m: CompanionEphemeralIdentity) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.public_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.device_type is .Some(v) { w.present_enum_i32(2u32, v) }
+    if m.ref_val is .Some(v) { w.present_string(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CompanionEphemeralIdentity.decode(data: [u8]) -> CompanionEphemeralIdentity fails { proto.Error } {
+    let out = CompanionEphemeralIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.public_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.device_type = .Some(r.enum_i32(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.ref_val = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct CompanionCommitment {
+    pub hash: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn CompanionCommitment.encode(m: CompanionCommitment) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.hash is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn CompanionCommitment.decode(data: [u8]) -> CompanionCommitment fails { proto.Error } {
+    let out = CompanionCommitment {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.hash = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ProloguePayload {
+    pub companion_ephemeral_identity: Option<Vec<u8>> = .None
+    pub commitment: Option<CompanionCommitment> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ProloguePayload.encode(m: ProloguePayload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.companion_ephemeral_identity is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.commitment is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ProloguePayload.decode(data: [u8]) -> ProloguePayload fails { proto.Error } {
+    let out = ProloguePayload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.companion_ephemeral_identity = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.commitment = .Some(CompanionCommitment.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PrimaryEphemeralIdentity {
+    pub public_key: Option<Vec<u8>> = .None
+    pub nonce: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PrimaryEphemeralIdentity.encode(m: PrimaryEphemeralIdentity) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.public_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.nonce is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PrimaryEphemeralIdentity.decode(data: [u8]) -> PrimaryEphemeralIdentity fails { proto.Error } {
+    let out = PrimaryEphemeralIdentity {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.public_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.nonce = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PairingRequest {
+    pub companion_public_key: Option<Vec<u8>> = .None
+    pub companion_identity_key: Option<Vec<u8>> = .None
+    pub adv_secret: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PairingRequest.encode(m: PairingRequest) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.companion_public_key is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.companion_identity_key is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    if m.adv_secret is .Some(v) { w.present_bytes(3u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PairingRequest.decode(data: [u8]) -> PairingRequest fails { proto.Error } {
+    let out = PairingRequest {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.companion_public_key = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.companion_identity_key = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.adv_secret = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct EncryptedPairingRequest {
+    pub encrypted_payload: Option<Vec<u8>> = .None
+    pub iv: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn EncryptedPairingRequest.encode(m: EncryptedPairingRequest) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.encrypted_payload is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.iv is .Some(v) { w.present_bytes(2u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn EncryptedPairingRequest.decode(data: [u8]) -> EncryptedPairingRequest fails { proto.Error } {
+    let out = EncryptedPairingRequest {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.encrypted_payload = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.iv = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ClientPairingProps {
+    pub is_chat_db_lid_migrated: Option<bool> = .None
+    pub is_syncd_pure_lid_session: Option<bool> = .None
+    pub is_syncd_snapshot_recovery_enabled: Option<bool> = .None
+    pub is_hs_thumbnail_sync_enabled: Option<bool> = .None
+    pub subscription_sync_payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ClientPairingProps.encode(m: ClientPairingProps) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.is_chat_db_lid_migrated is .Some(v) { w.present_bool(1u32, v) }
+    if m.is_syncd_pure_lid_session is .Some(v) { w.present_bool(2u32, v) }
+    if m.is_syncd_snapshot_recovery_enabled is .Some(v) { w.present_bool(3u32, v) }
+    if m.is_hs_thumbnail_sync_enabled is .Some(v) { w.present_bool(4u32, v) }
+    if m.subscription_sync_payload is .Some(v) { w.present_bytes(5u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ClientPairingProps.decode(data: [u8]) -> ClientPairingProps fails { proto.Error } {
+    let out = ClientPairingProps {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.is_chat_db_lid_migrated = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .Varint => out.is_syncd_pure_lid_session = .Some(r.bool(data, f)?),
+            3u32 if f.wire() is .Varint => out.is_syncd_snapshot_recovery_enabled = .Some(r.bool(data, f)?),
+            4u32 if f.wire() is .Varint => out.is_hs_thumbnail_sync_enabled = .Some(r.bool(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.subscription_sync_payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

@@ -1,0 +1,124 @@
+namespace sangria.model
+
+@derive(Eq, Show, Copy)
+pub enum AddressMode {
+    PhoneNumber,
+    Lid,
+}
+
+pub fn AddressMode.wire_name(m: AddressMode) -> str {
+    match m {
+        .PhoneNumber => "pn",
+        .Lid => "lid",
+    }
+}
+
+@derive(Eq, Show)
+pub struct BroadcastTarget {
+    pub lid: Jid = Jid.empty()
+    pub pn: Jid = Jid.empty()
+}
+
+@derive(Eq, Show)
+pub struct EnvelopeSource {
+    pub chat: Jid
+    pub sender: Jid
+    pub is_from_me: bool = false
+    pub is_group: bool = false
+    pub addressing_mode: AddressMode = .PhoneNumber
+    pub sender_alt: Jid = Jid.empty()
+    pub recipient_alt: Jid = Jid.empty()
+    pub broadcast_owner: Jid = Jid.empty()
+    pub broadcast_recipients: Vec<BroadcastTarget> = []
+}
+
+pub fn EnvelopeSource.is_incoming_broadcast(s: EnvelopeSource) -> bool {
+    (!s.is_from_me || !s.broadcast_owner.is_empty()) && s.chat.is_broadcast_list()
+}
+
+pub fn EnvelopeSource.format_source(s: EnvelopeSource) -> str {
+    if s.sender != s.chat {
+        "${s.sender.to_string()} in ${s.chat.to_string()}"
+    } else {
+        s.chat.to_string()
+    }
+}
+
+@derive(Eq, Show)
+pub struct DeviceSyncMeta {
+    pub destination_jid: str = ""
+    pub phash: str = ""
+}
+
+@derive(Eq, Show, Copy)
+pub enum EditKind {
+    None,
+    MessageEdit,
+    PinInChat,
+    AdminEdit,
+    SenderRevoke,
+    AdminRevoke,
+}
+
+pub fn EditKind.wire_name(e: EditKind) -> str {
+    match e {
+        .None => "",
+        .MessageEdit => "1",
+        .PinInChat => "2",
+        .AdminEdit => "3",
+        .SenderRevoke => "7",
+        .AdminRevoke => "8",
+    }
+}
+
+@derive(Eq, Show, Copy)
+pub enum BotEditKind {
+    First,
+    Inner,
+    Last,
+    Full,
+}
+
+@derive(Eq, Show)
+pub struct BotEditMeta {
+    pub edit_type: BotEditKind = .Full
+    pub target_id: str = ""
+    pub timestamp_ms: u64 = 0u64
+    pub client_thread_id: str = ""
+}
+
+@derive(Eq, Show)
+pub struct ScheduledMeta {
+    pub scheduled_ts: u64 = 0u64
+    pub reveal_key_id: str = ""
+    pub reveal_key: Vec<u8> = []
+}
+
+@derive(Eq, Show)
+pub struct EnvelopeMeta {
+    pub target_id: str = ""
+    pub target_sender: Jid = Jid.empty()
+    pub target_chat: Jid = Jid.empty()
+    pub deprecated_lid_session: Option<bool> = .None
+    pub thread_message_id: str = ""
+    pub thread_sender: Jid = Jid.empty()
+    pub scheduled: Option<ScheduledMeta> = .None
+}
+
+@derive(Eq, Show)
+pub struct EnvelopeInfo {
+    pub source: EnvelopeSource
+    pub id: str = ""
+    pub server_id: u64 = 0u64
+    pub msg_type: str = ""
+    pub push_name: str = ""
+    pub timestamp: u64 = 0u64
+    pub category: str = ""
+    pub multicast: bool = false
+    pub media_type: str = ""
+    pub edit: EditKind = .None
+    pub bot_info: BotEditMeta = BotEditMeta {}
+    pub meta_info: EnvelopeMeta = EnvelopeMeta {}
+    pub stanza_tag: str = "message"
+    pub device_sent_meta: Option<DeviceSyncMeta> = .None
+}

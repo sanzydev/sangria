@@ -1,0 +1,80 @@
+namespace sangria.link
+
+pub struct NoiseCipher {
+    write_key: [u8; 32]
+    read_key: [u8; 32]
+    write_counter: u32 = 0u32
+    read_counter: u32 = 0u32
+}
+
+pub fn NoiseCipher.encrypt_frame(mut c: NoiseCipher, plain: [u8]) -> Vec<u8> fails { NoiseError } {
+    if c.write_counter == std.u32.MAX {
+        fail NoiseError.InvalidCounter
+    }
+    let iv = generate_iv(c.write_counter)
+    c.write_counter = c.write_counter + 1u32
+    let empty: [u8; 0] = []
+    try {
+        sangria.crypto.aes_256_gcm_seal(c.write_key, iv, empty[0u64..0u64], plain)?
+    } catch {
+        _ => fail NoiseError.CryptoFailed,
+    }
+}
+
+pub fn NoiseCipher.decrypt_frame(mut c: NoiseCipher, sealed: [u8]) -> Vec<u8> fails { NoiseError } {
+    if c.read_counter == std.u32.MAX {
+        fail NoiseError.InvalidCounter
+    }
+    let iv = generate_iv(c.read_counter)
+    c.read_counter = c.read_counter + 1u32
+    let empty: [u8; 0] = []
+    try {
+        sangria.crypto.aes_256_gcm_open(c.read_key, iv, empty[0u64..0u64], sealed)?
+    } catch {
+        _ => fail NoiseError.CryptoFailed,
+    }
+}
+
+pub fn NoiseCipher.swap_roles(c: NoiseCipher) -> NoiseCipher {
+    NoiseCipher { write_key: c.read_key, read_key: c.write_key, write_counter: c.read_counter, read_counter: c.write_counter }
+}
+
+pub struct NoiseSocket {
+    pub frames: FrameSocket
+    pub cipher: NoiseCipher
+    pub destroyed: bool = false
+}
+
+pub fn NoiseSocket.new(move frames: FrameSocket, move cipher: NoiseCipher) -> NoiseSocket {
+    NoiseSocket { frames, cipher, destroyed: false }
+}
+
+pub fn NoiseSocket.is_connected(ns: NoiseSocket) -> bool {
+    !ns.destroyed && ns.frames.is_connected()
+}
+
+pub fn NoiseSocket.stop(mut ns: NoiseSocket, disconnect: bool) {
+    if ns.destroyed {
+        return
+    }
+    ns.destroyed = true
+    if disconnect {
+        ns.frames.close()
+    }
+}
+
+pub fn NoiseSocket.seal_outbound_frame(mut ns: NoiseSocket, plaintext: [u8]) -> Vec<u8> fails { TransportError } {
+    if ns.destroyed || !ns.frames.is_connected() {
+        fail TransportError.Closed
+    }
+    let sealed = try {
+        ns.cipher.encrypt_frame(plaintext)?
+    } catch {
+        _ => fail TransportError.IoFailed { detail: "noise_encrypt_failed" },
+    }
+    ns.frames.encode_outbound(sealed.view_of())?
+}
+
+pub fn NoiseSocket.open_inbound_frame(mut ns: NoiseSocket, ciphertext: [u8]) -> Vec<u8> fails { NoiseError } {
+    ns.cipher.decrypt_frame(ciphertext)?
+}

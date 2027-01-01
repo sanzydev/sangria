@@ -4,9 +4,9 @@ test "property jid round trip" {
     verify.property(seed: 101u64, trials: 120u64) { mut t =>
         let num = t.pick(999_999_999u64)
         let dev = t.pick(100u64).to_u16()
-        let j = sangria.types.Jid { user: "$num", device: dev, server: sangria.types.DEFAULT_USER_SERVER }
+        let j = sangria.model.Jid { user: "$num", device: dev, server: sangria.model.DEFAULT_USER_SERVER }
         let s = j.to_string()
-        let back = try { sangria.types.parse_jid(s)? } catch { _ => return false }
+        let back = try { sangria.model.parse_jid(s)? } catch { _ => return false }
         back == j
     }
 }
@@ -15,7 +15,7 @@ test "property malformed binary decoder never traps" {
     verify.property(seed: 202u64, trials: 200u64) { mut t =>
         let raw = t.vec(48u64) { mut tt => tt.draw<u8>() }
         let _ = try {
-            let _ = sangria.codec.binary.decode_binary_node(raw.view_of())?
+            let _ = sangria.stanza.decode_binary_node(raw.view_of())?
             true
         } catch {
             _ => true,

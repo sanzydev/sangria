@@ -189,7 +189,7 @@ test "media download url verify tamper detect and builders" {
     let cnt_msg = sangria.client.build_contact_message("Bob", "BEGIN:VCARD\nEND:VCARD")
     assert sangria.client.classify_media_type(cnt_msg) == "vcard"
 
-    let sender = sangria.types.Jid { user: "6281234567890", device: 12u16, server: sangria.types.DEFAULT_USER_SERVER }
+    let sender = sangria.model.Jid { user: "6281234567890", device: 12u16, server: sangria.model.DEFAULT_USER_SERVER }
     let quoted = sangria.client.build_quoted_reply_message("hi", "ABC1", sender, sangria.codec.proto.WaMessage { conversation: .Some("orig") }, ["6281234567890@s.whatsapp.net"][0u64..1u64])
     assert quoted.text_content() == .Some("hi")
     let .Some(q_etm) = quoted.extended_text_message else { assert false; return }
@@ -204,9 +204,9 @@ test "media download url verify tamper detect and builders" {
     let poll_clamped = sangria.client.build_poll_creation_message("Best?", ["A", "B"][0u64..2u64], 9u32, [5u8; 32])
     let .Some(poll_clamped_inner) = poll_clamped.poll_creation_message else { assert false; return }
     assert poll_clamped_inner.selectable_options_count == .Some(0u32)
-    let dev = sangria.types.DeviceRecord {
-        jid: sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER),
-        lid: sangria.types.Jid.empty(),
+    let dev = sangria.model.DeviceRecord {
+        jid: sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER),
+        lid: sangria.model.Jid.empty(),
         registration_id: 1u32,
         noise_priv: [0u8; 32],
         noise_pub: [0u8; 32],
@@ -224,15 +224,15 @@ test "media download url verify tamper detect and builders" {
         platform: "",
         push_name: "",
     }
-    let dm_stanza = sangria.client.build_dm_stanza("3EB00001", sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER), poll_msg, [], dev, false, .None, .None)
+    let dm_stanza = sangria.client.build_dm_stanza("3EB00001", sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER), poll_msg, [], dev, false, .None, .None)
     let .Some(meta_node) = dm_stanza.child_by_tag("meta") else { assert false; return }
     assert meta_node.attr_text("polltype") == .Some("creation")
 
     let react_enc = sangria.client.build_encrypt_node_with_media("msg", [1u8, 2u8], 0u32, true, "")
     assert react_enc.attr_text("decrypt-fail") == .Some("hide")
     let react_msg = sangria.client.build_reaction_message(
-        sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER),
-        sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER),
+        sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER),
+        sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER),
         "MSG1",
         "👍",
         "6280000000000",
@@ -246,9 +246,9 @@ test "media download url verify tamper detect and builders" {
 }
 
 test "groups iq builders and node parsing" {
-    let gjid = sangria.types.Jid.new("120363000000000001", sangria.types.GROUP_SERVER)
-    let p1 = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
-    let p2 = sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER)
+    let gjid = sangria.model.Jid.new("120363000000000001", sangria.model.GROUP_SERVER)
+    let p1 = sangria.model.Jid.new("100000000000001", sangria.model.HIDDEN_USER_SERVER)
+    let p2 = sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER)
 
     let info_iq = sangria.client.build_group_info_iq("g-1", gjid.clone())
     assert info_iq.attr_text("xmlns") == .Some("w:g2")
@@ -281,12 +281,12 @@ test "groups iq builders and node parsing" {
 
     let inv_iq = sangria.client.build_group_invite_link_iq("g-10", gjid.clone(), true)
     assert inv_iq.attr_text("type") == .Some("set")
-    let inv_resp = sangria.codec.binary.Node {
+    let inv_resp = sangria.stanza.Node {
         tag: "iq",
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "invite",
-                attrs: [sangria.codec.binary.Attr { key: "code", value: .Text("AbCdEf123") }],
+                attrs: [sangria.stanza.Attr { key: "code", value: .Text("AbCdEf123") }],
             },
         ]),
     }
@@ -296,49 +296,49 @@ test "groups iq builders and node parsing" {
     let .Some(j_inv) = join_iq.child_by_tag("invite") else { assert false; return }
     assert j_inv.attr_text("code") == .Some("AbCdEf123")
 
-    let group_node = sangria.codec.binary.Node {
+    let group_node = sangria.stanza.Node {
         tag: "group",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text("120363000000000001") },
-            sangria.codec.binary.Attr { key: "creator", value: .Jid(p1.clone()) },
-            sangria.codec.binary.Attr { key: "subject", value: .Text("Dev Chat") },
-            sangria.codec.binary.Attr { key: "s_t", value: .Uint(1700000000u64) },
-            sangria.codec.binary.Attr { key: "size", value: .Uint(2u64) },
-            sangria.codec.binary.Attr { key: "addressing_mode", value: .Text("lid") },
+            sangria.stanza.Attr { key: "id", value: .Text("120363000000000001") },
+            sangria.stanza.Attr { key: "creator", value: .Jid(p1.clone()) },
+            sangria.stanza.Attr { key: "subject", value: .Text("Dev Chat") },
+            sangria.stanza.Attr { key: "s_t", value: .Uint(1700000000u64) },
+            sangria.stanza.Attr { key: "size", value: .Uint(2u64) },
+            sangria.stanza.Attr { key: "addressing_mode", value: .Text("lid") },
         ],
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "participant",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "jid", value: .Jid(p1) },
-                    sangria.codec.binary.Attr { key: "phone_number", value: .Jid(p2.clone()) },
-                    sangria.codec.binary.Attr { key: "type", value: .Text("superadmin") },
+                    sangria.stanza.Attr { key: "jid", value: .Jid(p1) },
+                    sangria.stanza.Attr { key: "phone_number", value: .Jid(p2.clone()) },
+                    sangria.stanza.Attr { key: "type", value: .Text("superadmin") },
                 ],
             },
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "participant",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "jid", value: .Jid(p2) },
-                    sangria.codec.binary.Attr { key: "type", value: .Text("admin") },
+                    sangria.stanza.Attr { key: "jid", value: .Jid(p2) },
+                    sangria.stanza.Attr { key: "type", value: .Text("admin") },
                 ],
             },
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "description",
-                attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("d1") }],
-                content: .Children([sangria.codec.binary.Node { tag: "body", content: .Bytes(std.bytes.of_str("Welcome")) }]),
+                attrs: [sangria.stanza.Attr { key: "id", value: .Text("d1") }],
+                content: .Children([sangria.stanza.Node { tag: "body", content: .Bytes(std.bytes.of_str("Welcome")) }]),
             },
-            sangria.codec.binary.Node { tag: "announcement" },
-            sangria.codec.binary.Node { tag: "locked" },
-            sangria.codec.binary.Node { tag: "ephemeral", attrs: [sangria.codec.binary.Attr { key: "expiration", value: .Uint(86400u64) }] },
-            sangria.codec.binary.Node {
+            sangria.stanza.Node { tag: "announcement" },
+            sangria.stanza.Node { tag: "locked" },
+            sangria.stanza.Node { tag: "ephemeral", attrs: [sangria.stanza.Attr { key: "expiration", value: .Uint(86400u64) }] },
+            sangria.stanza.Node {
                 tag: "membership_approval_mode",
-                content: .Children([sangria.codec.binary.Node { tag: "group_join", attrs: [sangria.codec.binary.Attr { key: "state", value: .Text("on") }] }]),
+                content: .Children([sangria.stanza.Node { tag: "group_join", attrs: [sangria.stanza.Attr { key: "state", value: .Text("on") }] }]),
             },
         ]),
     }
-    let resp = sangria.codec.binary.Node {
+    let resp = sangria.stanza.Node {
         tag: "iq",
-        content: .Children([sangria.codec.binary.Node { tag: "groups", content: .Children([group_node]) }]),
+        content: .Children([sangria.stanza.Node { tag: "groups", content: .Children([group_node]) }]),
     }
     let parsed = sangria.client.parse_joined_groups_resp(resp)
     assert parsed.len() == 1u64
@@ -354,30 +354,30 @@ test "groups iq builders and node parsing" {
 }
 
 test "presence chatstate read receipt privacy blocklist profile and usync check" {
-    let lid = sangria.types.Jid.new("100000000000001", sangria.types.HIDDEN_USER_SERVER)
-    let pn = sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER)
-    let gjid = sangria.types.Jid.new("120363000000000001", sangria.types.GROUP_SERVER)
+    let lid = sangria.model.Jid.new("100000000000001", sangria.model.HIDDEN_USER_SERVER)
+    let pn = sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER)
+    let gjid = sangria.model.Jid.new("120363000000000001", sangria.model.GROUP_SERVER)
 
     let pres = sangria.client.build_presence_node(false, "Sangria")
     assert pres.attr_text("type") == .Some("unavailable")
     let sub = sangria.client.build_subscribe_presence_node(lid.clone(), .Some([1u8, 2u8]))
     assert sub.child_by_tag("tctoken") is .Some(_)
 
-    let pres_in = sangria.codec.binary.Node {
+    let pres_in = sangria.stanza.Node {
         tag: "presence",
         attrs: [
-            sangria.codec.binary.Attr { key: "from", value: .Jid(lid.clone()) },
-            sangria.codec.binary.Attr { key: "type", value: .Text("unavailable") },
-            sangria.codec.binary.Attr { key: "last", value: .Uint(1700000123u64) },
+            sangria.stanza.Attr { key: "from", value: .Jid(lid.clone()) },
+            sangria.stanza.Attr { key: "type", value: .Text("unavailable") },
+            sangria.stanza.Attr { key: "last", value: .Uint(1700000123u64) },
         ],
     }
     let .Some(pe) = sangria.client.parse_presence_node(pres_in) else { assert false; return }
     assert pe.unavailable && pe.last_seen == 1700000123u64
 
     let cs = sangria.client.build_chat_state_node(lid.clone(), true, "audio")
-    let .Some(cs_ev) = sangria.client.parse_chat_state_node(sangria.codec.binary.Node {
+    let .Some(cs_ev) = sangria.client.parse_chat_state_node(sangria.stanza.Node {
         tag: "chatstate",
-        attrs: [sangria.codec.binary.Attr { key: "from", value: .Jid(lid.clone()) }],
+        attrs: [sangria.stanza.Attr { key: "from", value: .Jid(lid.clone()) }],
         content: cs.content,
     }) else { assert false; return }
     assert cs_ev.state == "composing" && cs_ev.media == "audio"
@@ -392,17 +392,17 @@ test "presence chatstate read receipt privacy blocklist profile and usync check"
 
     let priv_set = sangria.client.build_privacy_set_iq("p-1", "readreceipts", "none")
     assert priv_set.attr_text("xmlns") == .Some("privacy")
-    let priv_resp = sangria.codec.binary.Node {
+    let priv_resp = sangria.stanza.Node {
         tag: "iq",
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "privacy",
                 content: .Children([
-                    sangria.codec.binary.Node {
+                    sangria.stanza.Node {
                         tag: "category",
                         attrs: [
-                            sangria.codec.binary.Attr { key: "name", value: .Text("readreceipts") },
-                            sangria.codec.binary.Attr { key: "value", value: .Text("none") },
+                            sangria.stanza.Attr { key: "name", value: .Text("readreceipts") },
+                            sangria.stanza.Attr { key: "value", value: .Text("none") },
                         ],
                     },
                 ]),
@@ -417,18 +417,18 @@ test "presence chatstate read receipt privacy blocklist profile and usync check"
 
     let bl_upd = sangria.client.build_blocklist_update_iq("b-1", lid.clone(), pn.clone(), true)
     assert bl_upd.attr_text("xmlns") == .Some("blocklist")
-    let bl_resp = sangria.codec.binary.Node {
+    let bl_resp = sangria.stanza.Node {
         tag: "iq",
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "list",
                 content: .Children([
-                    sangria.codec.binary.Node {
+                    sangria.stanza.Node {
                         tag: "item",
                         attrs: [
-                            sangria.codec.binary.Attr { key: "jid", value: .Jid(lid.clone()) },
-                            sangria.codec.binary.Attr { key: "pn_jid", value: .Jid(pn.clone()) },
-                            sangria.codec.binary.Attr { key: "active", value: .Text("true") },
+                            sangria.stanza.Attr { key: "jid", value: .Jid(lid.clone()) },
+                            sangria.stanza.Attr { key: "pn_jid", value: .Jid(pn.clone()) },
+                            sangria.stanza.Attr { key: "active", value: .Text("true") },
                         ],
                     },
                 ]),
@@ -440,16 +440,16 @@ test "presence chatstate read receipt privacy blocklist profile and usync check"
 
     let pp_iq = sangria.client.build_profile_picture_iq("pp-1", lid.clone(), true, "old1")
     assert pp_iq.attr_text("xmlns") == .Some("w:profile:picture")
-    let pp_resp = sangria.codec.binary.Node {
+    let pp_resp = sangria.stanza.Node {
         tag: "iq",
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "picture",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "id", value: .Text("pic9") },
-                    sangria.codec.binary.Attr { key: "url", value: .Text("https://pps.whatsapp.net/p") },
-                    sangria.codec.binary.Attr { key: "type", value: .Text("preview") },
-                    sangria.codec.binary.Attr { key: "direct_path", value: .Text("/v/p") },
+                    sangria.stanza.Attr { key: "id", value: .Text("pic9") },
+                    sangria.stanza.Attr { key: "url", value: .Text("https://pps.whatsapp.net/p") },
+                    sangria.stanza.Attr { key: "type", value: .Text("preview") },
+                    sangria.stanza.Attr { key: "direct_path", value: .Text("/v/p") },
                 ],
             },
         ]),
@@ -459,25 +459,25 @@ test "presence chatstate read receipt privacy blocklist profile and usync check"
 
     let check_iq = sangria.client.build_is_on_whatsapp_iq("u-1", "sid-1", ["6281234567890"][0u64..1u64])
     assert check_iq.attr_text("xmlns") == .Some("usync")
-    let check_resp = sangria.codec.binary.Node {
+    let check_resp = sangria.stanza.Node {
         tag: "iq",
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "usync",
                 content: .Children([
-                    sangria.codec.binary.Node {
+                    sangria.stanza.Node {
                         tag: "list",
                         content: .Children([
-                            sangria.codec.binary.Node {
+                            sangria.stanza.Node {
                                 tag: "user",
                                 attrs: [
-                                    sangria.codec.binary.Attr { key: "jid", value: .Jid(lid) },
-                                    sangria.codec.binary.Attr { key: "pn_jid", value: .Jid(pn) },
+                                    sangria.stanza.Attr { key: "jid", value: .Jid(lid) },
+                                    sangria.stanza.Attr { key: "pn_jid", value: .Jid(pn) },
                                 ],
                                 content: .Children([
-                                    sangria.codec.binary.Node {
+                                    sangria.stanza.Node {
                                         tag: "contact",
-                                        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("in") }],
+                                        attrs: [sangria.stanza.Attr { key: "type", value: .Text("in") }],
                                         content: .Bytes(std.bytes.of_str("6281234567890@c.us")),
                                     },
                                 ]),
@@ -495,7 +495,7 @@ test "presence chatstate read receipt privacy blocklist profile and usync check"
 test "golden vector appstate keys macs lthash and snapshot patch round trip" {
     let key_data = [0u8; 32]
     for i in 0u64..32u64 { key_data[i] = (i + 1u64).to_u8() }
-    let keys = sangria.appstate.expand_app_state_keys(key_data[0u64..32u64])?
+    let keys = sangria.sync.expand_app_state_keys(key_data[0u64..32u64])?
     assert keys.index_key == feat_from_hex_32("e81c596ca7dbef437a36401c4ba979716a05b26882d564d933a8102be8dfd77f")
     assert keys.value_encryption_key == feat_from_hex_32("627a3bbfa8f604003beefa0eabcba463b908777c472e8128b80d5b6417e87f19")
     assert keys.value_mac_key == feat_from_hex_32("ca75a37ab57f2b3d8e2dbc6d69002437e1eec32d39fccd608c19346b465fc83a")
@@ -506,29 +506,29 @@ test "golden vector appstate keys macs lthash and snapshot patch round trip" {
     let iv = [0u8; 16]
     for i in 0u64..16u64 { iv[i] = (0xa0u64 + i).to_u8() }
     let plain = std.bytes.of_str("sangria-appstate-test")
-    let (blob, content_mac) = sangria.appstate.encrypt_sync_mutation(0u8, iv, plain.view_of(), key_id[0u64..6u64], keys.clone())?
+    let (blob, content_mac) = sangria.sync.encrypt_sync_mutation(0u8, iv, plain.view_of(), key_id[0u64..6u64], keys.clone())?
     assert content_mac == feat_from_hex_32("110fa93fea372045655d2b810c0f1a9501ad5515707a82293c0e93e3d65e46bf")
     assert blob == feat_from_hex("a0a1a2a3a4a5a6a7a8a9aaabacadaeaf3c49125b64bd3b6398062f72df2ec78cca5adeb8a555f45fb322905ac997d5d8110fa93fea372045655d2b810c0f1a9501ad5515707a82293c0e93e3d65e46bf")
 
     let index_json = std.bytes.of_str("[\"pin_v1\",\"6281234567890@s.whatsapp.net\"]")
-    let index_mac = sangria.appstate.compute_index_mac(index_json.view_of(), keys.index_key)
+    let index_mac = sangria.sync.compute_index_mac(index_json.view_of(), keys.index_key)
     assert index_mac == feat_from_hex_32("93a6d2592113699f2eadf04aa09fdfcb827a39beb1e78e1e8b3c874d4863256a")
 
-    let action = sangria.appstate.SyncActionData {
+    let action = sangria.sync.SyncActionData {
         index: .Some(index_json),
         value_bytes: .Some([1u8, 2u8, 3u8]),
         version: .Some(5i32),
     }
-    let (act_blob, act_mac) = sangria.appstate.encrypt_sync_mutation(0u8, iv, action.encode().view_of(), key_id[0u64..6u64], keys.clone())?
-    let (dec_plain, dec_mac) = sangria.appstate.decrypt_sync_mutation(0u8, act_blob.view_of(), key_id[0u64..6u64], index_mac[0u64..32u64], keys.clone())?
+    let (act_blob, act_mac) = sangria.sync.encrypt_sync_mutation(0u8, iv, action.encode().view_of(), key_id[0u64..6u64], keys.clone())?
+    let (dec_plain, dec_mac) = sangria.sync.decrypt_sync_mutation(0u8, act_blob.view_of(), key_id[0u64..6u64], index_mac[0u64..32u64], keys.clone())?
     assert dec_mac == act_mac
-    let dec_action = sangria.appstate.SyncActionData.decode(dec_plain.view_of())?
+    let dec_action = sangria.sync.SyncActionData.decode(dec_plain.view_of())?
     assert dec_action.version == .Some(5i32)
 
     let bad_blob = act_blob.clone()
     bad_blob[bad_blob.len() - 1u64] = bad_blob[bad_blob.len() - 1u64] ^ 0xffu8
     let bad_mac_err = try {
-        let _ = sangria.appstate.decrypt_sync_mutation(0u8, bad_blob.view_of(), key_id[0u64..6u64], index_mac[0u64..32u64], keys.clone())?
+        let _ = sangria.sync.decrypt_sync_mutation(0u8, bad_blob.view_of(), key_id[0u64..6u64], index_mac[0u64..32u64], keys.clone())?
         false
     } catch {
         _ => true,
@@ -538,33 +538,33 @@ test "golden vector appstate keys macs lthash and snapshot patch round trip" {
     let bad_idx = index_mac
     bad_idx[0] = bad_idx[0] ^ 1u8
     let bad_idx_err = try {
-        let _ = sangria.appstate.decrypt_sync_mutation(0u8, act_blob.view_of(), key_id[0u64..6u64], bad_idx[0u64..32u64], keys.clone())?
+        let _ = sangria.sync.decrypt_sync_mutation(0u8, act_blob.view_of(), key_id[0u64..6u64], bad_idx[0u64..32u64], keys.clone())?
         false
     } catch {
         _ => true,
     }
     assert bad_idx_err
 
-    let rec = sangria.appstate.SyncdRecord {
+    let rec = sangria.sync.SyncdRecord {
         index_blob: .Some(index_mac[0u64..32u64].to_vec()),
         value_blob: .Some(blob),
         key_id: .Some(key_id[0u64..6u64].to_vec()),
     }
-    let mut_item = sangria.appstate.SyncdMutation { operation: .Some(0i32), record: .Some(rec.clone()) }
+    let mut_item = sangria.sync.SyncdMutation { operation: .Some(0i32), record: .Some(rec.clone()) }
     let base_hash = [0u8; 128]
-    let next_hash = sangria.appstate.update_lthash_for_mutations(base_hash, [mut_item.clone()][0u64..1u64], [])?
+    let next_hash = sangria.sync.update_lthash_for_mutations(base_hash, [mut_item.clone()][0u64..1u64], [])?
     assert next_hash[0u64..16u64] == feat_from_hex("ba883981b1fbd8e6ed89703510c9fd1e").view_of()
 
-    let snap_mac = sangria.appstate.compute_snapshot_mac(next_hash, 7u64, sangria.appstate.PATCH_REGULAR_LOW, keys.snapshot_mac_key)
+    let snap_mac = sangria.sync.compute_snapshot_mac(next_hash, 7u64, sangria.sync.PATCH_REGULAR_LOW, keys.snapshot_mac_key)
     assert snap_mac == feat_from_hex_32("09af50748a346ef4d997d08be0fe9588adc55f49a6eb3dd02c60da472df9fba9")
 
-    let patch_mac = sangria.appstate.compute_patch_mac(snap_mac, [content_mac][0u64..1u64], 7u64, sangria.appstate.PATCH_REGULAR_LOW, keys.patch_mac_key)
+    let patch_mac = sangria.sync.compute_patch_mac(snap_mac, [content_mac][0u64..1u64], 7u64, sangria.sync.PATCH_REGULAR_LOW, keys.patch_mac_key)
     assert patch_mac == feat_from_hex_32("df7aefca41725dc713ad4289ea2dfbe5b93d850fb7cc7df33f789c08229ddad7")
 
-    let patch = sangria.appstate.SyncdPatch {
+    let patch = sangria.sync.SyncdPatch {
         version: .Some(7u64),
         mutations: [mut_item.clone()],
-        external_mutations: .Some(sangria.appstate.ExternalBlobReference {
+        external_mutations: .Some(sangria.sync.ExternalBlobReference {
             media_key: .Some([8u8; 32].to_vec()),
             direct_path: .Some("/v/ext"),
             handle: .Some("h1"),
@@ -577,26 +577,26 @@ test "golden vector appstate keys macs lthash and snapshot patch round trip" {
         key_id: .Some(key_id[0u64..6u64].to_vec()),
         device_index: .Some(0u32),
     }
-    let dec_patch = sangria.appstate.SyncdPatch.decode(patch.encode().view_of())?
+    let dec_patch = sangria.sync.SyncdPatch.decode(patch.encode().view_of())?
     assert dec_patch.version == .Some(7u64)
     assert dec_patch.mutations.len() == 1u64
     let .Some(ext) = dec_patch.external_mutations else { assert false; return }
     assert ext.direct_path == .Some("/v/ext")
 
-    let snap = sangria.appstate.SyncdSnapshot {
+    let snap = sangria.sync.SyncdSnapshot {
         version: .Some(7u64),
         records: [rec],
         mac: .Some(snap_mac[0u64..32u64].to_vec()),
         key_id: .Some(key_id[0u64..6u64].to_vec()),
     }
-    let dec_snap = sangria.appstate.SyncdSnapshot.decode(snap.encode().view_of())?
+    let dec_snap = sangria.sync.SyncdSnapshot.decode(snap.encode().view_of())?
     assert dec_snap.version == .Some(7u64) && dec_snap.records.len() == 1u64
 
-    let muts = sangria.appstate.SyncdMutations { mutations: [mut_item] }
-    let dec_muts = sangria.appstate.SyncdMutations.decode(muts.encode().view_of())?
+    let muts = sangria.sync.SyncdMutations { mutations: [mut_item] }
+    let dec_muts = sangria.sync.SyncdMutations.decode(muts.encode().view_of())?
     assert dec_muts.mutations.len() == 1u64
 
-    let fetch_iq = sangria.appstate.build_appstate_fetch_iq("a-1", sangria.appstate.PATCH_REGULAR_LOW, 7u64, false)
+    let fetch_iq = sangria.sync.build_appstate_fetch_iq("a-1", sangria.sync.PATCH_REGULAR_LOW, 7u64, false)
     assert fetch_iq.attr_text("xmlns") == .Some("w:sync:app:state")
     let .Some(sync_n) = fetch_iq.child_by_tag("sync") else { assert false; return }
     let .Some(col_n) = sync_n.child_by_tag("collection") else { assert false; return }
@@ -611,9 +611,9 @@ test "property malformed sync and media proto decoders never trap" {
         let _ = try { let _ = sangria.codec.proto.AudioMessage.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.codec.proto.DocumentMessage.decode(raw.view_of())?; true } catch { _ => true }
         let _ = try { let _ = sangria.codec.proto.PollCreationMessage.decode(raw.view_of())?; true } catch { _ => true }
-        let _ = try { let _ = sangria.appstate.SyncdPatch.decode(raw.view_of())?; true } catch { _ => true }
-        let _ = try { let _ = sangria.appstate.SyncdSnapshot.decode(raw.view_of())?; true } catch { _ => true }
-        let _ = try { let _ = sangria.appstate.SyncActionData.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.sync.SyncdPatch.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.sync.SyncdSnapshot.decode(raw.view_of())?; true } catch { _ => true }
+        let _ = try { let _ = sangria.sync.SyncActionData.decode(raw.view_of())?; true } catch { _ => true }
         true
     }
 }

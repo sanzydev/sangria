@@ -1,0 +1,151 @@
+namespace sangria.stanza
+
+@derive(Eq, Show)
+pub enum AttrValue {
+    Text(str),
+    Jid(sangria.model.Jid),
+    Int(i64),
+    Uint(u64),
+    Bool(bool),
+    Bytes(Vec<u8>),
+}
+
+@derive(Eq, Show)
+pub struct Attr {
+    pub key: str
+    pub value: AttrValue
+}
+
+@derive(Eq, Show)
+pub enum NodeContent {
+    Empty,
+    Bytes(Vec<u8>),
+    Text(str),
+    Children(Vec<Node>),
+}
+
+@derive(Eq, Show)
+pub struct Node {
+    pub tag: str
+    pub attrs: Vec<Attr> = []
+    pub content: NodeContent = .Empty
+}
+
+pub fn Node.new(tag: str) -> Node {
+    Node { tag: tag.clone() }
+}
+
+pub fn Node.attr_parser(n: Node) -> AttrParser {
+    AttrParser.new(n.attrs)
+}
+
+pub fn Node.attr_str(n: Node, key: str) -> Option<view str> {
+    for a in n.attrs {
+        if a.key == key {
+            if a.value is .Text(s) {
+                return .Some(s)
+            }
+            return .None
+        }
+    }
+    .None
+}
+
+pub fn Node.attr_jid(n: Node, key: str) -> Option<sangria.model.Jid> {
+    for a in n.attrs {
+        if a.key == key {
+            if a.value is .Jid(j) {
+                return .Some(j.clone())
+            }
+            return .None
+        }
+    }
+    .None
+}
+
+pub fn Node.child_by_tag(n: Node, tag: str) -> Option<view Node> {
+    if n.content is .Children(items) {
+        for c in items {
+            if c.tag == tag {
+                return .Some(c)
+            }
+        }
+    }
+    .None
+}
+
+pub fn Node.child_by_path(n: Node, tags: [str]) -> Option<Node> {
+    let cur = n.clone()
+    for tag in tags {
+        match cur.child_by_tag(tag) {
+            .Some(next) => { cur = next.to_owned() },
+            .None => return .None,
+        }
+    }
+    .Some(cur)
+}
+
+pub fn Node.children_by_tag(n: Node, tag: str) -> Vec<Node> {
+    let out: Vec<Node> = []
+    if n.content is .Children(items) {
+        for c in items {
+            if c.tag == tag {
+                out.push(c.clone())
+            }
+        }
+    }
+    out
+}
+
+pub fn Node.attr_text(n: Node, key: str) -> Option<str> {
+    for a in n.attrs {
+        if a.key == key {
+            return match a.value {
+                .Text(s) => .Some(s.clone()),
+                .Jid(j) => .Some(j.to_string()),
+                .Uint(v) => .Some("${v}"),
+                .Int(v) => .Some("${v}"),
+                .Bool(b) => .Some(if b { "true" } else { "false" }),
+                .Bytes(_) => .None,
+            }
+        }
+    }
+    .None
+}
+
+pub fn Node.attr_u64(n: Node, key: str) -> Option<u64> {
+    for a in n.attrs {
+        if a.key == key {
+            return match a.value {
+                .Uint(v) => .Some(v),
+                .Int(v) => if v >= 0i64 { .Some(v.to_u64()) } else { .None },
+                .Text(s) => try { .Some(std.num.parse_u64(s)?) } catch { _ => .None },
+                _ => .None,
+            }
+        }
+    }
+    .None
+}
+
+pub fn Node.attr_bool(n: Node, key: str) -> bool {
+    for a in n.attrs {
+        if a.key == key {
+            return match a.value {
+                .Bool(b) => b,
+                .Text(s) => s == "true" || s == "1",
+                .Uint(v) => v != 0u64,
+                .Int(v) => v != 0i64,
+                _ => false,
+            }
+        }
+    }
+    false
+}
+
+pub fn Node.content_bytes(n: Node) -> Option<Vec<u8>> {
+    match n.content {
+        .Bytes(b) => .Some(b.clone()),
+        .Text(s) => .Some(std.bytes.of_str(s)),
+        _ => .None,
+    }
+}

@@ -32,52 +32,52 @@ priv fn from_hex_64(s: str) -> [u8; 64] {
 }
 
 test "golden vector binary ping and double token" {
-    let ping = sangria.codec.binary.Node {
+    let ping = sangria.stanza.Node {
         tag: "iq",
         attrs: [
-            sangria.codec.binary.Attr { key: "id", value: .Text("1") },
-            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
-            sangria.codec.binary.Attr { key: "xmlns", value: .Text("urn:xmpp:ping") },
+            sangria.stanza.Attr { key: "id", value: .Text("1") },
+            sangria.stanza.Attr { key: "type", value: .Text("get") },
+            sangria.stanza.Attr { key: "xmlns", value: .Text("urn:xmpp:ping") },
         ],
     }
-    let encoded_ping = sangria.codec.binary.encode_binary_node(ping)?
-    let decoded_ping = sangria.codec.binary.decode_binary_node(encoded_ping.view_of())?
+    let encoded_ping = sangria.stanza.encode_binary_node(ping)?
+    let decoded_ping = sangria.stanza.decode_binary_node(encoded_ping.view_of())?
     let go_ping = from_hex("00f8071908550429162b")
-    let decoded_go_ping = sangria.codec.binary.decode_binary_node(go_ping.view_of())?
+    let decoded_go_ping = sangria.stanza.decode_binary_node(go_ping.view_of())?
     assert decoded_ping.tag == decoded_go_ping.tag
     assert decoded_ping.attr_str("id") == decoded_go_ping.attr_str("id")
     assert decoded_ping.attr_str("type") == decoded_go_ping.attr_str("type")
     assert decoded_ping.attr_str("xmlns") == decoded_go_ping.attr_str("xmlns")
 
     let go_double = from_hex("00f8041904ec00f801f8033b0cf70005ff876281234567890f")
-    let decoded_double = sangria.codec.binary.decode_binary_node(go_double.view_of())?
+    let decoded_double = sangria.stanza.decode_binary_node(go_double.view_of())?
     assert decoded_double.attr_str("type") == .Some("read-self")
-    let expected_double = sangria.codec.binary.encode_binary_node(decoded_double)?
+    let expected_double = sangria.stanza.encode_binary_node(decoded_double)?
     assert expected_double == go_double
 }
 
 test "golden vector binary message node with jid and hex pack" {
     let go_msg = from_hex("00f8081311faff876281234567890f0308fb04abcd12340438f801f8061d044d5145fc0401020304")
-    let decoded = sangria.codec.binary.decode_binary_node(go_msg.view_of())?
+    let decoded = sangria.stanza.decode_binary_node(go_msg.view_of())?
     assert decoded.tag == "message"
     assert decoded.attr_str("id") == .Some("ABCD1234")
     assert decoded.attr_str("type") == .Some("text")
-    assert decoded.attr_jid("to") == .Some(sangria.types.Jid.new("6281234567890", sangria.types.DEFAULT_USER_SERVER))
+    assert decoded.attr_jid("to") == .Some(sangria.model.Jid.new("6281234567890", sangria.model.DEFAULT_USER_SERVER))
     let enc = decoded.child_by_tag("enc")
     assert enc is .Some(_)
-    let reencoded = sangria.codec.binary.encode_binary_node(decoded)?
-    let redecoded = sangria.codec.binary.decode_binary_node(reencoded.view_of())?
+    let reencoded = sangria.stanza.encode_binary_node(decoded)?
+    let redecoded = sangria.stanza.decode_binary_node(reencoded.view_of())?
     assert redecoded.tag == "message"
     assert redecoded.attr_str("id") == .Some("ABCD1234")
 }
 
 test "golden vector binary zlib decompress" {
-    let raw_node = sangria.codec.binary.Node { tag: "iq", attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("42") }] }
-    let enc = sangria.codec.binary.encode_binary_node(raw_node)?
+    let raw_node = sangria.stanza.Node { tag: "iq", attrs: [sangria.stanza.Attr { key: "id", value: .Text("42") }] }
+    let enc = sangria.stanza.encode_binary_node(raw_node)?
     let compressed = std.compress.deflate.deflate_zlib(enc.view_of()[1u64..enc.len()])
     let frame: Vec<u8> = [2u8]
     frame.push_bytes(compressed.view_of())
-    let dec = sangria.codec.binary.decode_binary_node(frame.view_of())?
+    let dec = sangria.stanza.decode_binary_node(frame.view_of())?
     assert dec.tag == "iq"
     assert dec.attr_str("id") == .Some("42")
 }
@@ -133,7 +133,7 @@ test "golden vector lthash patch integrity" {
     let base = [0u8; 128]
     let sub: Vec<Vec<u8>> = [std.bytes.of_str("sub1")]
     let add: Vec<Vec<u8>> = [std.bytes.of_str("add1"), std.bytes.of_str("add2")]
-    let got = sangria.appstate.lthash_subtract_then_add(base[0u64..128u64], sub, add)?
+    let got = sangria.sync.lthash_subtract_then_add(base[0u64..128u64], sub, add)?
     let expected = from_hex("346708d4c25c05b761734c32ac5142be17015d6c988fbb066f9b0ce9a9d69ec447934846a3694432771c4eb0d2336ba51569724fef87b567efa56e6c5397ad8eccfb440307d629326f9c61783e20b0e128854e963162e0853459c916682daffa6860d918fa56af1c8e51d731a48d354f6ccef85b9eb8b0fcade25d5f61a739fb")
     assert got == expected
 }
@@ -164,13 +164,13 @@ test "noise framing and handshake key split round trip" {
     s_eph_priv[0] = 16u8
     let s_eph_pub = sangria.crypto.x25519_public(s_eph_priv)
 
-    let client_nh = sangria.transport.noise.NoiseHandshake.start(
-        sangria.transport.noise.NOISE_START_PATTERN,
-        sangria.transport.noise.WA_CONN_HEADER[0u64..4u64],
+    let client_nh = sangria.link.NoiseHandshake.start(
+        sangria.link.NOISE_START_PATTERN,
+        sangria.link.WA_CONN_HEADER[0u64..4u64],
     )
-    let server_nh = sangria.transport.noise.NoiseHandshake.start(
-        sangria.transport.noise.NOISE_START_PATTERN,
-        sangria.transport.noise.WA_CONN_HEADER[0u64..4u64],
+    let server_nh = sangria.link.NoiseHandshake.start(
+        sangria.link.NOISE_START_PATTERN,
+        sangria.link.WA_CONN_HEADER[0u64..4u64],
     )
     client_nh.authenticate(c_eph_pub[0u64..32u64])
     server_nh.authenticate(c_eph_pub[0u64..32u64])
@@ -188,8 +188,8 @@ test "noise framing and handshake key split round trip" {
     let server_c = server_nh.finish()?.swap_roles()
     let wire_plain = std.bytes.of_str("hello over noise")
     let c_sealed = client_c.encrypt_frame(wire_plain.view_of())?
-    let framed = sangria.transport.noise.encode_frame(c_sealed.view_of(), sangria.transport.noise.WA_CONN_HEADER[0u64..4u64])?
-    let dec = sangria.transport.noise.FrameDecoder.new()
+    let framed = sangria.link.encode_frame(c_sealed.view_of(), sangria.link.WA_CONN_HEADER[0u64..4u64])?
+    let dec = sangria.link.FrameDecoder.new()
     let p1 = dec.push(framed.view_of()[4u64..6u64])?
     assert p1.len() == 0u64
     let p2 = dec.push(framed.view_of()[6u64..framed.len()])?
@@ -406,44 +406,44 @@ test "golden vector external pkmsg decrypt" {
 }
 
 test "usync devices participant hash and hosted jid parsing" {
-    let j1 = sangria.types.Jid.new_ad("100000000000002", sangria.types.LID_DOMAIN, 0u8)
-    let j2 = sangria.types.Jid.new_ad("100000000000001", sangria.types.LID_DOMAIN, 13u8)
+    let j1 = sangria.model.Jid.new_ad("100000000000002", sangria.model.LID_DOMAIN, 0u8)
+    let j2 = sangria.model.Jid.new_ad("100000000000001", sangria.model.LID_DOMAIN, 13u8)
     assert sangria.client.compute_participant_hash([j1.clone(), j2.clone()][0u64..2u64]) == "2:zaNuwG67"
 
     let req = sangria.client.build_usync_devices_iq("sg-10", "sg-11", [j1.clone()][0u64..1u64])
-    let enc = sangria.codec.binary.encode_binary_node(req)?
-    let dec = sangria.codec.binary.decode_binary_node(enc.view_of())?
+    let enc = sangria.stanza.encode_binary_node(req)?
+    let dec = sangria.stanza.decode_binary_node(enc.view_of())?
     assert dec.attr_str("xmlns") == .Some("usync")
 
-    let resp = sangria.codec.binary.Node {
+    let resp = sangria.stanza.Node {
         tag: "iq",
-        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("result") }],
+        attrs: [sangria.stanza.Attr { key: "type", value: .Text("result") }],
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "usync",
                 content: .Children([
-                    sangria.codec.binary.Node {
+                    sangria.stanza.Node {
                         tag: "list",
                         content: .Children([
-                            sangria.codec.binary.Node {
+                            sangria.stanza.Node {
                                 tag: "user",
-                                attrs: [sangria.codec.binary.Attr { key: "jid", value: .Jid(j1.to_non_ad()) }],
+                                attrs: [sangria.stanza.Attr { key: "jid", value: .Jid(j1.to_non_ad()) }],
                                 content: .Children([
-                                    sangria.codec.binary.Node {
+                                    sangria.stanza.Node {
                                         tag: "devices",
                                         content: .Children([
-                                            sangria.codec.binary.Node {
+                                            sangria.stanza.Node {
                                                 tag: "device-list",
                                                 content: .Children([
-                                                    sangria.codec.binary.Node {
+                                                    sangria.stanza.Node {
                                                         tag: "device",
-                                                        attrs: [sangria.codec.binary.Attr { key: "id", value: .Text("0") }],
+                                                        attrs: [sangria.stanza.Attr { key: "id", value: .Text("0") }],
                                                     },
-                                                    sangria.codec.binary.Node {
+                                                    sangria.stanza.Node {
                                                         tag: "device",
                                                         attrs: [
-                                                            sangria.codec.binary.Attr { key: "id", value: .Text("4") },
-                                                            sangria.codec.binary.Attr { key: "is_hosted", value: .Text("true") },
+                                                            sangria.stanza.Attr { key: "id", value: .Text("4") },
+                                                            sangria.stanza.Attr { key: "is_hosted", value: .Text("true") },
                                                         ],
                                                     },
                                                 ]),
@@ -462,7 +462,7 @@ test "usync devices participant hash and hosted jid parsing" {
     assert parsed.len() == 1u64
     assert parsed[0].devices.len() == 2u64
     assert parsed[0].devices[0].device == 0u16
-    assert parsed[0].devices[1].server == sangria.types.HOSTED_LID_SERVER
+    assert parsed[0].devices[1].server == sangria.model.HOSTED_LID_SERVER
 }
 
 test "envelope dm pair message id reaction revoke edit" {
@@ -471,7 +471,7 @@ test "envelope dm pair message id reaction revoke edit" {
     assert id.len() == 22u64
     assert id[0u64..4u64] == "3EB0"
 
-    let target = sangria.types.Jid.new("100000000000002", sangria.types.HIDDEN_USER_SERVER)
+    let target = sangria.model.Jid.new("100000000000002", sangria.model.HIDDEN_USER_SERVER)
     let wm = sangria.codec.proto.WaMessage { conversation: .Some("pong") }
     let (msg_b, dsm_b) = sangria.client.marshal_dm_pair(target.clone(), wm)
     assert sangria.codec.proto.WaMessage.decode(msg_b.view_of())?.text_content() == .Some("pong")
@@ -481,7 +481,7 @@ test "envelope dm pair message id reaction revoke edit" {
 
     let react = sangria.client.build_reaction_message(target.clone(), target.clone(), id.clone(), "ok", "6281234567890", "100000000000001", 100i64)
     assert sangria.client.classify_message_type(react) == "reaction"
-    let revoke = sangria.client.build_revoke_message(target.clone(), sangria.types.Jid.empty(), id.clone(), "6281234567890", "100000000000001")
+    let revoke = sangria.client.build_revoke_message(target.clone(), sangria.model.Jid.empty(), id.clone(), "6281234567890", "100000000000001")
     assert sangria.client.classify_edit_attr(revoke) == "7"
     let edit = sangria.client.build_edit_message(target, id, "updated", 200i64)
     assert sangria.client.classify_edit_attr(edit) == "1"
@@ -494,9 +494,9 @@ test "retry receipt with keys round trip and prekey bundle parse" {
     let spk_priv = [32u8; 32]
     let spk_pub = sangria.crypto.x25519_public(spk_priv)
     let spk_sig = sangria.crypto.xeddsa_sign(id_priv, sangria.signal.encode_djb_public(spk_pub)[0u64..33u64], [9u8; 64])
-    let dev = sangria.types.DeviceRecord {
-        jid: sangria.types.Jid.new_ad("6281234567890", sangria.types.WHATSAPP_DOMAIN, 13u8),
-        lid: sangria.types.Jid.new_ad("100000000000001", sangria.types.LID_DOMAIN, 13u8),
+    let dev = sangria.model.DeviceRecord {
+        jid: sangria.model.Jid.new_ad("6281234567890", sangria.model.WHATSAPP_DOMAIN, 13u8),
+        lid: sangria.model.Jid.new_ad("100000000000001", sangria.model.LID_DOMAIN, 13u8),
         registration_id: 3170u32,
         identity_priv: id_priv,
         identity_pub: id_pub,
@@ -509,19 +509,19 @@ test "retry receipt with keys round trip and prekey bundle parse" {
         adv_account_sig_key: [5u8; 32],
         adv_device_sig: [6u8; 64],
     }
-    let pk_rec = sangria.store.PreKeyRecord {
+    let pk_rec = sangria.vault.PreKeyRecord {
         key_id: 31u32,
         priv_key: [33u8; 32],
         pub_key: sangria.crypto.x25519_public([33u8; 32]),
         uploaded: true,
     }
-    let from = sangria.types.Jid.new_ad("100000000000002", sangria.types.LID_DOMAIN, 2u8)
-    let incoming = sangria.codec.binary.Node {
+    let from = sangria.model.Jid.new_ad("100000000000002", sangria.model.LID_DOMAIN, 2u8)
+    let incoming = sangria.stanza.Node {
         tag: "message",
         attrs: [
-            sangria.codec.binary.Attr { key: "from", value: .Jid(from.clone()) },
-            sangria.codec.binary.Attr { key: "id", value: .Text("MSG99") },
-            sangria.codec.binary.Attr { key: "t", value: .Text("1798819465") },
+            sangria.stanza.Attr { key: "from", value: .Jid(from.clone()) },
+            sangria.stanza.Attr { key: "id", value: .Text("MSG99") },
+            sangria.stanza.Attr { key: "t", value: .Text("1798819465") },
         ],
     }
     let src = sangria.client.parse_message_source(incoming.clone(), "6281234567890", "100000000000001")
@@ -608,20 +608,20 @@ test "session skipped key serialization and wire sender key round trip" {
 test "media conn upload url json parse png dims and image message proto" {
     let mc_req = sangria.client.build_media_conn_iq("sg-50")
     assert mc_req.attr_str("xmlns") == .Some("w:m")
-    let mc_resp = sangria.codec.binary.Node {
+    let mc_resp = sangria.stanza.Node {
         tag: "iq",
-        attrs: [sangria.codec.binary.Attr { key: "type", value: .Text("result") }],
+        attrs: [sangria.stanza.Attr { key: "type", value: .Text("result") }],
         content: .Children([
-            sangria.codec.binary.Node {
+            sangria.stanza.Node {
                 tag: "media_conn",
                 attrs: [
-                    sangria.codec.binary.Attr { key: "auth", value: .Text("ab+c/d=1") },
-                    sangria.codec.binary.Attr { key: "ttl", value: .Text("300") },
+                    sangria.stanza.Attr { key: "auth", value: .Text("ab+c/d=1") },
+                    sangria.stanza.Attr { key: "ttl", value: .Text("300") },
                 ],
                 content: .Children([
-                    sangria.codec.binary.Node {
+                    sangria.stanza.Node {
                         tag: "host",
-                        attrs: [sangria.codec.binary.Attr { key: "hostname", value: .Text("mmg.whatsapp.net") }],
+                        attrs: [sangria.stanza.Attr { key: "hostname", value: .Text("mmg.whatsapp.net") }],
                     },
                 ]),
             },

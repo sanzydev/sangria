@@ -1,0 +1,327 @@
+namespace sangria.wire.waMultiDevice
+
+@derive(Eq, Show)
+pub struct MultiDevice {
+    pub payload: Option<MultiDevice_Payload> = .None
+    pub metadata: Option<MultiDevice_Metadata> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice.encode(m: MultiDevice) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.payload is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.metadata is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice.decode(data: [u8]) -> MultiDevice fails { proto.Error } {
+    let out = MultiDevice {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.payload = .Some(MultiDevice_Payload.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.metadata = .Some(MultiDevice_Metadata.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_Metadata {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_Metadata.encode(m: MultiDevice_Metadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_Metadata.decode(data: [u8]) -> MultiDevice_Metadata fails { proto.Error } {
+    let out = MultiDevice_Metadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_Payload {
+    pub application_data: Option<MultiDevice_ApplicationData> = .None
+    pub signal: Option<MultiDevice_Signal> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_Payload.encode(m: MultiDevice_Payload) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.application_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.signal is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_Payload.decode(data: [u8]) -> MultiDevice_Payload fails { proto.Error } {
+    let out = MultiDevice_Payload {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.application_data = .Some(MultiDevice_ApplicationData.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.signal = .Some(MultiDevice_Signal.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData {
+    pub app_state_sync_key_share: Option<MultiDevice_ApplicationData_AppStateSyncKeyShareMessage> = .None
+    pub app_state_sync_key_request: Option<MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData.encode(m: MultiDevice_ApplicationData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.app_state_sync_key_share is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.app_state_sync_key_request is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData.decode(data: [u8]) -> MultiDevice_ApplicationData fails { proto.Error } {
+    let out = MultiDevice_ApplicationData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.app_state_sync_key_share = .Some(MultiDevice_ApplicationData_AppStateSyncKeyShareMessage.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.app_state_sync_key_request = .Some(MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage {
+    pub key_i_ds: Vec<MultiDevice_ApplicationData_AppStateSyncKeyId> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage.encode(m: MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.key_i_ds {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage.decode(data: [u8]) -> MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage fails { proto.Error } {
+    let out = MultiDevice_ApplicationData_AppStateSyncKeyRequestMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key_i_ds.push(MultiDevice_ApplicationData_AppStateSyncKeyId.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData_AppStateSyncKeyShareMessage {
+    pub keys: Vec<MultiDevice_ApplicationData_AppStateSyncKey> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKeyShareMessage.encode(m: MultiDevice_ApplicationData_AppStateSyncKeyShareMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    for sub in m.keys {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKeyShareMessage.decode(data: [u8]) -> MultiDevice_ApplicationData_AppStateSyncKeyShareMessage fails { proto.Error } {
+    let out = MultiDevice_ApplicationData_AppStateSyncKeyShareMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.keys.push(MultiDevice_ApplicationData_AppStateSyncKey.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData_AppStateSyncKey {
+    pub key_id: Option<MultiDevice_ApplicationData_AppStateSyncKeyId> = .None
+    pub key_data: Option<MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKey.encode(m: MultiDevice_ApplicationData_AppStateSyncKey) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key_id is .Some(sub) {
+        let sb = sub.encode()
+        w.message(1u32, sb.view_of())
+    }
+    if m.key_data is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKey.decode(data: [u8]) -> MultiDevice_ApplicationData_AppStateSyncKey fails { proto.Error } {
+    let out = MultiDevice_ApplicationData_AppStateSyncKey {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key_id = .Some(MultiDevice_ApplicationData_AppStateSyncKeyId.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.key_data = .Some(MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData {
+    pub key_data: Option<Vec<u8>> = .None
+    pub fingerprint: Option<MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint> = .None
+    pub timestamp: Option<i64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData.encode(m: MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key_data is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    if m.fingerprint is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.timestamp is .Some(v) { w.present_int64(3u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData.decode(data: [u8]) -> MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData fails { proto.Error } {
+    let out = MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key_data = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.fingerprint = .Some(MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.timestamp = .Some(r.int64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint {
+    pub raw_id: Option<u32> = .None
+    pub current_index: Option<u32> = .None
+    pub device_indexes: Vec<u32> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint.encode(m: MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.raw_id is .Some(v) { w.present_uint32(1u32, v) }
+    if m.current_index is .Some(v) { w.present_uint32(2u32, v) }
+    w.packed_uint32(3u32, m.device_indexes.view_of())
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint.decode(data: [u8]) -> MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint fails { proto.Error } {
+    let out = MultiDevice_ApplicationData_AppStateSyncKey_AppStateSyncKeyData_AppStateSyncKeyFingerprint {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.raw_id = .Some(r.uint32(data, f)?),
+            2u32 if f.wire() is .Varint => out.current_index = .Some(r.uint32(data, f)?),
+            3u32 => r.read_repeated_uint32(data, f, mut out.device_indexes)?,
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_ApplicationData_AppStateSyncKeyId {
+    pub key_id: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKeyId.encode(m: MultiDevice_ApplicationData_AppStateSyncKeyId) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key_id is .Some(v) { w.present_bytes(1u32, v.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_ApplicationData_AppStateSyncKeyId.decode(data: [u8]) -> MultiDevice_ApplicationData_AppStateSyncKeyId fails { proto.Error } {
+    let out = MultiDevice_ApplicationData_AppStateSyncKeyId {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key_id = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct MultiDevice_Signal {
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn MultiDevice_Signal.encode(m: MultiDevice_Signal) -> Vec<u8> {
+    let w = proto.Writer.new()
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn MultiDevice_Signal.decode(data: [u8]) -> MultiDevice_Signal fails { proto.Error } {
+    let out = MultiDevice_Signal {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

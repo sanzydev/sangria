@@ -1,0 +1,376 @@
+namespace sangria.wire.waWinUIApi
+
+@derive(Eq, Show, Copy)
+pub enum PositronDataSource {
+    MESSAGES,
+    CHATS,
+    CONTACTS,
+    GROUP_METADATA,
+    GROUP_PARTICIPANTS,
+    REACTIONS,
+}
+
+pub fn PositronDataSource.to_i32(v: PositronDataSource) -> i32 {
+    match v {
+        .MESSAGES => 1i32,
+        .CHATS => 2i32,
+        .CONTACTS => 3i32,
+        .GROUP_METADATA => 4i32,
+        .GROUP_PARTICIPANTS => 5i32,
+        .REACTIONS => 6i32,
+    }
+}
+
+pub fn PositronDataSource.from_i32(v: i32) -> Option<PositronDataSource> {
+    match v {
+        1i32 => .Some(.MESSAGES),
+        2i32 => .Some(.CHATS),
+        3i32 => .Some(.CONTACTS),
+        4i32 => .Some(.GROUP_METADATA),
+        5i32 => .Some(.GROUP_PARTICIPANTS),
+        6i32 => .Some(.REACTIONS),
+        _ => .None,
+    }
+}
+
+@derive(Eq, Show)
+pub struct PositronMessage {
+    pub timestamp: Option<i64> = .None
+    pub type_val: Option<str> = .None
+    pub body: Option<str> = .None
+    pub id: Option<PositronMessage_MsgKey> = .None
+    pub json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronMessage.encode(m: PositronMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.timestamp is .Some(v) { w.present_int64(1u32, v) }
+    if m.type_val is .Some(v) { w.present_string(2u32, v) }
+    if m.body is .Some(v) { w.present_string(3u32, v) }
+    if m.id is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    if m.json is .Some(v) { w.present_string(99u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronMessage.decode(data: [u8]) -> PositronMessage fails { proto.Error } {
+    let out = PositronMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.timestamp = .Some(r.int64(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.type_val = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.body = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.id = .Some(PositronMessage_MsgKey.decode(f.payload(data))?),
+            99u32 if f.wire() is .LengthDelimited => out.json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronMessage_MsgKey {
+    pub from_me: Option<bool> = .None
+    pub remote: Option<PositronMessage_WID> = .None
+    pub id: Option<str> = .None
+    pub participant: Option<PositronMessage_WID> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronMessage_MsgKey.encode(m: PositronMessage_MsgKey) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.from_me is .Some(v) { w.present_bool(1u32, v) }
+    if m.remote is .Some(sub) {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    if m.id is .Some(v) { w.present_string(3u32, v) }
+    if m.participant is .Some(sub) {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronMessage_MsgKey.decode(data: [u8]) -> PositronMessage_MsgKey fails { proto.Error } {
+    let out = PositronMessage_MsgKey {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.from_me = .Some(r.bool(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.remote = .Some(PositronMessage_WID.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.participant = .Some(PositronMessage_WID.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronMessage_WID {
+    pub serialized: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronMessage_WID.encode(m: PositronMessage_WID) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.serialized is .Some(v) { w.present_string(1u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronMessage_WID.decode(data: [u8]) -> PositronMessage_WID fails { proto.Error } {
+    let out = PositronMessage_WID {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.serialized = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronChat {
+    pub id: Option<str> = .None
+    pub name: Option<str> = .None
+    pub timestamp: Option<i64> = .None
+    pub unread_count: Option<i64> = .None
+    pub json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronChat.encode(m: PositronChat) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    if m.name is .Some(v) { w.present_string(2u32, v) }
+    if m.timestamp is .Some(v) { w.present_int64(3u32, v) }
+    if m.unread_count is .Some(v) { w.present_int64(4u32, v) }
+    if m.json is .Some(v) { w.present_string(99u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronChat.decode(data: [u8]) -> PositronChat fails { proto.Error } {
+    let out = PositronChat {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .Varint => out.timestamp = .Some(r.int64(data, f)?),
+            4u32 if f.wire() is .Varint => out.unread_count = .Some(r.int64(data, f)?),
+            99u32 if f.wire() is .LengthDelimited => out.json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronContact {
+    pub id: Option<str> = .None
+    pub phone_number: Option<str> = .None
+    pub name: Option<str> = .None
+    pub is_address_book_contact: Option<bool> = .None
+    pub json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronContact.encode(m: PositronContact) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    if m.phone_number is .Some(v) { w.present_string(2u32, v) }
+    if m.name is .Some(v) { w.present_string(3u32, v) }
+    if m.is_address_book_contact is .Some(v) { w.present_bool(4u32, v) }
+    if m.json is .Some(v) { w.present_string(99u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronContact.decode(data: [u8]) -> PositronContact fails { proto.Error } {
+    let out = PositronContact {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.phone_number = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.is_address_book_contact = .Some(r.bool(data, f)?),
+            99u32 if f.wire() is .LengthDelimited => out.json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronGroupMetadata {
+    pub id: Option<str> = .None
+    pub subject: Option<str> = .None
+    pub json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronGroupMetadata.encode(m: PositronGroupMetadata) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    if m.subject is .Some(v) { w.present_string(2u32, v) }
+    if m.json is .Some(v) { w.present_string(99u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronGroupMetadata.decode(data: [u8]) -> PositronGroupMetadata fails { proto.Error } {
+    let out = PositronGroupMetadata {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.subject = .Some(r.string(data, f)?),
+            99u32 if f.wire() is .LengthDelimited => out.json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronGroupParticipants {
+    pub id: Option<str> = .None
+    pub participants: Vec<str> = []
+    pub json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronGroupParticipants.encode(m: PositronGroupParticipants) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    for v in m.participants { w.present_string(2u32, v) }
+    if m.json is .Some(v) { w.present_string(99u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronGroupParticipants.decode(data: [u8]) -> PositronGroupParticipants fails { proto.Error } {
+    let out = PositronGroupParticipants {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.participants.push(r.string(data, f)?),
+            99u32 if f.wire() is .LengthDelimited => out.json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronReaction {
+    pub id: Option<str> = .None
+    pub parent_msg_key: Option<str> = .None
+    pub reaction_text: Option<str> = .None
+    pub timestamp: Option<i64> = .None
+    pub sender_user_jid: Option<str> = .None
+    pub json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronReaction.encode(m: PositronReaction) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(v) { w.present_string(1u32, v) }
+    if m.parent_msg_key is .Some(v) { w.present_string(2u32, v) }
+    if m.reaction_text is .Some(v) { w.present_string(3u32, v) }
+    if m.timestamp is .Some(v) { w.present_int64(4u32, v) }
+    if m.sender_user_jid is .Some(v) { w.present_string(5u32, v) }
+    if m.json is .Some(v) { w.present_string(99u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronReaction.decode(data: [u8]) -> PositronReaction fails { proto.Error } {
+    let out = PositronReaction {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.parent_msg_key = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.reaction_text = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.timestamp = .Some(r.int64(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.sender_user_jid = .Some(r.string(data, f)?),
+            99u32 if f.wire() is .LengthDelimited => out.json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct PositronData {
+    pub data_source: Option<i32> = .None
+    pub messages: Vec<PositronMessage> = []
+    pub chats: Vec<PositronChat> = []
+    pub contacts: Vec<PositronContact> = []
+    pub group_metadata: Vec<PositronGroupMetadata> = []
+    pub group_participants: Vec<PositronGroupParticipants> = []
+    pub reactions: Vec<PositronReaction> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn PositronData.encode(m: PositronData) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.data_source is .Some(v) { w.present_enum_i32(1u32, v) }
+    for sub in m.messages {
+        let sb = sub.encode()
+        w.message(2u32, sb.view_of())
+    }
+    for sub in m.chats {
+        let sb = sub.encode()
+        w.message(3u32, sb.view_of())
+    }
+    for sub in m.contacts {
+        let sb = sub.encode()
+        w.message(4u32, sb.view_of())
+    }
+    for sub in m.group_metadata {
+        let sb = sub.encode()
+        w.message(5u32, sb.view_of())
+    }
+    for sub in m.group_participants {
+        let sb = sub.encode()
+        w.message(6u32, sb.view_of())
+    }
+    for sub in m.reactions {
+        let sb = sub.encode()
+        w.message(7u32, sb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn PositronData.decode(data: [u8]) -> PositronData fails { proto.Error } {
+    let out = PositronData {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.data_source = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.messages.push(PositronMessage.decode(f.payload(data))?),
+            3u32 if f.wire() is .LengthDelimited => out.chats.push(PositronChat.decode(f.payload(data))?),
+            4u32 if f.wire() is .LengthDelimited => out.contacts.push(PositronContact.decode(f.payload(data))?),
+            5u32 if f.wire() is .LengthDelimited => out.group_metadata.push(PositronGroupMetadata.decode(f.payload(data))?),
+            6u32 if f.wire() is .LengthDelimited => out.group_participants.push(PositronGroupParticipants.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.reactions.push(PositronReaction.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
