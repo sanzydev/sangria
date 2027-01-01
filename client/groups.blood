@@ -331,6 +331,56 @@ pub fn parse_group_node(node: sangria.codec.binary.Node) -> Option<GroupInfo> {
     .Some(info)
 }
 
+pub struct GroupSendPlan {
+    pub skdm_message_bytes: Vec<u8>
+    pub skmsg_ciphertext: Vec<u8>
+    pub phash: str
+    pub devices: Vec<sangria.types.Jid>
+    pub skdm_targets: Vec<sangria.types.Jid>
+    pub next_sender_key: sangria.signal.SenderKeyState
+}
+
+pub fn prepare_group_send(
+    group_jid: sangria.types.Jid,
+    mut sender_key: sangria.signal.SenderKeyState,
+    msg: sangria.codec.proto.WaMessage,
+    all_devices: [sangria.types.Jid],
+    skdm_targets: [sangria.types.Jid],
+    pad_seed: u8,
+    random64: [u8; 64],
+) -> GroupSendPlan fails { sangria.signal.SignalError } {
+    let filtered: Vec<sangria.types.Jid> = []
+    for d in all_devices {
+        if d.server != sangria.types.HOSTED_SERVER && d.server != sangria.types.HOSTED_LID_SERVER {
+            filtered.push(d.clone())
+        }
+    }
+    let skdm_wire = sender_key.clone().to_distribution_message().encode()
+    let skdm_msg = sangria.codec.proto.WaMessage {
+        sender_key_distribution_message: .Some(sangria.codec.proto.SenderKeyDistributionMessage {
+            group_id: .Some(group_jid.to_string()),
+            distribution_bytes: .Some(skdm_wire),
+        }),
+    }.encode()
+    let padded = sangria.signal.pad_wa_e2e(msg.encode().view_of(), pad_seed)
+    let skmsg_ciphertext = sangria.signal.sender_key_encrypt_wire(mut sender_key, padded.view_of(), random64)?
+    let phash = compute_participant_hash(filtered.view_of())
+    let need_skdm: Vec<sangria.types.Jid> = []
+    for t in skdm_targets {
+        if t.server != sangria.types.HOSTED_SERVER && t.server != sangria.types.HOSTED_LID_SERVER {
+            need_skdm.push(t.clone())
+        }
+    }
+    GroupSendPlan {
+        skdm_message_bytes: skdm_msg,
+        skmsg_ciphertext,
+        phash,
+        devices: filtered,
+        skdm_targets: need_skdm,
+        next_sender_key: sender_key.clone(),
+    }
+}
+
 pub fn parse_joined_groups_resp(node: sangria.codec.binary.Node) -> Vec<GroupInfo> {
     let out: Vec<GroupInfo> = []
     let .Some(groups) = node.child_by_tag("groups") else { return out }

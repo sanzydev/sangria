@@ -1,0 +1,460 @@
+namespace sangria.codec.proto
+
+@derive(Eq, Show)
+pub struct ButtonText {
+    pub display_text: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ButtonText.encode(m: ButtonText) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.display_text is .Some(s) { w.present_string(1u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ButtonText.decode(data: [u8]) -> ButtonText fails { proto.Error } {
+    let out = ButtonText {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.display_text = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct NativeFlowInfo {
+    pub name: Option<str> = .None
+    pub params_json: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn NativeFlowInfo.encode(m: NativeFlowInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.name is .Some(s) { w.present_string(1u32, s) }
+    if m.params_json is .Some(s) { w.present_string(2u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn NativeFlowInfo.decode(data: [u8]) -> NativeFlowInfo fails { proto.Error } {
+    let out = NativeFlowInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.params_json = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct InteractiveButton {
+    pub button_id: Option<str> = .None
+    pub button_text: Option<ButtonText> = .None
+    pub button_type: Option<i32> = .None
+    pub native_flow_info: Option<NativeFlowInfo> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn InteractiveButton.encode(m: InteractiveButton) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.button_id is .Some(s) { w.present_string(1u32, s) }
+    if m.button_text is .Some(bt) {
+        let bb = bt.encode()
+        w.message(2u32, bb.view_of())
+    }
+    if m.button_type is .Some(v) { w.present_enum_i32(3u32, v) }
+    if m.native_flow_info is .Some(nf) {
+        let nb = nf.encode()
+        w.message(4u32, nb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn InteractiveButton.decode(data: [u8]) -> InteractiveButton fails { proto.Error } {
+    let out = InteractiveButton {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.button_id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.button_text = .Some(ButtonText.decode(f.payload(data))?),
+            3u32 if f.wire() is .Varint => out.button_type = .Some(r.enum_i32(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.native_flow_info = .Some(NativeFlowInfo.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ButtonsMessage {
+    pub text: Option<str> = .None
+    pub content_text: Option<str> = .None
+    pub footer_text: Option<str> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub buttons: Vec<InteractiveButton> = []
+    pub header_type: Option<i32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ButtonsMessage.encode(m: ButtonsMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.text is .Some(s) { w.present_string(1u32, s) }
+    if m.content_text is .Some(s) { w.present_string(6u32, s) }
+    if m.footer_text is .Some(s) { w.present_string(7u32, s) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(8u32, cb.view_of())
+    }
+    for b in m.buttons {
+        let bb = b.encode()
+        w.message(9u32, bb.view_of())
+    }
+    if m.header_type is .Some(v) { w.present_enum_i32(10u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ButtonsMessage.decode(data: [u8]) -> ButtonsMessage fails { proto.Error } {
+    let out = ButtonsMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.text = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .LengthDelimited => out.content_text = .Some(r.string(data, f)?),
+            7u32 if f.wire() is .LengthDelimited => out.footer_text = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            9u32 if f.wire() is .LengthDelimited => out.buttons.push(InteractiveButton.decode(f.payload(data))?),
+            10u32 if f.wire() is .Varint => out.header_type = .Some(r.enum_i32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ListRow {
+    pub title: Option<str> = .None
+    pub description: Option<str> = .None
+    pub row_id: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ListRow.encode(m: ListRow) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.title is .Some(s) { w.present_string(1u32, s) }
+    if m.description is .Some(s) { w.present_string(2u32, s) }
+    if m.row_id is .Some(s) { w.present_string(3u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ListRow.decode(data: [u8]) -> ListRow fails { proto.Error } {
+    let out = ListRow {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.description = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.row_id = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ListSection {
+    pub title: Option<str> = .None
+    pub rows: Vec<ListRow> = []
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ListSection.encode(m: ListSection) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.title is .Some(s) { w.present_string(1u32, s) }
+    for row in m.rows {
+        let rb = row.encode()
+        w.message(2u32, rb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ListSection.decode(data: [u8]) -> ListSection fails { proto.Error } {
+    let out = ListSection {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.rows.push(ListRow.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct ListMessage {
+    pub title: Option<str> = .None
+    pub description: Option<str> = .None
+    pub button_text: Option<str> = .None
+    pub list_type: Option<i32> = .None
+    pub sections: Vec<ListSection> = []
+    pub footer_text: Option<str> = .None
+    pub context_info: Option<ContextInfo> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn ListMessage.encode(m: ListMessage) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.title is .Some(s) { w.present_string(1u32, s) }
+    if m.description is .Some(s) { w.present_string(2u32, s) }
+    if m.button_text is .Some(s) { w.present_string(3u32, s) }
+    if m.list_type is .Some(v) { w.present_enum_i32(4u32, v) }
+    for sec in m.sections {
+        let sb = sec.encode()
+        w.message(5u32, sb.view_of())
+    }
+    if m.footer_text is .Some(s) { w.present_string(7u32, s) }
+    if m.context_info is .Some(ci) {
+        let cb = ci.encode()
+        w.message(8u32, cb.view_of())
+    }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn ListMessage.decode(data: [u8]) -> ListMessage fails { proto.Error } {
+    let out = ListMessage {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.title = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.description = .Some(r.string(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.button_text = .Some(r.string(data, f)?),
+            4u32 if f.wire() is .Varint => out.list_type = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.sections.push(ListSection.decode(f.payload(data))?),
+            7u32 if f.wire() is .LengthDelimited => out.footer_text = .Some(r.string(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.context_info = .Some(ContextInfo.decode(f.payload(data))?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HistorySyncNotification {
+    pub file_sha256: Option<Vec<u8>> = .None
+    pub file_length: Option<u64> = .None
+    pub media_key: Option<Vec<u8>> = .None
+    pub file_enc_sha256: Option<Vec<u8>> = .None
+    pub direct_path: Option<str> = .None
+    pub sync_type: Option<i32> = .None
+    pub chunk_order: Option<u32> = .None
+    pub original_message_id: Option<str> = .None
+    pub progress: Option<u32> = .None
+    pub oldest_msg_timestamp_sec: Option<i64> = .None
+    pub inline_bootstrap_payload: Option<Vec<u8>> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HistorySyncNotification.encode(m: HistorySyncNotification) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.file_sha256 is .Some(b) { w.present_bytes(1u32, b.view_of()) }
+    if m.file_length is .Some(v) { w.present_uint64(2u32, v) }
+    if m.media_key is .Some(b) { w.present_bytes(3u32, b.view_of()) }
+    if m.file_enc_sha256 is .Some(b) { w.present_bytes(4u32, b.view_of()) }
+    if m.direct_path is .Some(s) { w.present_string(5u32, s) }
+    if m.sync_type is .Some(v) { w.present_enum_i32(6u32, v) }
+    if m.chunk_order is .Some(v) { w.present_uint32(7u32, v) }
+    if m.original_message_id is .Some(s) { w.present_string(8u32, s) }
+    if m.progress is .Some(v) { w.present_uint32(9u32, v) }
+    if m.oldest_msg_timestamp_sec is .Some(v) { w.present_int64(10u32, v) }
+    if m.inline_bootstrap_payload is .Some(b) { w.present_bytes(11u32, b.view_of()) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HistorySyncNotification.decode(data: [u8]) -> HistorySyncNotification fails { proto.Error } {
+    let out = HistorySyncNotification {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.file_sha256 = .Some(r.bytes(data, f)?),
+            2u32 if f.wire() is .Varint => out.file_length = .Some(r.uint64(data, f)?),
+            3u32 if f.wire() is .LengthDelimited => out.media_key = .Some(r.bytes(data, f)?),
+            4u32 if f.wire() is .LengthDelimited => out.file_enc_sha256 = .Some(r.bytes(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.direct_path = .Some(r.string(data, f)?),
+            6u32 if f.wire() is .Varint => out.sync_type = .Some(r.enum_i32(data, f)?),
+            7u32 if f.wire() is .Varint => out.chunk_order = .Some(r.uint32(data, f)?),
+            8u32 if f.wire() is .LengthDelimited => out.original_message_id = .Some(r.string(data, f)?),
+            9u32 if f.wire() is .Varint => out.progress = .Some(r.uint32(data, f)?),
+            10u32 if f.wire() is .Varint => out.oldest_msg_timestamp_sec = .Some(r.int64(data, f)?),
+            11u32 if f.wire() is .LengthDelimited => out.inline_bootstrap_payload = .Some(r.bytes(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct WebMessageInfo {
+    pub key: Option<MessageKey> = .None
+    pub message_bytes: Option<Vec<u8>> = .None
+    pub message_timestamp: Option<u64> = .None
+    pub status: Option<i32> = .None
+    pub participant: Option<str> = .None
+    pub push_name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn WebMessageInfo.encode(m: WebMessageInfo) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.key is .Some(k) {
+        let kb = k.encode()
+        w.message(1u32, kb.view_of())
+    }
+    if m.message_bytes is .Some(b) { w.message(2u32, b.view_of()) }
+    if m.message_timestamp is .Some(v) { w.present_uint64(3u32, v) }
+    if m.status is .Some(v) { w.present_enum_i32(4u32, v) }
+    if m.participant is .Some(s) { w.present_string(5u32, s) }
+    if m.push_name is .Some(s) { w.present_string(19u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn WebMessageInfo.decode(data: [u8]) -> WebMessageInfo fails { proto.Error } {
+    let out = WebMessageInfo {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.key = .Some(MessageKey.decode(f.payload(data))?),
+            2u32 if f.wire() is .LengthDelimited => out.message_bytes = .Some(r.bytes(data, f)?),
+            3u32 if f.wire() is .Varint => out.message_timestamp = .Some(r.uint64(data, f)?),
+            4u32 if f.wire() is .Varint => out.status = .Some(r.enum_i32(data, f)?),
+            5u32 if f.wire() is .LengthDelimited => out.participant = .Some(r.string(data, f)?),
+            19u32 if f.wire() is .LengthDelimited => out.push_name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HistorySyncMsg {
+    pub message: Option<WebMessageInfo> = .None
+    pub msg_order_id: Option<u64> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HistorySyncMsg.encode(m: HistorySyncMsg) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.message is .Some(wm) {
+        let wb = wm.encode()
+        w.message(1u32, wb.view_of())
+    }
+    if m.msg_order_id is .Some(v) { w.present_uint64(2u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HistorySyncMsg.decode(data: [u8]) -> HistorySyncMsg fails { proto.Error } {
+    let out = HistorySyncMsg {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.message = .Some(WebMessageInfo.decode(f.payload(data))?),
+            2u32 if f.wire() is .Varint => out.msg_order_id = .Some(r.uint64(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HistorySyncConversation {
+    pub id: Option<str> = .None
+    pub messages: Vec<HistorySyncMsg> = []
+    pub last_msg_timestamp: Option<u64> = .None
+    pub unread_count: Option<u32> = .None
+    pub conversation_timestamp: Option<u64> = .None
+    pub name: Option<str> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HistorySyncConversation.encode(m: HistorySyncConversation) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.id is .Some(s) { w.present_string(1u32, s) }
+    for item in m.messages {
+        let ib = item.encode()
+        w.message(2u32, ib.view_of())
+    }
+    if m.last_msg_timestamp is .Some(v) { w.present_uint64(5u32, v) }
+    if m.unread_count is .Some(v) { w.present_uint32(6u32, v) }
+    if m.conversation_timestamp is .Some(v) { w.present_uint64(12u32, v) }
+    if m.name is .Some(s) { w.present_string(13u32, s) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HistorySyncConversation.decode(data: [u8]) -> HistorySyncConversation fails { proto.Error } {
+    let out = HistorySyncConversation {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .LengthDelimited => out.id = .Some(r.string(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.messages.push(HistorySyncMsg.decode(f.payload(data))?),
+            5u32 if f.wire() is .Varint => out.last_msg_timestamp = .Some(r.uint64(data, f)?),
+            6u32 if f.wire() is .Varint => out.unread_count = .Some(r.uint32(data, f)?),
+            12u32 if f.wire() is .Varint => out.conversation_timestamp = .Some(r.uint64(data, f)?),
+            13u32 if f.wire() is .LengthDelimited => out.name = .Some(r.string(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}
+
+@derive(Eq, Show)
+pub struct HistorySync {
+    pub sync_type: Option<i32> = .None
+    pub conversations: Vec<HistorySyncConversation> = []
+    pub chunk_order: Option<u32> = .None
+    pub progress: Option<u32> = .None
+    pub unknown: proto.UnknownFields = proto.UnknownFields.empty()
+}
+
+pub fn HistorySync.encode(m: HistorySync) -> Vec<u8> {
+    let w = proto.Writer.new()
+    if m.sync_type is .Some(v) { w.present_enum_i32(1u32, v) }
+    for conv in m.conversations {
+        let cb = conv.encode()
+        w.message(2u32, cb.view_of())
+    }
+    if m.chunk_order is .Some(v) { w.present_uint32(5u32, v) }
+    if m.progress is .Some(v) { w.present_uint32(6u32, v) }
+    w.unknown_fields(m.unknown)
+    w.finish()
+}
+
+pub fn HistorySync.decode(data: [u8]) -> HistorySync fails { proto.Error } {
+    let out = HistorySync {}
+    let r = proto.Reader.new(data, proto.Options {})?
+    while r.next(data)? is .Some(f) {
+        match f.number() {
+            1u32 if f.wire() is .Varint => out.sync_type = .Some(r.enum_i32(data, f)?),
+            2u32 if f.wire() is .LengthDelimited => out.conversations.push(HistorySyncConversation.decode(f.payload(data))?),
+            5u32 if f.wire() is .Varint => out.chunk_order = .Some(r.uint32(data, f)?),
+            6u32 if f.wire() is .Varint => out.progress = .Some(r.uint32(data, f)?),
+            _ => r.keep_unknown(data, f, mut out.unknown)?,
+        }
+    }
+    out
+}

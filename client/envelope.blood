@@ -52,6 +52,7 @@ pub fn classify_message_type(msg: sangria.codec.proto.WaMessage) -> str {
         || msg.has_document || msg.document_message is .Some(_)
         || msg.has_sticker || msg.sticker_message is .Some(_)
         || msg.contact_message is .Some(_)
+        || msg.list_message is .Some(_)
     {
         return "media"
     }
@@ -94,7 +95,39 @@ pub fn classify_media_type(msg: sangria.codec.proto.WaMessage) -> str {
     if msg.contact_message is .Some(_) {
         return "vcard"
     }
+    if msg.list_message is .Some(_) {
+        return "list"
+    }
     ""
+}
+
+pub fn build_button_biz_node(msg: sangria.codec.proto.WaMessage) -> Option<sangria.codec.binary.Node> {
+    if msg.buttons_message is .Some(_) {
+        return .Some(sangria.codec.binary.Node {
+            tag: "biz",
+            content: .Children([sangria.codec.binary.Node { tag: "buttons" }]),
+        })
+    }
+    if msg.list_message is .Some(lm) {
+        let lt = match lm.list_type {
+            .Some(1i32) => "single_select",
+            .Some(2i32) => "product_list",
+            _ => "unknown",
+        }
+        return .Some(sangria.codec.binary.Node {
+            tag: "biz",
+            content: .Children([
+                sangria.codec.binary.Node {
+                    tag: "list",
+                    attrs: [
+                        sangria.codec.binary.Attr { key: "v", value: .Text("2") },
+                        sangria.codec.binary.Attr { key: "type", value: .Text(lt) },
+                    ],
+                },
+            ]),
+        })
+    }
+    .None
 }
 
 pub fn classify_edit_attr(msg: sangria.codec.proto.WaMessage) -> str {
@@ -282,6 +315,7 @@ pub fn build_dm_stanza(
 ) -> sangria.codec.binary.Node {
     let msg_type = classify_message_type(msg.clone())
     let is_poll = msg_type == "poll"
+    let biz_opt = build_button_biz_node(msg.clone())
     let attrs: Vec<sangria.codec.binary.Attr> = [
         sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
         sangria.codec.binary.Attr { key: "type", value: .Text(msg_type) },
@@ -307,6 +341,9 @@ pub fn build_dm_stanza(
             tag: "meta",
             attrs: [sangria.codec.binary.Attr { key: "polltype", value: .Text("creation") }],
         })
+    }
+    if biz_opt is .Some(biz) {
+        content.push(biz)
     }
     if include_identity {
         content.push(build_device_identity_node(dev))
@@ -336,6 +373,7 @@ pub fn build_group_stanza(
     let msg_type = classify_message_type(msg.clone())
     let is_poll = msg_type == "poll"
     let media_type = classify_media_type(msg.clone())
+    let biz_opt = build_button_biz_node(msg.clone())
     let attrs: Vec<sangria.codec.binary.Attr> = [
         sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
         sangria.codec.binary.Attr { key: "type", value: .Text(msg_type.clone()) },
@@ -362,6 +400,9 @@ pub fn build_group_stanza(
             tag: "meta",
             attrs: [sangria.codec.binary.Attr { key: "polltype", value: .Text("creation") }],
         })
+    }
+    if biz_opt is .Some(biz) {
+        content.push(biz)
     }
     if include_identity {
         content.push(build_device_identity_node(dev))

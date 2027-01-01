@@ -533,28 +533,105 @@ pub fn sender_key_decrypt_wire(
     raw_msg: [u8],
 ) -> Vec<u8> fails { SignalError } {
     let wm = WireSenderKeyMessage.decode(raw_msg)?
-    if wm.id != sk.key_id || wm.iteration < sk.iteration {
+    if wm.id != sk.key_id {
         fail SignalError.InvalidMessage
     }
     let signed_part = raw_msg[0u64..(raw_msg.len - SIGNAL_SIG_LEN)]
     if !sangria.crypto.xeddsa_verify(sk.sign_pub, signed_part, wm.signature) {
         fail SignalError.InvalidSignature
     }
-    if wm.iteration - sk.iteration > MAX_SKIPPED_KEYS.to_u32() {
-        fail SignalError.SkippedKeyLimit
-    }
-    let cur = sk.chain_key
-    while sk.iteration < wm.iteration {
-        let (next_c, _, _) = sender_message_keys(cur)?
-        cur = next_c
-        sk.iteration = sk.iteration + 1u32
-    }
-    let (next_c, cipher_key, iv) = sender_message_keys(cur)?
-    sk.chain_key = next_c
-    sk.iteration = sk.iteration + 1u32
+    let (cipher_key, iv) = advance_sender_key_for(mut sk, wm.iteration)?
     try {
         sangria.crypto.aes_256_cbc_decrypt(cipher_key, iv, wm.ciphertext.view_of())?
     } catch {
         _ => fail SignalError.CryptoFailed,
     }
+}
+
+pub fn SenderKeyState.to_distribution_message(sk: SenderKeyState) -> WireSenderKeyDistributionMessage {
+    WireSenderKeyDistributionMessage {
+        id: sk.key_id,
+        iteration: sk.iteration,
+        chain_key: sk.chain_key,
+        signing_key: sk.sign_pub,
+    }
+}
+
+pub fn SenderKeyState.from_distribution_message(skdm: WireSenderKeyDistributionMessage) -> SenderKeyState {
+    SenderKeyState {
+        key_id: skdm.id,
+        iteration: skdm.iteration,
+        chain_key: skdm.chain_key,
+        sign_priv: .None,
+        sign_pub: skdm.signing_key,
+        skipped: [],
+    }
+}
+
+pub fn SenderKeyState.encode(sk: SenderKeyState) -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity<u8>(112u64 + sk.skipped.len() * 52u64)
+    out.push(83u8)
+    out.push(75u8)
+    out.push(83u8)
+    out.push(49u8)
+    push_u32_be(mut out, sk.key_id)
+    push_u32_be(mut out, sk.iteration)
+    out.push_bytes(sk.chain_key[0u64..32u64])
+    out.push_bytes(sk.sign_pub[0u64..32u64])
+    match sk.sign_priv {
+        .Some(sp) => {
+            out.push(1u8)
+            out.push_bytes(sp[0u64..32u64])
+        },
+        .None => out.push(0u8),
+    }
+    push_u32_be(mut out, sk.skipped.len().to_u32())
+    for item in sk.skipped {
+        push_u32_be(mut out, item.iteration)
+        out.push_bytes(item.cipher_key[0u64..32u64])
+        out.push_bytes(item.iv[0u64..16u64])
+    }
+    out
+}
+
+pub fn SenderKeyState.decode(raw: [u8]) -> SenderKeyState fails { SignalError } {
+    if raw.len < 81u64 || raw[0] != 83u8 || raw[1] != 75u8 || raw[2] != 83u8 || raw[3] != 49u8 {
+        fail SignalError.InvalidMessage
+    }
+    let key_id = read_u32_be(raw, 4u64)
+    let iteration = read_u32_be(raw, 8u64)
+    let chain_key = read_arr32(raw, 12u64)
+    let sign_pub = read_arr32(raw, 44u64)
+    let has_priv = raw[76]
+    let pos: u64 = 77u64
+    let sign_priv: Option<[u8; 32]> = if has_priv == 1u8 {
+        if raw.len < pos + 36u64 {
+            fail SignalError.InvalidMessage
+        }
+        let sp = read_arr32(raw, pos)
+        pos = pos + 32u64
+        .Some(sp)
+    } else if has_priv == 0u8 {
+        .None
+    } else {
+        fail SignalError.InvalidMessage
+    }
+    if raw.len < pos + 4u64 {
+        fail SignalError.InvalidMessage
+    }
+    let count = read_u32_be(raw, pos).to_u64()
+    pos = pos + 4u64
+    if count > MAX_SKIPPED_KEYS || raw.len != pos + count * 52u64 {
+        fail SignalError.InvalidMessage
+    }
+    let skipped: Vec<SkippedSenderKey> = Vec.with_capacity<SkippedSenderKey>(count)
+    for _ in 0u64..count {
+        let it = read_u32_be(raw, pos)
+        let ck = read_arr32(raw, pos + 4u64)
+        let iv = [0u8; 16]
+        for j in 0u64..16u64 { iv[j] = raw[pos + 36u64 + j] }
+        skipped.push(SkippedSenderKey { iteration: it, cipher_key: ck, iv })
+        pos = pos + 52u64
+    }
+    SenderKeyState { key_id, iteration, chain_key, sign_priv, sign_pub, skipped }
 }

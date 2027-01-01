@@ -1,7 +1,7 @@
 # sangria
 
 ![Blood 0.0.30](https://img.shields.io/badge/Blood-0.0.30-b91c1c?style=flat-square)
-![Tests 33 passing](https://img.shields.io/badge/tests-33%20passing-15803d?style=flat-square)
+![Tests 39 passing](https://img.shields.io/badge/tests-39%20passing-15803d?style=flat-square)
 ![Platform linux/amd64](https://img.shields.io/badge/platform-linux%2Famd64-1d4ed8?style=flat-square)
 ![Status experimental](https://img.shields.io/badge/status-experimental-9a3412?style=flat-square)
 
@@ -23,7 +23,7 @@ blood test
 ```
 
 > [!NOTE]
-> Blood is pre-alpha (tested at commit `b051dfc2569e742e5c394e4d4cb4f176774282b7`). `blood test` runs 33 offline tests covering binary/proto/crypto/Noise/Signal/`usync`/retry/envelope/media/group/presence/privacy/blocklist/app-state vectors, 5 `verify.property` fuzz tests, and 2 `verify.Model` state-machine checks. Report bugs in GitHub Issues.
+> Blood is pre-alpha (tested at commit `b051dfc2569e742e5c394e4d4cb4f176774282b7`). `blood test` runs 39 offline tests covering binary/proto/crypto/Noise/Signal/`usync`/retry/envelope/media/group/presence/privacy/blocklist/app-state/history/newsletter/call/runtime vectors, 6 `verify.property` fuzz tests, and 2 `verify.Model` state-machine checks. Report bugs in GitHub Issues.
 
 Code snippets below are Blood syntax, tagged `rust` so GitHub highlights keywords and literals until Linguist supports Blood.
 
@@ -73,7 +73,18 @@ let enc_payload = nh.encrypt(payload.view_of())?
 let cipher = nh.finish()?
 ```
 
-After `nh.finish()`, encode outbound binary nodes with `sangria.codec.binary.encode_binary_node`, seal them with `cipher.encrypt_frame`, and wrap them using `encode_frame(..., empty_header)`. Track request IDs and timeouts with `sangria.client.IqCorrelator`:
+After `nh.finish()`, encode outbound binary nodes with `sangria.codec.binary.encode_binary_node`, seal them with `cipher.encrypt_frame`, and wrap them using `encode_frame(..., empty_header)`. For stanza routing, IQ tracking, and outbound acknowledgements without wiring each branch by hand, feed decoded nodes into `sangria.client.SessionRuntime`:
+
+```rust
+let rt = sangria.client.SessionRuntime.new(dev)
+let ping_iq = rt.prepare_ping_iq(now_ms)
+let notices = rt.ingest_node(decoded_node)
+let to_send = rt.drain_outbox()
+```
+
+`SessionRuntime` handles `success`, `iq` responses, `pair-device`, `pair-success`, `ping`, `notification` (`encrypt` and `server_sync`), `presence`, `chatstate`, `call`, `receipt` (including retry parsing), `message` acks, and `stream:error` (`515`).
+
+You can also use `sangria.client.IqCorrelator` directly:
 
 ```rust
 let corr = sangria.client.IqCorrelator.new()
@@ -308,6 +319,34 @@ let invite_url = sangria.client.parse_group_invite_link_resp(invite_resp)
 let join_iq = sangria.client.build_join_group_link_iq(req_id, "https://chat.whatsapp.com/CODE")
 ```
 
+To send a group message (`skmsg`), prepare the distribution payload, `phash` (hosted devices excluded), and ciphertext with `prepare_group_send`, then persist `plan.next_sender_key`:
+
+```rust
+let plan = sangria.client.prepare_group_send(
+    group_jid.clone(),
+    mut sender_key,
+    msg.clone(),
+    all_devices,
+    devices_needing_skdm,
+    pad_seed,
+    rand64,
+)?
+let stanza = sangria.client.build_group_stanza(
+    msg_id,
+    group_jid,
+    msg,
+    skdm_participant_nodes,
+    plan.skmsg_ciphertext,
+    plan.phash,
+    dev,
+    include_identity,
+    "lid",
+)
+let saved_sk = plan.next_sender_key.encode()
+```
+
+Inbound `sender_key_decrypt_wire` caches skipped message keys for out-of-order group delivery and persists them in `SenderKeyState.encode()` / `decode()`.
+
 ## Presence, privacy, blocklist, and lookups
 
 ```rust
@@ -348,6 +387,29 @@ let patch_mac = sangria.appstate.compute_patch_mac(snap_mac, value_macs, version
 let fetch_iq = sangria.appstate.build_appstate_fetch_iq(req_id, sangria.appstate.PATCH_REGULAR_LOW, version, false)
 ```
 
+`appstate/actions.blood` builds `SyncActionValue` payloads (`mute`, `pin`, `archive` with automatic unpin, `markChatAsRead`, `label`) and parses `server_sync` notifications:
+
+```rust
+let pin = sangria.appstate.build_pin_mutation(chat, true).to_sync_action_data()
+let archive = sangria.appstate.build_archive_mutations(chat, true, now_sec_i64, .None)
+let notices = sangria.appstate.parse_server_sync_notification(notif_node)
+```
+
+## Newsletters, calls, buttons, and history sync
+
+```rust
+let info_iq = sangria.client.build_newsletter_info_iq(req_id, nl_jid.to_string(), "JID", true)
+let follow_iq = sangria.client.build_follow_newsletter_iq(req_id, nl_jid.clone())
+let msgs_iq = sangria.client.build_newsletter_messages_iq(req_id, nl_jid.clone(), 20u32, 0u64)
+let react = sangria.client.build_newsletter_reaction_node(nl_jid, 42u64, "👍", msg_id)
+
+let call_ev = sangria.client.parse_call_node(call_node)
+let reject = sangria.client.build_reject_call_node(own_jid, call_ev.call_creator, call_ev.call_id, msg_id)
+
+let biz = sangria.client.build_button_biz_node(list_or_buttons_msg)
+let hs = sangria.codec.proto.HistorySync.decode(inflated_bytes)?
+```
+
 ## Store
 
 Use `sangria.store.MemoryStore` for tests or initialize SQLite with `sangria.store.SQL_SCHEMA_V1` (tables for device record, prekeys, sessions, identities, sender keys, LID map, and retry buffer).
@@ -358,12 +420,14 @@ Use `sangria.store.MemoryStore` for tests or initialize SQLite with `sangria.sto
 | --- | --- | --- |
 | Noise XX handshake, framing, cert check | Live tested | `transport/noise/` |
 | QR and pair-code pairing, session resume | Live tested | `client/pair.blood`, `store/` |
-| Text 1:1 send/receive, retry, image upload | Live tested | `signal/`, `client/` |
+| Text 1:1 send/receive, reactions (`decrypt-fail="hide"`), retry, image upload | Live tested | `signal/`, `client/` |
 | Media download decrypt, video/audio/doc/sticker/contact/location/quote/poll | Offline only | `client/media.blood`, `codec/proto/` |
-| Groups (`w:g2`) and `sender_key_decrypt_wire` | Offline only | `client/groups.blood`, `signal/wire.blood` |
+| Groups (`w:g2`), outbound `skmsg` plan, Sender Key skipped keys & serialization | Offline only | `client/groups.blood`, `signal/` |
+| `SessionRuntime` stanza router & outbox | Offline only | `client/runtime.blood` |
 | Presence, privacy, blocklist, profile pic, `is_on_whatsapp` | Offline only | `client/presence.blood` |
-| App-state keys, MACs, `LtHash`, patch/snapshot codecs | Offline only | `appstate/` |
-| Outbound group `skmsg` fan-out, VoIP, newsletters, history-sync blobs, `SyncActionValue` builders, buttons/lists, passkeys, sender-key skipped keys | Not implemented | - |
+| App-state keys, MACs, `LtHash`, patch/snapshot codecs, action builders, `server_sync` | Offline only | `appstate/` |
+| Newsletters (`w:mex`), call parse/reject, buttons/lists, `HistorySync` codecs | Offline only | `client/newsletter.blood`, `client/call.blood`, `codec/proto/wa_history_proto.blood` |
+| VoIP media streams, passkey pairing, live full sync orchestration | Not implemented | - |
 
 > [!WARNING]
 > Modules marked `Offline only` pass unit, vector, and property tests locally, though they have not been exercised end-to-end against live WhatsApp servers from the library yet.
@@ -385,8 +449,8 @@ sangria/
 │   └── ws/                # Connection FSM, backoff, FrameTransport effect
 ├── signal/                # X3DH, Double Ratchet, Sender Keys, wire formats
 ├── store/                 # MemoryStore and SQL_SCHEMA_V1
-├── appstate/              # LtHash, app-state keys/MACs, patch and snapshot codecs
-├── client/                # Pairing, directory, envelope, dispatch, media, groups, presence
+├── appstate/              # LtHash, app-state keys/MACs, patch/snapshot codecs, action builders
+├── client/                # Runtime, pairing, directory, envelope, dispatch, media, groups, presence, newsletter, call
 ├── tests/                 # Golden vectors, verify.property, verify.Model checks
 └── docs/                  # Feasibility audit and protocol notes
 ```

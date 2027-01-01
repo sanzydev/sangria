@@ -1,0 +1,97 @@
+namespace sangria.client
+
+pub const MEX_QUERY_NEWSLETTER_INFO: str = "6563316087068696"
+pub const MEX_QUERY_SUBSCRIBED_NEWSLETTERS: str = "6388546374527196"
+pub const MEX_MUTATION_FOLLOW_NEWSLETTER: str = "9926858900719341"
+pub const MEX_MUTATION_UNFOLLOW_NEWSLETTER: str = "6392786840836363"
+pub const MEX_MUTATION_MUTE_NEWSLETTER: str = "6274038279359549"
+pub const MEX_MUTATION_UNMUTE_NEWSLETTER: str = "6068417879924485"
+
+pub fn build_mex_iq(req_id: str, query_id: str, variables_json: str) -> sangria.codec.binary.Node {
+    let body = "{\"variables\":${variables_json}}"
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:mex") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "query",
+                attrs: [sangria.codec.binary.Attr { key: "query_id", value: .Text(query_id.clone()) }],
+                content: .Bytes(std.bytes.of_str(body)),
+            },
+        ]),
+    }
+}
+
+pub fn build_newsletter_info_iq(req_id: str, key: str, key_type: str, fetch_viewer_meta: bool) -> sangria.codec.binary.Node {
+    let vm = if fetch_viewer_meta { "true" } else { "false" }
+    let vars = "{\"fetch_creation_time\":true,\"fetch_full_image\":true,\"fetch_viewer_metadata\":${vm},\"input\":{\"key\":\"${key}\",\"type\":\"${key_type}\"}}"
+    build_mex_iq(req_id, MEX_QUERY_NEWSLETTER_INFO, vars)
+}
+
+pub fn build_follow_newsletter_iq(req_id: str, newsletter_jid: sangria.types.Jid) -> sangria.codec.binary.Node {
+    let vars = "{\"newsletter_id\":\"${newsletter_jid.to_string()}\"}"
+    build_mex_iq(req_id, MEX_MUTATION_FOLLOW_NEWSLETTER, vars)
+}
+
+pub fn build_unfollow_newsletter_iq(req_id: str, newsletter_jid: sangria.types.Jid) -> sangria.codec.binary.Node {
+    let vars = "{\"newsletter_id\":\"${newsletter_jid.to_string()}\"}"
+    build_mex_iq(req_id, MEX_MUTATION_UNFOLLOW_NEWSLETTER, vars)
+}
+
+pub fn build_newsletter_messages_iq(
+    req_id: str,
+    newsletter_jid: sangria.types.Jid,
+    count: u32,
+    before_server_id: u64,
+) -> sangria.codec.binary.Node {
+    let attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "type", value: .Text("jid") },
+        sangria.codec.binary.Attr { key: "jid", value: .Jid(newsletter_jid.clone()) },
+    ]
+    if count > 0u32 {
+        attrs.push(sangria.codec.binary.Attr { key: "count", value: .Uint(count.to_u64()) })
+    }
+    if before_server_id > 0u64 {
+        attrs.push(sangria.codec.binary.Attr { key: "before", value: .Uint(before_server_id) })
+    }
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(req_id.clone()) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("newsletter") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+        content: .Children([sangria.codec.binary.Node { tag: "messages", attrs }]),
+    }
+}
+
+pub fn build_newsletter_reaction_node(
+    newsletter_jid: sangria.types.Jid,
+    server_id: u64,
+    reaction: str,
+    msg_id: str,
+) -> sangria.codec.binary.Node {
+    let msg_attrs: Vec<sangria.codec.binary.Attr> = [
+        sangria.codec.binary.Attr { key: "to", value: .Jid(newsletter_jid.clone()) },
+        sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+        sangria.codec.binary.Attr { key: "server_id", value: .Uint(server_id) },
+        sangria.codec.binary.Attr { key: "type", value: .Text("reaction") },
+    ]
+    let react_attrs: Vec<sangria.codec.binary.Attr> = []
+    if reaction.len() > 0u64 {
+        react_attrs.push(sangria.codec.binary.Attr { key: "code", value: .Text(reaction.clone()) })
+    } else {
+        msg_attrs.push(sangria.codec.binary.Attr { key: "edit", value: .Text(EDIT_ATTR_REVOKE_SENDER.clone()) })
+    }
+    sangria.codec.binary.Node {
+        tag: "message",
+        attrs: msg_attrs,
+        content: .Children([sangria.codec.binary.Node { tag: "reaction", attrs: react_attrs }]),
+    }
+}

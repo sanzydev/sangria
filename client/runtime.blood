@@ -1,0 +1,169 @@
+namespace sangria.client
+
+pub enum RuntimeNotice {
+    Connected,
+    RestartRequired,
+    StreamError { code: str },
+    IqResponse { req_id: str, ok: bool, node: sangria.codec.binary.Node },
+    QrRef { qr_url: str },
+    PairSuccessReady { iq_id: str, node: sangria.codec.binary.Node },
+    LowPreKeys { count: u32 },
+    IdentityChanged { from: sangria.types.Jid },
+    ServerSync(Vec<sangria.appstate.ServerSyncNotice>),
+    Presence(PresenceEvent),
+    ChatState(ChatStateEvent),
+    Call(CallEvent),
+    IncomingMessageNode { source: MessageSource, node: sangria.codec.binary.Node },
+    IncomingRetry { receipt_node: sangria.codec.binary.Node, retry: IncomingRetry },
+    ReceiptNode(sangria.codec.binary.Node),
+    Disconnected { reason: str },
+}
+
+pub struct SessionRuntime {
+    pub dev: sangria.types.DeviceRecord
+    pub corr: IqCorrelator
+    pub retry_cache: RetryCache
+    pub store: sangria.store.MemoryStore
+    pub connected: bool = false
+    pub outbox: Vec<sangria.codec.binary.Node> = []
+}
+
+pub fn SessionRuntime.new(dev: sangria.types.DeviceRecord) -> SessionRuntime {
+    SessionRuntime {
+        dev: dev.clone(),
+        corr: IqCorrelator.new(),
+        retry_cache: RetryCache.new(),
+        store: sangria.store.MemoryStore.new(),
+    }
+}
+
+pub fn SessionRuntime.next_req_id(mut rt: SessionRuntime, now_ms: u64, timeout_ms: u64) -> str {
+    rt.corr.register(now_ms, timeout_ms)
+}
+
+pub fn SessionRuntime.make_message_id(rt: SessionRuntime, now_sec: u64, rnd16: [u8; 16]) -> str {
+    let own_user = if rt.dev.lid.is_empty() { rt.dev.jid.user.clone() } else { rt.dev.lid.user.clone() }
+    generate_message_id(now_sec, own_user, rnd16)
+}
+
+pub fn SessionRuntime.prepare_ping_iq(mut rt: SessionRuntime, now_ms: u64) -> sangria.codec.binary.Node {
+    let id = rt.corr.register(now_ms, 10_000u64)
+    sangria.codec.binary.Node {
+        tag: "iq",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(id) },
+            sangria.codec.binary.Attr { key: "xmlns", value: .Text("w:p") },
+            sangria.codec.binary.Attr { key: "type", value: .Text("get") },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+        ],
+    }
+}
+
+pub fn SessionRuntime.queue_node(mut rt: SessionRuntime, node: sangria.codec.binary.Node) {
+    rt.outbox.push(node.clone())
+}
+
+pub fn SessionRuntime.drain_outbox(mut rt: SessionRuntime) -> Vec<sangria.codec.binary.Node> {
+    let items = rt.outbox.clone()
+    rt.outbox.truncate(0u64)
+    items
+}
+
+pub fn SessionRuntime.ingest_node(mut rt: SessionRuntime, node: sangria.codec.binary.Node) -> Vec<RuntimeNotice> {
+    let events: Vec<RuntimeNotice> = []
+    let own_user = rt.dev.jid.user.clone()
+    let own_lid_user = if rt.dev.lid.is_empty() { "" } else { rt.dev.lid.user.clone() }
+    if node.tag == "success" {
+        if node.attr_jid("lid") is .Some(node_lid) {
+            if rt.dev.lid.is_empty() && !node_lid.is_empty() {
+                rt.dev.lid = node_lid
+            }
+        }
+        rt.connected = true
+        events.push(.Connected)
+    } else if node.tag == "iq" {
+        let iq_id = node.attr_text("id") ?? ""
+        let iq_type = node.attr_text("type") ?? ""
+        if (iq_type == "result" || iq_type == "error") && iq_id.len() > 0u64 {
+            if rt.corr.resolve(iq_id.clone()) {
+                events.push(.IqResponse { req_id: iq_id, ok: iq_type == "result", node: node.clone() })
+                return events
+            }
+        }
+        if node.child_by_tag("pair-device") is .Some(pd) {
+            rt.outbox.push(sangria.codec.binary.Node {
+                tag: "iq",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+                    sangria.codec.binary.Attr { key: "id", value: .Text(iq_id) },
+                    sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+                ],
+            })
+            if pd.child_by_tag("ref") is .Some(rn) {
+                if rn.content_bytes() is .Some(rb) {
+                    let qr = build_qr_data(rb.view_of(), rt.dev.noise_pub, rt.dev.identity_pub, rt.dev.adv_secret_key.view_of(), "1")
+                    events.push(.QrRef { qr_url: qr })
+                }
+            }
+        } else if node.child_by_tag("pair-success") is .Some(_) {
+            events.push(.PairSuccessReady { iq_id, node: node.clone() })
+        } else if node.child_by_tag("ping") is .Some(_) {
+            rt.outbox.push(sangria.codec.binary.Node {
+                tag: "iq",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "to", value: .Jid(sangria.types.Jid.new("", sangria.types.DEFAULT_USER_SERVER)) },
+                    sangria.codec.binary.Attr { key: "id", value: .Text(iq_id) },
+                    sangria.codec.binary.Attr { key: "type", value: .Text("result") },
+                ],
+            })
+        }
+    } else if node.tag == "notification" {
+        rt.outbox.push(build_stanza_ack(node.clone()))
+        let notif_type = node.attr_text("type") ?? ""
+        if notif_type == "encrypt" {
+            match parse_encrypt_notification(node) {
+                .LowPreKeys { count } => events.push(.LowPreKeys { count }),
+                .IdentityChanged { from } => events.push(.IdentityChanged { from }),
+                .Other => (),
+            }
+        } else if notif_type == "server_sync" {
+            let notices = sangria.appstate.parse_server_sync_notification(node)
+            if notices.len() > 0u64 {
+                events.push(.ServerSync(notices))
+            }
+        }
+    } else if node.tag == "message" {
+        rt.outbox.push(build_stanza_ack(node.clone()))
+        let source = parse_message_source(node.clone(), own_user, own_lid_user)
+        events.push(.IncomingMessageNode { source, node: node.clone() })
+    } else if node.tag == "receipt" {
+        rt.outbox.push(build_stanza_ack(node.clone()))
+        if node.attr_text("type") == .Some("retry") {
+            if parse_retry_receipt(node.clone(), own_user, own_lid_user) is .Some(retry) {
+                events.push(.IncomingRetry { receipt_node: node.clone(), retry })
+            }
+        } else {
+            events.push(.ReceiptNode(node.clone()))
+        }
+    } else if node.tag == "presence" {
+        if parse_presence_node(node) is .Some(ev) {
+            events.push(.Presence(ev))
+        }
+    } else if node.tag == "chatstate" {
+        if parse_chat_state_node(node) is .Some(ev) {
+            events.push(.ChatState(ev))
+        }
+    } else if node.tag == "call" {
+        rt.outbox.push(build_stanza_ack(node.clone()))
+        events.push(.Call(parse_call_node(node)))
+    } else if node.tag == "stream:error" {
+        rt.connected = false
+        let code = node.attr_text("code") ?? ""
+        if code == "515" {
+            events.push(.RestartRequired)
+        } else {
+            events.push(.StreamError { code })
+        }
+    }
+    events
+}

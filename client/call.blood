@@ -1,0 +1,108 @@
+namespace sangria.client
+
+@derive(Eq, Show, Copy)
+pub enum CallEventKind {
+    Offer,
+    OfferNotice,
+    RelayLatency,
+    Accept,
+    PreAccept,
+    Transport,
+    Terminate,
+    Reject,
+    Unknown,
+}
+
+@derive(Eq, Show)
+pub struct CallEvent {
+    pub kind: CallEventKind
+    pub from: sangria.types.Jid
+    pub call_creator: sangria.types.Jid
+    pub call_creator_alt: sangria.types.Jid
+    pub call_id: str
+    pub group_jid: sangria.types.Jid
+    pub timestamp: u64
+    pub media: str = ""
+    pub reason: str = ""
+    pub remote_platform: str = ""
+    pub remote_version: str = ""
+}
+
+pub fn parse_call_node(node: sangria.codec.binary.Node) -> CallEvent {
+    let from = node.attr_jid("from") ?? sangria.types.Jid.empty()
+    let timestamp = node.attr_u64("t") ?? 0u64
+    let remote_platform = node.attr_text("platform") ?? ""
+    let remote_version = node.attr_text("version") ?? ""
+    if node.content is .Children(children) && children.len() == 1u64 {
+        let child = children[0].clone()
+        let call_creator = child.attr_jid("call-creator") ?? sangria.types.Jid.empty()
+        let call_creator_alt = if call_creator.server == sangria.types.HIDDEN_USER_SERVER {
+            child.attr_jid("caller_pn") ?? sangria.types.Jid.empty()
+        } else {
+            child.attr_jid("caller_lid") ?? sangria.types.Jid.empty()
+        }
+        let kind: CallEventKind = match child.tag {
+            "offer" => .Offer,
+            "offer_notice" => .OfferNotice,
+            "relaylatency" => .RelayLatency,
+            "accept" => .Accept,
+            "preaccept" => .PreAccept,
+            "transport" => .Transport,
+            "terminate" => .Terminate,
+            "reject" => .Reject,
+            _ => .Unknown,
+        }
+        return CallEvent {
+            kind,
+            from,
+            call_creator,
+            call_creator_alt,
+            call_id: child.attr_text("call-id") ?? "",
+            group_jid: child.attr_jid("group-jid") ?? sangria.types.Jid.empty(),
+            timestamp,
+            media: child.attr_text("media") ?? "",
+            reason: child.attr_text("reason") ?? "",
+            remote_platform,
+            remote_version,
+        }
+    }
+    CallEvent {
+        kind: .Unknown,
+        from,
+        call_creator: sangria.types.Jid.empty(),
+        call_creator_alt: sangria.types.Jid.empty(),
+        call_id: "",
+        group_jid: sangria.types.Jid.empty(),
+        timestamp,
+        remote_platform,
+        remote_version,
+    }
+}
+
+pub fn build_reject_call_node(
+    own_jid: sangria.types.Jid,
+    call_from: sangria.types.Jid,
+    call_id: str,
+    msg_id: str,
+) -> sangria.codec.binary.Node {
+    let from_clean = own_jid.to_non_ad()
+    let to_clean = call_from.to_non_ad()
+    sangria.codec.binary.Node {
+        tag: "call",
+        attrs: [
+            sangria.codec.binary.Attr { key: "id", value: .Text(msg_id.clone()) },
+            sangria.codec.binary.Attr { key: "from", value: .Jid(from_clean) },
+            sangria.codec.binary.Attr { key: "to", value: .Jid(to_clean.clone()) },
+        ],
+        content: .Children([
+            sangria.codec.binary.Node {
+                tag: "reject",
+                attrs: [
+                    sangria.codec.binary.Attr { key: "call-id", value: .Text(call_id.clone()) },
+                    sangria.codec.binary.Attr { key: "call-creator", value: .Jid(to_clean) },
+                    sangria.codec.binary.Attr { key: "count", value: .Text("0") },
+                ],
+            },
+        ]),
+    }
+}

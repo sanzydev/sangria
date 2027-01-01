@@ -741,6 +741,8 @@ pub struct WaMessage {
     pub sticker_message: Option<StickerMessage> = .None
     pub device_sent_message: Option<DeviceSentMessage> = .None
     pub message_context_info: Option<MessageContextInfo> = .None
+    pub list_message: Option<ListMessage> = .None
+    pub buttons_message: Option<ButtonsMessage> = .None
     pub reaction_message: Option<ReactionMessage> = .None
     pub poll_creation_message: Option<PollCreationMessage> = .None
     pub edited_message: Option<FutureProofMessage> = .None
@@ -803,6 +805,14 @@ pub fn WaMessage.encode(m: WaMessage) -> Vec<u8> {
         let bytes = mci.encode()
         w.message(35u32, bytes.view_of())
     }
+    if m.list_message is .Some(lm) {
+        let bytes = lm.encode()
+        w.message(36u32, bytes.view_of())
+    }
+    if m.buttons_message is .Some(bm) {
+        let bytes = bm.encode()
+        w.message(42u32, bytes.view_of())
+    }
     if m.reaction_message is .Some(rm) {
         let bytes = rm.encode()
         w.message(46u32, bytes.view_of())
@@ -852,6 +862,8 @@ pub fn WaMessage.decode(data: [u8]) -> WaMessage fails { proto.Error } {
             },
             31u32 if f.wire() is .LengthDelimited => out.device_sent_message = .Some(DeviceSentMessage.decode(f.payload(data))?),
             35u32 if f.wire() is .LengthDelimited => out.message_context_info = .Some(MessageContextInfo.decode(f.payload(data))?),
+            36u32 if f.wire() is .LengthDelimited => out.list_message = .Some(ListMessage.decode(f.payload(data))?),
+            42u32 if f.wire() is .LengthDelimited => out.buttons_message = .Some(ButtonsMessage.decode(f.payload(data))?),
             46u32 if f.wire() is .LengthDelimited => out.reaction_message = .Some(ReactionMessage.decode(f.payload(data))?),
             49u32 if f.wire() is .LengthDelimited => out.poll_creation_message = .Some(PollCreationMessage.decode(f.payload(data))?),
             58u32 if f.wire() is .LengthDelimited => out.edited_message = .Some(FutureProofMessage.decode(f.payload(data))?),

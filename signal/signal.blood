@@ -73,6 +73,13 @@ pub struct SignalEnvelope {
     pub mac: [u8; 8]
 }
 
+@derive(Eq, Show)
+pub struct SkippedSenderKey {
+    pub iteration: u32
+    pub cipher_key: [u8; 32]
+    pub iv: [u8; 16]
+}
+
 @derive(Eq)
 pub struct SenderKeyState {
     pub key_id: u32
@@ -80,6 +87,7 @@ pub struct SenderKeyState {
     pub chain_key: [u8; 32]
     pub sign_priv: Option<[u8; 32]>
     pub sign_pub: [u8; 32]
+    pub skipped: Vec<SkippedSenderKey> = []
 }
 
 @derive(Eq, Show)
@@ -385,25 +393,56 @@ pub fn sender_key_encrypt(mut sk: SenderKeyState, plaintext: [u8], random64: [u8
     SenderKeyEnvelope { key_id: sk.key_id, iteration, ciphertext, signature }
 }
 
-pub fn sender_key_decrypt(mut sk: SenderKeyState, env: SenderKeyEnvelope) -> Vec<u8> fails { SignalError } {
-    if env.key_id != sk.key_id || env.iteration < sk.iteration {
+priv fn take_skipped_sender_key(mut sk: SenderKeyState, iteration: u32) -> Option<SkippedSenderKey> {
+    for i in 0u64..sk.skipped.len() {
+        if sk.skipped[i].iteration == iteration {
+            let found = sk.skipped[i].clone()
+            let last = sk.skipped.len() - 1u64
+            if i != last {
+                let tail = sk.skipped[last].clone()
+                sk.skipped[i] = tail
+            }
+            sk.skipped.truncate(last)
+            return .Some(found)
+        }
+    }
+    .None
+}
+
+priv fn advance_sender_key_for(mut sk: SenderKeyState, target_iteration: u32) -> ([u8; 32], [u8; 16]) fails { SignalError } {
+    if take_skipped_sender_key(mut sk, target_iteration) is .Some(cached) {
+        return (cached.cipher_key, cached.iv)
+    }
+    if target_iteration < sk.iteration {
         fail SignalError.InvalidMessage
     }
-    if !sangria.crypto.xeddsa_verify(sk.sign_pub, env.ciphertext.view_of(), env.signature) {
-        fail SignalError.InvalidSignature
-    }
-    if env.iteration - sk.iteration > MAX_SKIPPED_KEYS.to_u32() {
+    if target_iteration - sk.iteration > MAX_SKIPPED_KEYS.to_u32() {
         fail SignalError.SkippedKeyLimit
     }
     let cur = sk.chain_key
-    while sk.iteration < env.iteration {
-        let (next_c, _, _) = sender_message_keys(cur)?
+    while sk.iteration < target_iteration {
+        if sk.skipped.len() >= MAX_SKIPPED_KEYS {
+            fail SignalError.SkippedKeyLimit
+        }
+        let (next_c, ck, iv) = sender_message_keys(cur)?
+        sk.skipped.push(SkippedSenderKey { iteration: sk.iteration, cipher_key: ck, iv })
         cur = next_c
         sk.iteration = sk.iteration + 1u32
     }
     let (next_c, cipher_key, iv) = sender_message_keys(cur)?
     sk.chain_key = next_c
     sk.iteration = sk.iteration + 1u32
+    (cipher_key, iv)
+}
+
+pub fn sender_key_decrypt(mut sk: SenderKeyState, env: SenderKeyEnvelope) -> Vec<u8> fails { SignalError } {
+    if env.key_id != sk.key_id {
+        fail SignalError.InvalidMessage
+    }
+    if !sangria.crypto.xeddsa_verify(sk.sign_pub, env.ciphertext.view_of(), env.signature) {
+        fail SignalError.InvalidSignature
+    }
+    let (cipher_key, iv) = advance_sender_key_for(mut sk, env.iteration)?
     try {
         sangria.crypto.aes_256_cbc_decrypt(cipher_key, iv, env.ciphertext.view_of())?
     } catch {
