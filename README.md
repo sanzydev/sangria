@@ -19,7 +19,7 @@ Blood has no central registry; add `sangria` directly from Git in your project:
 ```sh
 blood new my_app
 cd my_app
-blood pkg add github:sanzydev/sangria@v0.2.0-alpha
+blood pkg add github:sanzydev/sangria --branch=main --caps=Stdio
 ```
 
 Or declare it in `package.blood` (along with the network/TLS/SQLite packages you need for a live WhatsApp WebSocket):
@@ -29,7 +29,7 @@ Package {
     name: "my_app"
     entry: "my_app.main"
     deps: [
-        Dep { name: "sangria", source: .Git { url: "https://github.com/sanzydev/sangria.git", tag: "v0.2.0-alpha" }, caps: [.Stdio] }
+        Dep { name: "sangria", source: .Git { url: "https://github.com/sanzydev/sangria.git", branch: "main" }, caps: [.Stdio] }
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Dep { name: "tls", source: .Blood, caps: [.Fs] }
         Dep { name: "tls.awslc", source: .Blood, caps: [.Fs, .Random], allow_ffi: true }
@@ -54,7 +54,7 @@ pub fn main() -> u8 {
 
 `sangria` only needs `caps: [.Stdio]` because `sangria.kit.ConsoleLog` writes formatted log lines to stdout; no extra `grants` are needed.
 
-This minimal consumer setup is verified end-to-end with `blood pkg add github:sanzydev/sangria@v0.2.0-alpha`, `caps: [.Stdio]`, `blood pkg lock`, and `blood check`.
+This minimal consumer setup is verified end-to-end with `blood pkg add github:sanzydev/sangria --branch=main --caps=Stdio` and `blood check`. Run `blood pkg update` to pull newer commits from `main`.
 
 ## Requirements
 
